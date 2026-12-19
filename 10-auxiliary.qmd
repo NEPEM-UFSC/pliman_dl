@@ -82,29 +82,7 @@ print(ocr_res)   # transcribed strings with confidences and coordinates
 plot(ocr_res)    # annotated overlay
 ```
 
-: Principal parameters of `image_ocr_dl()`. {#tbl-ocr}
-
-| Parameter | Default | Description |
-|:---|:---|:---|
-| `img` | *required* | `Image` object or path |
-| `det_model` | `"ppocrv5_det"` | Detector: `"ppocrv5_det"`, `"ppocrv5_det_server"` (higher accuracy, slower), `"ppocr_det"`, `"ppocr_det_server"`, `"craft"`, or `"trocr_small"` |
-| `rec_model` | `"ppocrv5_rec_latin"` | Recognizer: Latin-script, general, server-grade, or `"trocr_small"` for handwriting |
-| `language` | `c("latin", "english")` | Character-set and dictionary selection |
-| `det_thresh` | `0.30` | Pixel binarization threshold for text-region segmentation |
-| `box_thresh` | `0.60` | Minimum confidence for retaining a detected text box |
-| `unclip_ratio` | `1.50` | Polygon dilation factor; raise when characters are clipped at box edges |
-| `text_threshold`, `link_threshold`, `low_text` | `0.70`, `0.40`, `0.40` | CRAFT character and affinity thresholds, used when `det_model = "craft"` |
-| `min_size` | `5L` | Minimum text-box height in pixels, filtering noise |
-| `min_score` | `0.0` | Minimum recognition confidence for a transcription to be returned |
-| `sort` | `TRUE` | Return results in natural reading order |
-| `labels` | `c("text", "id", "both", "none")` | Overlay annotation content |
-| `col`, `lwd`, `cex`, `badge` | `"forestgreen"`, `2L`, `0.80`, `TRUE` | Overlay styling |
-| `det_limit` | `NULL` | Cap on the number of text regions processed |
-| `textline_ori` | `TRUE` | Detect and correct text-line orientation before recognition |
-| `charset`, `rec_dict` | `NULL` | Restrict recognition to a custom character set or dictionary |
-| `rec_batch` | `8L` | Text crops recognized per batch |
-| `keep_empty` | `FALSE` | Retain detected regions whose transcription is empty |
-| `threads`, `engine`, `dir`, `plot`, `verbose` | — | Execution, rendering, messaging |
+The arguments of `image_ocr_dl()` are listed in @sec-args-image-ocr-dl.
 
 Two parameters deserve emphasis for field imagery. `charset` constrains recognition to
 an expected alphabet — if plot codes are of the form `A-Z` plus digits and hyphens,
@@ -185,16 +163,7 @@ sharp <- image_restore_dl(image_import("blurred_macro.jpg"), method = "deblur")
 clean <- image_restore_dl(image_import("noisy_night.jpg"), method = "denoise")
 ```
 
-: Parameters of `image_restore_dl()`. {#tbl-restore}
-
-| Parameter | Default | Description |
-|:---|:---|:---|
-| `img` | *required* | `Image` object or path |
-| `method` | `c("lowlight", "denoise", "deblur")` | `"lowlight"` applies Zero-DCE curve estimation; `"denoise"` and `"deblur"` apply NAFNet |
-| `tile_size` | `512L` | Tile edge for memory-bounded processing of large images |
-| `tile_pad` | `16L` | Overlap between tiles, preventing visible seams |
-| `threads`, `engine`, `device_id` | `0`, `c("gpu","cpu")`, `-1` | Execution configuration |
-| `verbose`, `plot` | `TRUE` | Messaging and rendering |
+The arguments of `image_restore_dl()` are listed in @sec-args-image-restore-dl.
 
 > **Key references**
 >
@@ -223,17 +192,15 @@ sr_safmn <- image_superres_dl(img, model = "SAFMN2x_sharper")
 image_combine(img, sr_esrgan, sr_safmn, ncol = 3)
 ```
 
-: Super-resolution models and parameters of `image_superres_dl()`. {#tbl-superres}
+: Super-resolution models of `image_superres_dl()` (`model`); its other arguments are listed in @sec-args-image-superres-dl. {#tbl-superres}
 
-| Item | Value | Notes |
+| Model | Size | Notes |
 |:---|:---|:---|
-| `model` | `"realesrgan_x2_full"` (default) | 67 MB; photorealistic 2× reconstruction |
-| | `"realesrgan_x4_full"` | 67 MB; 4× reconstruction |
-| | `"realesrgan"` | 4.9 MB; ultra-fast compact 4× variant for batch work |
-| | `"SAFMN2x"`, `"SAFMN4x"` | 23 MB; efficient feature-modulation networks |
-| | `"SAFMN2x_sharper"` | 23 MB; edge-enhanced 2×, preferred when boundaries drive measurement |
-| `scale` | `NULL` | Upscale factor; inferred from the model name |
-| `tile_size` | `256` | Tile edge for memory-bounded processing |
+| `"realesrgan_x2_full"` (default) | 67 MB | photorealistic 2× reconstruction |
+| `"realesrgan_x4_full"` | 67 MB | 4× reconstruction |
+| `"realesrgan"` | 4.9 MB | ultra-fast compact 4× variant for batch work |
+| `"SAFMN2x"`, `"SAFMN4x"` | 23 MB | efficient feature-modulation networks |
+| `"SAFMN2x_sharper"` | 23 MB | edge-enhanced 2×, preferred when boundaries drive measurement |
 
 > **Key references**
 >
@@ -281,16 +248,7 @@ summary(as.numeric(raw_depth))
 metric <- attr(depth_map, "metric_depth")
 ```
 
-: Parameters of `image_depth_dl()`. {#tbl-depth}
-
-| Parameter | Default | Description |
-|:---|:---|:---|
-| `img` | *required* | `Image` object, array, path, or list of images |
-| `model` | `"depth-anything-v2"` | Depth backbone; `yolo26n-depth` through `yolo26x-depth` are also available, and a `depth-anything-v3-small` graph is supported where present locally |
-| `col_palette` | `"magma"` | Palette for the colourized map: `"magma"`, `"viridis"`, `"inferno"`, `"plasma"`, `"spectral"` |
-| `invert` | `FALSE` | Invert the depth scale |
-| `threads`, `engine`, `device_id` | `0`, `c("gpu","cpu")`, `-1` | Execution configuration |
-| `verbose`, `plot` | `TRUE` | Messaging and rendering |
+The arguments of `image_depth_dl()` are listed in @sec-args-image-depth-dl.
 
 > **Key references**
 >

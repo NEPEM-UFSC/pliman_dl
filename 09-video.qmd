@@ -778,72 +778,8 @@ can be annotated interactively with `yolo_dataset_label_pose()` and inspected wi
 `yolo_dataset_pose_preview()`. For live camera capture, `list_cameras(details = TRUE)`
 enumerates connected capture devices and supported resolutions.
 
-## Parameters of `video_detect_dl()` {#sec-video-params}
-
-: Parameters of `video_detect_dl()`, grouped by role. Defaults verified against the function signature. {#tbl-video-params}
-
-| Parameter | Default | Description |
-|:---|:---|:---|
-| **Source and model** | | |
-| `video` | `0` | Path to a video file, camera device index, or stream URL |
-| `model` | `"yolo26n"` | Detection, segmentation, or pose model; name or path |
-| `conf_threshold` | `0.25` | Minimum detection confidence |
-| `iou_threshold` | `0.45` | NMS overlap threshold |
-| `labels`, `classes` | `NULL` | Rename or restrict classes |
-| `imgsz` | `NULL` | Inference resolution |
-| `detect` | `TRUE` | Run inference; `FALSE` passes frames through, useful for re-encoding or ROI preview |
-| `max_det` | `0` | Cap on detections per frame; `0` is unlimited |
-| `filter_nested` | `TRUE` | Remove detections enclosed by larger same-class detections |
-| **Output** | | |
-| `output` | `NULL` | Path of the annotated video to write |
-| `save_video` | `!is.null(output)` | Write the annotated video |
-| `return_data` | `TRUE` | Accumulate and return the tidy temporal tables |
-| `save_crops`, `crops_dir` | `FALSE`, `NULL` | Export a cropped image of every detection, for dataset construction or verification |
-| **Tracking** | | |
-| `track` | `FALSE` | Enable identity tracking |
-| `min_frames` | `20L` | Matches needed before an identity is drawn and counted |
-| `tracker` | `"ocsort_byte"` | `"ocsort_byte"`, `"ocsort"`, `"bytetrack"`, `"sort"`, or `"simple"` (@tbl-trackers) |
-| `tracker_control` | `list()` | Settings built with `video_tracker_control()` |
-| `max_dist`, `min_iou`, `max_lost`, `max_history` (via `...`) | by tracker | Distance gate, IoU gate, frames a lost track is kept, trajectory length (30) |
-| `trail` | `FALSE` | Draw motion trajectories |
-| `interpolate_box`, `interpolate_mask` | `FALSE` | Keep drawing a confirmed track that missed a detection, at its velocity-extrapolated position |
-| **Counting geometry** | | |
-| `count_line` | `NULL` | Relative position of the virtual gate, in $[0,1]$ |
-| `count_line_orientation` | `"vertical"` | Gate orientation |
-| `count_line_label` | `NULL` | On-screen gate label |
-| `count_direction` | `"both"` | Count `"both"`, `"forward"`, or `"backward"` crossings |
-| `roi` | `NULL` | Region of interest bounds, in relative coordinates |
-| `roi_orientation` | `"vertical"` | ROI orientation |
-| `roi_mode` | `"crop"` | `"crop"` restricts inference to the ROI; `"filter"` post-filters detections |
-| `roi_label` | `"ROI / MONITORED ZONE"` | On-screen ROI label |
-| `hide_outside_roi` | `TRUE` | Suppress rendering of detections outside the ROI |
-| `hide_counted`, `flash_counted` | `TRUE`, `TRUE` | Hide an object after counting; flash it briefly at the moment of counting |
-| **Rendering** | | |
-| `bbox`, `show_box` | `TRUE`, `NULL` | Draw bounding boxes |
-| `mask`, `alpha` | `TRUE`, `0.4` | Draw instance masks and their opacity |
-| `show_text`, `show_conf`, `show_class`, `show_id` | `TRUE`/`FALSE` | Label content |
-| `show_point`, `point_radius`, `point_col` | `FALSE`, `4`, `NULL` | Centroid markers |
-| `skeleton`, `kpt_threshold`, `kpt_radius` | `TRUE`, `0.3`, `4` | Pose rendering |
-| `text_size`, `text_size_objects`, `text_size_telemetry`, `text_size_roi` | `1.0`, `NULL` | Global and per-element text scaling |
-| `col`, `rainbow`, `lwd`, `cex`, `pad`, `badge` | — | Colour and styling |
-| `saturation`, `contrast` | `1`, `1` | Colour adjustment applied to rendered frames |
-| `heatmap`, `heatmap_alpha`, `heatmap_decay` | `FALSE`, `0.40`, `0.98` | Accumulated occupancy heatmap overlay with temporal decay |
-| **Display and telemetry** | | |
-| `show` | `NULL` | Display frames; defaults to `TRUE` for cameras in interactive sessions |
-| `show_fps` | `TRUE` | On-screen frame-rate telemetry |
-| `telemetry` | `"detailed"` | Heads-up display verbosity: `"detailed"`, `"simple"`, `"none"` |
-| `hud_pos`, `hud_layout` | `"top-right"`, `"vertical"` | HUD placement and arrangement |
-| `smoot_stat` | `20` | Window length for smoothing displayed statistics |
-| `fullscreen`, `window_size`, `window_scale` | `FALSE`, `NULL`, `1.0` | Native display window geometry |
-| `resolution`, `crop` | `NULL` | Capture resolution and crop applied before inference |
-| `backend` | `c("native", "auto")` | Frame I/O backend |
-| **Temporal and execution** | | |
-| `infer_every` | `1L` | Run inference every *n*-th frame (@sec-video-throughput) |
-| `start_time`, `end_time`, `max_frames`, `fps` | `NULL` | Restrict the processed interval, cap frames, override frame rate |
-| `sahi`, `slice_height`, `slice_width`, `overlap_ratio` | `FALSE`, … | Sliced inference per frame, for small objects |
-| `engine`, `device_id`, `threads` | `c("gpu","cpu")`, `-1`, `0` | Execution configuration |
-| `as_job` | `FALSE` | Dispatch to an RStudio background job |
-| `verbose`, `dir` | `TRUE`, `pliman_model_dir()` | Messaging and weight cache |
+The arguments of `video_detect_dl()` are listed in @sec-args-video-detect-dl, and those
+of its tracker in @sec-args-video-tracker-control.
 
 ## Throughput: what determines frame rate {#sec-video-throughput}
 

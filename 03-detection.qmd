@@ -189,48 +189,10 @@ plot(farm); points(cent$x, cent$y, pch = 16, col = "cyan")
 
 ### Parameters {#sec-detect-params}
 
-: Parameters of `image_detect_dl()`. Arguments marked † are accepted through `...` rather than as formal arguments. {#tbl-detect-params}
-
-| Parameter | Default | Description |
-|:---|:---|:---|
-| `img` | *required* | An `Image` object, a numeric or raw array, or a path to an image file |
-| `model` | `"yolo26n"` | Short name, model-zoo name, or path to custom `.onnx` / `.pt` weights |
-| `conf_threshold` | `0.25` | Minimum confidence to retain a detection |
-| `iou_threshold` | `0.4` | NMS overlap threshold; raise for crowded scenes (@sec-detection-principles) |
-| `classes` | `NULL` | Retain only these class names or indices, e.g. `classes = "cow"` |
-| `labels` | `NULL` | Replacement class names, for relabelling a model's classes in output and figures |
-| `col` | `NULL` | Fixed box colour; ignored when `rainbow = TRUE` assigns per-class colours |
-| `rainbow` | `TRUE` | Assign distinct colours per class or instance |
-| `lwd` | `2` | Box border width |
-| `cex` | `1.5` | Text scaling for labels and badges |
-| `pad` | `0` | Box padding in pixels, applied symmetrically |
-| `bbox` | `TRUE` | Draw bounding boxes |
-| `show_box` | `NULL` | Explicit override of box drawing; when `NULL`, follows `bbox` |
-| `show_text` | `TRUE` | Draw the text label |
-| `show_conf` | `TRUE` | Append confidence to the label |
-| `show_class` | `TRUE` | Include the class name in the label |
-| `show_id` | `FALSE` | Include the sequential detection index in the label |
-| `show_point` | `FALSE` | Draw a centroid marker |
-| `point_size` | `1` | Centroid marker size |
-| `point_pch` | `16` | Centroid plotting symbol |
-| `point_col` | `NULL` | Centroid marker colour |
-| `badge` | `TRUE` | Draw a filled background behind label text, improving legibility over busy imagery |
-| `badge_pad` | `1.0` | Internal padding of the label badge |
-| `return_features` | `FALSE` | Also compute deep feature embeddings and activation maps (@sec-embeddings) |
-| `feature_model` | `c("yolo", "clip-vit-b32", "dinov2")` | Backbone used for embeddings when `return_features = TRUE` |
-| `plot_features` | `FALSE` | Display the spatial activation heatmap |
-| `filter_nested` | `FALSE` | Remove detections wholly contained within a larger detection of the same class (@sec-nested) |
-| `threads` | `0` | Intra-operator thread count; `0` delegates to the runtime |
-| `engine` | `c("gpu", "cpu")` | Execution provider; see @sec-execution-providers for actual behaviour per platform |
-| `device_id` | `-1` | GPU adapter index; `-1` selects the adapter with most VRAM |
-| `imgsz` | `NULL` | Inference resolution; `NULL` uses the resolution embedded in the model (@sec-imgsz) |
-| `max_det` | `0` | Cap on retained detections; `0` means unlimited |
-| `verbose` | `TRUE` | Print progress and per-class counts |
-| `plot` | `TRUE` | Render the annotated image |
-| `dir` | `pliman_model_dir()` | Weight cache directory |
-| `save_image` † | `FALSE` | Write the annotated image to disk |
-| `dir_processed` † | `"./proc"` | Output directory when `save_image = TRUE` |
-| `prefix` † | `"proc_"` | Filename prefix for saved images |
+The arguments of `image_detect_dl()` are listed in @sec-args-image-detect-dl. Three
+more are accepted through `...` and therefore do not appear there: `save_image` (write
+the annotated image to disk, default `FALSE`), `dir_processed` (its folder, default
+`"./proc"`) and `prefix` (file-name prefix, default `"proc_"`).
 
 Note that `lower_size`, `upper_size`, and `size_mode` are **not** accepted by
 `image_detect_dl()`. Area-based filtering is available in `image_detect_sahi()`
@@ -327,28 +289,11 @@ cows$class_summary      # counts, percentages and mean scores per class
 image_import(file.path(tempdir(), "cows_proc", "proc_cow6.jpg")) |> plot()
 ```
 
-: Parameters of `image_detect_dl_batch()`. Arguments of `image_detect_dl()` not listed here — including `model`, `conf_threshold`, `iou_threshold`, `classes`, `labels`, `engine`, `threads`, `filter_nested`, and `return_features` — are forwarded through `...` and behave exactly as documented in @tbl-detect-params. {#tbl-batch-params}
-
-| Parameter | Default | Description |
-|:---|:---|:---|
-| `data` | *required* | Directory path, vector of image paths, or list of `Image` objects |
-| `pattern` | `NULL` | Regular expression filtering filenames, e.g. `"\\.jpg$"` |
-| `path` | `NULL` | Base path prepended to `data` when `data` holds bare filenames |
-| `parallel` | `FALSE` | Distribute images across worker processes (@sec-daemons) |
-| `sahi` | `FALSE` | Apply sliced inference to every image (@sec-sahi) |
-| `slice_height`, `slice_width` | `640` | Tile dimensions when `sahi = TRUE` |
-| `overlap_height_ratio`, `overlap_width_ratio` | `0.20` | Fractional tile overlap |
-| `match_metric` | `"IOS"` | Metric for merging detections across tiles: `"IOS"` or `"IOU"` |
-| `match_threshold` | `0.50` | Merge threshold for cross-tile reconciliation |
-| `postprocess_type` | `"GREEDY_NMM"` | Cross-tile post-processing: greedy non-maximum merging, or `"NMS"` |
-| `show_point` | `FALSE` | Render centroid markers in exported images |
-| `keep_images` | `FALSE` | Retain each source image in the result; raises memory use substantially |
-| `save_image` | `FALSE` | Write annotated images to `dir_processed` |
-| `dir_processed` | `"./proc"` | Output directory for annotated images |
-| `prefix` | `"proc_"` | Filename prefix for annotated images |
-| `imgsz` | `NULL` | Inference resolution |
-| `as_job` | `FALSE` | Run as a non-blocking RStudio background job, keeping the console usable |
-| `verbose` | `TRUE` | Progress bar and telemetry |
+The arguments of `image_detect_dl_batch()` are listed in
+@sec-args-image-detect-dl-batch. Detection arguments it does not list (`model`,
+`conf_threshold`, `iou_threshold`, `classes`, `labels`, `engine`, `threads`,
+`filter_nested`, `return_features`) are passed through `...` to `image_detect_dl()`
+(@sec-args-image-detect-dl).
 
 For long runs, `as_job = TRUE` dispatches the work to an RStudio background job. This
 is the recommended mode for datasets of more than a few hundred images: the console
@@ -419,20 +364,8 @@ image_combine(aerial,
               labels = c("a", "b", "c"))
 ```
 
-: Parameters of `image_detect_sahi()` specific to slicing. Rendering and model parameters shared with `image_detect_dl()` behave as in @tbl-detect-params. {#tbl-sahi-params}
-
-| Parameter | Default | Description |
-|:---|:---|:---|
-| `slice_height`, `slice_width` | `640` | Tile size in pixels. Match the model's native resolution unless objects are very small |
-| `overlap_height_ratio`, `overlap_width_ratio` | `0.20` | Fractional overlap. Must exceed the largest target's relative size, or boundary objects are never seen whole |
-| `match_metric` | `c("IOS", "IOU")` | Cross-tile matching metric; `"IOS"` handles truncated fragments correctly |
-| `match_threshold` | `0.50` | Matching threshold for merging |
-| `postprocess_type` | `c("GREEDY_NMM", "NMS")` | Merge fragments into their union, or suppress all but the strongest |
-| `agnostic_nms` | `FALSE` | Reconcile across classes rather than within class; useful when classes are visually confusable |
-| `seam_merging` | `TRUE` | Additional pass dedicated to detections straddling tile seams |
-| `full_image_inference` | `TRUE` | Also run whole-image inference, so objects larger than a tile are detected |
-| `lower_size`, `upper_size` | `NULL` | Area filters applied to final detections |
-| `size_mode` | `c("relative", "absolute")` | Interpret area filters as a fraction of image area, or as pixel counts |
+The slicing arguments of `image_detect_sahi()` are listed in @sec-args-image-detect-sahi;
+rendering and model arguments behave as in `image_detect_dl()` (@sec-args-image-detect-dl).
 
 
 ### Choosing slice geometry {#sec-sahi-geometry}

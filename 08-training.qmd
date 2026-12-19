@@ -178,30 +178,7 @@ model_trained <- yolo_train(
 print(model_trained)
 ```
 
-: Principal parameters of `yolo_train()`. {#tbl-train}
-
-| Parameter | Default | Description |
-|:---|:---|:---|
-| `data` | `"yolo_dataset"` | Dataset directory or path to `data.yaml` |
-| `model` | `"yolo26n-seg"` | Architecture to fine-tune, or a path to resume from |
-| `epochs` | `50` | Training epochs |
-| `imgsz` | `640` | Training resolution; should match the tile size used (@sec-tiling) |
-| `batch` | `16` | Batch size; reduce if GPU memory is exhausted |
-| `device` | `"auto"` | `"auto"`, a CUDA device index, or `"cpu"` |
-| `output_dir` | `pliman_model_dir()` | Destination for exported weights |
-| `output_name` | `NULL` | Exported ONNX filename |
-| `results_dir` | `NULL` | Destination for training artefacts and diagnostic curves |
-| `export_pt` | `TRUE` | Also retain PyTorch weights, enabling later fine-tuning and re-export |
-| `resume`, `checkpoint`, `checkpoint_onnx` | `FALSE`, `TRUE`, `FALSE` | Resume an interrupted run; write checkpoints |
-| `patience` | `15` | Epochs without validation improvement before early stopping |
-| `lr0`, `lrf`, `optimizer` | `0.01`, `0.01`, `"auto"` | Initial and final learning rates; optimizer selection |
-| `close_mosaic` | `10` | Disable mosaic augmentation for the final epochs, letting the model converge on undistorted images |
-| `amp` | `NULL` | Mixed precision; `NULL` lets the backend decide |
-| `plots` | `FALSE` | Generate diagnostic curves during training |
-| `workers` | platform-dependent | Data-loader worker processes; `0` on Windows, where multiprocessing is less reliable |
-| `auto_install` | `TRUE` | Install and configure the Python training toolchain automatically |
-| `as_job` | `FALSE` | Dispatch to an RStudio background job |
-| `verbose`, `progress` | `TRUE`, `NULL` | Messaging and progress display |
+The arguments of `yolo_train()` are listed in @sec-args-yolo-train.
 
 ## Phase 3, route B: cloud GPU training {#sec-train-cloud}
 
@@ -615,21 +592,7 @@ signature of progressive undercounting in dense frames — the most common syste
 failure in canopy enumeration, and one that CCC alone can mask if density range is
 narrow.
 
-: Parameters of `yolo_model_test()`. {#tbl-model-test}
-
-| Parameter | Default | Description |
-|:---|:---|:---|
-| `model` | *required* | Path to the exported model, or a `yolo_results()` object |
-| `data` | `"yolo_dataset"` | Dataset directory or `data.yaml` |
-| `split` | `c("test", "val", "train")` | Partition to evaluate; `"test"` for an unbiased estimate |
-| `task` | `NULL` | Task override; inferred from the model when `NULL` |
-| `conf_threshold` | `0.25` | Operating confidence threshold; choose it from the F1 curve and report it |
-| `iou_threshold` | `0.5` | IoU criterion defining a match |
-| `iou_range` | `seq(0.5, 0.95, 0.05)` | IoU criteria over which mAP is averaged |
-| `max_det` | `500L` | Maximum detections per image; raise for very dense scenes |
-| `classes` | `NULL` | Restrict evaluation to specific classes |
-| `parallel` | `FALSE` | Parallelize evaluation across images |
-| `verbose` | `TRUE` | Print the formatted benchmark report |
+The arguments of `yolo_model_test()` are listed in @sec-args-yolo-model-test.
 
 ### What makes a benchmark credible {#sec-benchmark-credible}
 

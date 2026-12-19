@@ -270,25 +270,7 @@ plot(model_logs, rainbow = TRUE)
 ```
 
 
-: Parameters of `yolo_fewshot_fit()`. {#tbl-fewshot-fit}
-
-| Parameter | Default | Description |
-|:---|:---|:---|
-| `img` | *required* | Directory, vector of image paths, or list of `Image` objects used as references |
-| `points` | `NULL` | Exemplar coordinates supplied programmatically, bypassing interaction |
-| `sample` | `NULL` | Number of images to sample from `img` when the reference set is large |
-| `label` | `"object"` | Class name assigned to all instances |
-| `task` | `c("segment", "detect")` | Produce polygons or bounding boxes |
-| `conf_threshold` | `0.5` | Similarity threshold for accepting a match |
-| `radius` | `NULL` | Expected object radius in pixels; when supplied, constrains candidate scale |
-| `min_dist` | `12` | Minimum separation between object centres, in pixels |
-| `min_area`, `max_area` | `NULL` | Area bounds filtering implausible instances |
-| `max_objects` | `NULL` | Cap on instances per image |
-| `method` | `c("sam", "persam", "adaptive")` | `"sam"` / `"persam"` use SAM 2.1 exemplar matching; `"adaptive"` uses classical adaptive morphology, which is fast and effective on high-contrast backgrounds |
-| `engine`, `device_id` | `c("gpu","cpu")`, `-1` | Execution configuration (see @sec-persam-device for the SAM device policy) |
-| `rainbow`, `show_class`, `show_conf`, `badge` | `TRUE` | Overlay rendering during review |
-| `interactive` | `base::interactive()` | Enable the click-and-review loop; `FALSE` requires `points` |
-| `plot`, `verbose` | `TRUE` | Rendering and messaging |
+The arguments of `yolo_fewshot_fit()` are listed in @sec-args-yolo-fewshot-fit.
 
 The `"adaptive"` method deserves emphasis because it is often overlooked: for seeds on
 a scanner, leaves on a light box, or grains on a contrasting tray, classical adaptive
@@ -324,40 +306,10 @@ dataset_capsules <- yolo_dataset_export(
 )
 ```
 
-: Principal parameters of `yolo_dataset_export()`. The function additionally accepts the full sliced-inference parameter set (`sahi`, `slice_height`, `slice_width`, `overlap_*`, `match_metric`, `match_threshold`, `full_image_inference`) with the semantics documented in @tbl-sahi-params. {#tbl-dataset-export}
-
-| Parameter | Default | Description |
-|:---|:---|:---|
-| `img` | *required* | Directory, vector of image paths, or `Image` list to annotate |
-| `model` | `NULL` | Annotation engine: `"manual"` (or `"box"`/`"draw"`, 2-click manual boxes with zero AI models), `"persam"`, `"grounded-sam"`, `"sam3"` or `"efficientsam3"` (@sec-sam3-labelling), a path to custom weights, or `NULL` for classical contour extraction |
-| `annotations` | `"auto"` | Source of annotations when importing existing labels |
-| `dir` | `NULL` | Output dataset directory |
-| `task` | `c("detect", "segment")` | Write boxes or polygons |
-| `class_names` | `"object"` | Class name(s); length determines the number of annotation passes per image |
-| `class_id` | `NULL` | Explicit class indices, when appending to an existing schema |
-| `prompt` | `NULL` | Text prompt (Grounded-SAM, SAM 3), exemplar coordinates (PerSAM, SAM 3) or exemplar boxes (SAM 3). Supplying it disables interaction |
-| `prompt_mode` | `c("first", "each")` | Prompt only on the first image and reuse the accumulated prototypes, or prompt on every image |
-| `interactive` | *auto* | Enable the click-and-review loop; defaults to `TRUE` when `prompt` is absent, a model is given, and the session is interactive |
-| `sim_threshold` | `0.5` | Exemplar similarity threshold |
-| `min_dist` | `20` | Minimum object separation, in pixels |
-| `box_threshold`, `text_threshold` | `0.25` | Grounded-SAM detection and token thresholds |
-| `iou_threshold` | `0.5` | Overlap suppression threshold |
-| `feat_res` | `256` | PerSAM similarity resolution (@tbl-persam-featres) |
-| `max_objects` | `NULL` | Cap on instances per image |
-| `revise_tiles` | `FALSE` | PerSAM and SAM 3: label each image part by part, for many small objects (@sec-revise-tiles). `TRUE` chooses the number of parts; `2` is a 2 × 2 grid and `c(3, 2)` is 3 columns by 2 rows |
-| `split_ratio` | `c(0.7, 0.2, 0.1)` | Train / validation / test proportions |
-| `n_points` | `40L` | Vertices retained per polygon when `task = "segment"` |
-| `min_area` | `15` | Discard annotations below this pixel area |
-| `filter_edge` | `FALSE` | Drop implausible objects touching the frame border (narrow slivers, truncated fragments) |
-| `crop_to_objects`, `crop_margin` | `FALSE`, `0.05` | Crop each image to the annotated region, with a relative margin |
-| `box_margin` | `0.05` | Relative padding applied to exported boxes |
-| `lower_size`, `upper_size`, `size_mode` | `NULL`, `NULL`, `"relative"` | Area filters on exported annotations |
-| `review` | `TRUE` | Export visual overlay images; an integer exports that many |
-| `show_bbox`, `show_polygon`, `show_points`, `show_labels`, `show_conf` | `TRUE` / `FALSE` | Overlay content during interaction and in review exports |
-| `show_similarity`, `superres_map` | `FALSE` | Display the PerSAM similarity map; apply super-resolution to it |
-| `move`, `overwrite` | `TRUE`, `TRUE` | Move rather than copy source images; overwrite an existing dataset |
-| `engine`, `sam_device`, `device_id`, `rainbow`, `badge`, `verbose` | — | Execution (`sam_device = c("auto", "gpu", "cpu")`) and rendering configuration |
-| `sahi_if`, `sahi_metric`, `sahi_if_empty` | `NULL`, `"mean"`, `TRUE` | Conditional SAHI: trigger sliced inference only when full-image confidence or empty-frame check warrants it |
+The arguments of `yolo_dataset_export()` are listed in @sec-args-yolo-dataset-export.
+It also accepts the sliced-inference arguments of `image_detect_sahi()` (`sahi`,
+`slice_height`, `slice_width`, `overlap_*`, `match_metric`, `match_threshold`,
+`full_image_inference`; @sec-args-image-detect-sahi).
 
 There is no `train_prop` argument; partitioning is controlled exclusively by
 `split_ratio`, which takes two or three proportions.
@@ -616,27 +568,7 @@ ds_propagated <- yolo_dataset_autolabel(
 )
 ```
 
-: Parameters of `yolo_dataset_autolabel()`. {#tbl-autolabel}
-
-| Parameter | Default | Description |
-|:---|:---|:---|
-| `input_dir` | *required* | Directory of unannotated images |
-| `model` | *required* | Weights path, registered model name, or a `yolo_fewshot_fit()` prototype object |
-| `output_dir` | `NULL` | Destination dataset directory |
-| `task` | `c("detect", "segment")` | Annotation geometry |
-| `classes` | `NULL` | Class names to retain and write |
-| `conf_threshold` | `NULL` | Confidence threshold; `NULL` uses the model's or method's default |
-| `max_objects` | `NULL` | Cap per image |
-| `split_ratio` | `c(0.7, 0.2, 0.1)` | Train / validation / test proportions |
-| `sahi` | `FALSE` | Sliced inference on every image (@sec-sahi) |
-| `crop_to_objects`, `crop_margin` | `FALSE`, `0.05` | Crop to annotated regions |
-| `lower_size`, `upper_size`, `size_mode` | `NULL`, `NULL`, `"relative"` | Area filters |
-| `move` | `FALSE` | Move rather than copy source images |
-| `review` | `TRUE` | Export overlay images for inspection; an integer exports that many |
-| `seed` | `42` | Seed governing the partition assignment, for reproducible splits |
-| `engine`, `device_id` | `"gpu"`, `-1` | Execution configuration |
-| `as_job` | `FALSE` | Dispatch to an RStudio background job |
-| `rainbow`, `show_*`, `badge`, `verbose` | — | Overlay rendering configuration |
+The arguments of `yolo_dataset_autolabel()` are listed in @sec-args-yolo-dataset-autolabel.
 
 Note that there is no `max_images` argument; to annotate a subset, pass a subsetted
 vector of paths or pre-sample the directory. As with `yolo_dataset_export()`,
@@ -803,27 +735,7 @@ tiled_ds <- yolo_dataset_tiling(
 yolo_dataset_preview("dataset_capsules_tiled", n = 4, lwd = 2)
 ```
 
-: Parameters of `yolo_dataset_tiling()`. {#tbl-tiling}
-
-| Parameter | Default | Description |
-|:---|:---|:---|
-| `data` | `NULL` | Source dataset directory |
-| `out_dir` | `NULL` | Destination for the tiled dataset |
-| `path` | `NULL` | Base path for relative inputs |
-| `n`, `prop` | `NULL` | Tile a subset: a count or a proportion of source images |
-| `tile_size` | `640L` | Tile edge length in pixels |
-| `overlap` | `0.2` | Fractional overlap between adjacent tiles |
-| `n_tiles` | `NULL` | Target tile count, as an alternative to `tile_size` |
-| `min_area_ratio` | `0.5` | Minimum fraction of an object's area that must fall inside a tile for the annotation to be kept |
-| `assign_by` | `"center_or_overlap"` | Assignment rule for boxes spanning tiles: centre containment, sufficient overlap, or both |
-| `min_box_size` | `4` | Discard boxes smaller than this, in pixels, after clipping |
-| `include_empty` | `TRUE` | Retain tiles containing no objects, as implicit negatives |
-| `max_bg_ratio` | `NULL` | Cap the proportion of object-free tiles retained |
-| `split_ratio` | `c(0.7, 0.2, 0.1)` | Partition proportions for the tiled dataset |
-| `pad`, `bg_col` | `TRUE`, `"black"` | Pad edge tiles to full size, with this fill colour |
-| `class_names` | `NULL` | Override class names in the generated `data.yaml` |
-| `seed` | `42` | Seed for reproducible partitioning |
-| `verbose`, `progress` | `TRUE` | Messaging and progress reporting |
+The arguments of `yolo_dataset_tiling()` are listed in @sec-args-yolo-dataset-tiling.
 
 Setting `min_area_ratio` is a judgement about what the model should learn. A low value
 (0.2) teaches the model to detect partially visible objects, which is desirable when
@@ -1129,7 +1041,7 @@ aug_panel(list(
   "blur_sigma = 1"  = aug_run(blur = TRUE, blur_sigma = c(1, 1)),
   "blur_sigma = 2"  = aug_run(blur = TRUE, blur_sigma = c(2, 2)),
   "blur_sigma = 4"  = aug_run(blur = TRUE, blur_sigma = c(4, 4))
-), zoom = c(0.24, 0.62, 0.30, 0.68))
+), zoom = c(0.28, 0.68, 0.30, 0.70))
 ```
 
 **Channel swap.** `bgr` swaps the red and blue channels (a number is the probability per
@@ -1160,7 +1072,7 @@ objects from fragments.
 #| fig-cap: "Cutout on the objects (zoomed detail) with different sizes, positions and fills."
 #| fig-width: 10
 #| fig-height: 2.75
-z <- c(0.24, 0.62, 0.30, 0.68)
+z <- c(0.28, 0.68, 0.30, 0.70)
 aug_panel(list(
   "object, size 0.4-0.6"       = aug_run(cutout = TRUE),
   "object, size 0.7, black"    = aug_run(cutout = TRUE, cutout_n = 1, cutout_size = c(0.7, 0.7),
@@ -1282,7 +1194,7 @@ In practice the operators are combined in one call. For every copy of every orig
 training image, `yolo_dataset_augment()` draws how many operators to apply (`max_ops`,
 here between one and three), draws which ones among those switched on, and draws a
 value for each from its range. The operators applied are recorded in the file name
-(`img_806_aug1_rot_bright.jpg`), so every augmented image can be traced. Only the
+(`img_801_aug1_rot_bright.jpg`), so every augmented image can be traced. Only the
 training split is augmented; validation and test stay pristine, and images already
 augmented are skipped, so running the function twice does not augment augmentations.
 `total_imgs` sets the final size of the training split, `copies` the number of variants
@@ -1333,7 +1245,7 @@ combines a different set of operators with different values.
 #| fig-cap: "Eight copies of the same photo produced by one call of `yolo_dataset_augment()` with the operators of the flax detector and `max_ops = c(1, 3)`. The titles are the operators applied, read from the file names."
 #| fig-width: 10
 #| fig-height: 5.4
-tmp <- aug_copy("img_806")
+tmp <- aug_copy("img_801")
 yolo_dataset_augment(
   tmp, copies = 8, verbose = FALSE, progress = FALSE, seed = 7,
   rotate = TRUE, rotate_range = c(-30, 30), flip_h = TRUE, flip_v = TRUE,
@@ -1356,26 +1268,26 @@ unlink(tmp, recursive = TRUE)
 annotations (boxes, oriented boxes, polygons and keypoints); all are off by default
 except `rotate`.
 
-: Augmentation operators of `yolo_dataset_augment()`, the arguments that control them, the figure that shows them, and the source of variation each one imitates. {#tbl-augment}
+: Augmentation operators of `yolo_dataset_augment()`, the figure that shows each one, and the source of variation it imitates. The arguments that control them are listed in @sec-args-yolo-dataset-augment. {#tbl-augment}
 
-| Operator | Controls | Shown in | Phenotyping rationale |
-|:---|:---|:---|:---|
-| Horizontal / vertical flip | `flip_h`, `flip_v` | @fig-augment-flip | Valid when the target has no biological handedness; **not** valid for directional traits such as leaf insertion angle or gravitropic response |
-| Rotation | `rotate`, `rotate_range`, `bg_col` | @fig-augment-rotate | Camera orientation varies between operators and sessions |
-| Perspective | `perspective`, `perspective_x/y/z`, `perspective_scale` | @fig-augment-perspective | Oblique hand-held capture and varying camera height |
-| Scale (zoom) | `scale`, `scale_range`, `scale_min_area` | @fig-augment-scale | Distance between camera and objects; objects at other sizes |
-| Shear | `shear`, `shear_x`, `shear_y`, `shear_min_area` | @fig-augment-shear | Rolling-shutter distortion from vehicles and drones; slanted rows |
-| Brightness | `brightness`, `brightness_range` | @fig-augment-light | Sun, cloud, and shade variation |
-| Contrast | `contrast`, `contrast_range` | @fig-augment-light | Haze, exposure differences, sensor response |
-| Noise | `noise`, `noise_sd` | @fig-augment-noise | High-ISO capture under low light |
-| Blur | `blur`, `blur_sigma` | @fig-augment-noise | Motion blur and partial defocus |
-| Channel swap | `bgr` | @fig-augment-bgr | Reduces reliance on hue; robustness to channel-order errors |
-| Cutout | `cutout`, `cutout_target`, `cutout_pos`, `cutout_n`, `cutout_size`, `cutout_fill` | @fig-augment-cutout, @fig-augment-cutout-image | Occlusion by leaves, stems, or equipment |
-| Mosaic | `mosaic`, `mosaic_prob`, `mosaic_overlap`, `mosaic_crop`, `mosaic_blend`, `mosaic_min_area` | @fig-augment-mosaic | More objects and contexts per image; dense scenes |
-| MixUp | `mixup`, `mixup_prob`, `mixup_alpha`, `mixup_ratio` | @fig-augment-mix | Regularization; overlapping and semi-transparent objects |
-| CutMix | `cutmix`, `cutmix_prob`, `cutmix_size`, `cutmix_min_area` | @fig-augment-mix | Partial objects at patch edges; context mixing |
-| Permutation | `permute`, `permute_prob`, `permute_pos`, `permute_fill`, `permute_margin` | @fig-augment-permute | Breaks spurious associations between position and class (center bias) |
-| Background scramble | `scramble_background`, `scramble_prop`, `scramble_grid`, `scramble_mode` | @fig-augment-scramble | Negative images that keep background texture without objects |
+| Operator | Shown in | Phenotyping rationale |
+|:---|:---|:---|
+| Horizontal / vertical flip | @fig-augment-flip | Valid when the target has no biological handedness; **not** valid for directional traits such as leaf insertion angle or gravitropic response |
+| Rotation | @fig-augment-rotate | Camera orientation varies between operators and sessions |
+| Perspective | @fig-augment-perspective | Oblique hand-held capture and varying camera height |
+| Scale (zoom) | @fig-augment-scale | Distance between camera and objects; objects at other sizes |
+| Shear | @fig-augment-shear | Rolling-shutter distortion from vehicles and drones; slanted rows |
+| Brightness | @fig-augment-light | Sun, cloud, and shade variation |
+| Contrast | @fig-augment-light | Haze, exposure differences, sensor response |
+| Noise | @fig-augment-noise | High-ISO capture under low light |
+| Blur | @fig-augment-noise | Motion blur and partial defocus |
+| Channel swap | @fig-augment-bgr | Reduces reliance on hue; robustness to channel-order errors |
+| Cutout | @fig-augment-cutout, @fig-augment-cutout-image | Occlusion by leaves, stems, or equipment |
+| Mosaic | @fig-augment-mosaic | More objects and contexts per image; dense scenes |
+| MixUp | @fig-augment-mix | Regularization; overlapping and semi-transparent objects |
+| CutMix | @fig-augment-mix | Partial objects at patch edges; context mixing |
+| Permutation | @fig-augment-permute | Breaks spurious associations between position and class (center bias) |
+| Background scramble | @fig-augment-scramble | Negative images that keep background texture without objects |
 
 Three rules keep augmentation useful rather than harmful. First, **combine few
 operators per image**: `max_ops = c(1, 3)` is usually a better trade-off than applying all

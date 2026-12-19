@@ -198,52 +198,17 @@ the same specimens.
 
 ### Parameters of `image_segment_dl()` {#sec-segment-params}
 
-: Parameters of `image_segment_dl()`. Which parameters are active depends on the model family; the right-hand column indicates applicability. {#tbl-segment-params}
-
-| Parameter | Default | Applies to | Description |
-|:---|:---|:---|:---|
-| `img` | *required* | all | `Image`, array, file path, or a list of these (processed element-wise) |
-| `type` | `c("highlight", "segment", "mask")` | all | Visual output mode: translucent overlay, background replacement, or binary mask |
-| `col_background` | `"white"` | `type = "segment"` | Replacement background; `"transparent"` preserves alpha when exported to PNG |
-| `col_highlight` | `"salmon"` | `type = "highlight"` | Overlay colour |
-| `mask_color` | `NULL` | `type = "mask"` | Explicit mask colour |
-| `alpha` | `0.7` | `type = "highlight"` | Overlay opacity |
-| `border` | `NA` | instance | Contour border colour; `NA` disables |
-| `lwd` | `1` | instance | Contour border width |
-| `bbox` | `FALSE` | instance, prompted | Draw bounding boxes around instances |
-| `mask` | `TRUE` | instance, prompted | Compute and render pixel masks. Setting `FALSE` skips mask post-processing entirely and is substantially faster when only boxes and counts are needed |
-| `cex`, `pad`, `badge_pad` | `1.0`, `0`, `1.0` | all | Label scale, box padding, badge padding |
-| `show_text`, `show_conf`, `show_class`, `show_id` | `TRUE`, `TRUE`, `TRUE`, `FALSE` | all | Label content toggles |
-| `show_point`, `point_size`, `point_pch`, `point_col` | `FALSE`, `1`, `16`, `NULL` | all | Centroid marker rendering |
-| `show_box` | `NULL` | all | Explicit override of box drawing; `NULL` follows `bbox` |
-| `badge` | `TRUE` | all | Filled background behind label text |
-| `rainbow` | `TRUE` | all | Distinct colour per instance or class; automatically set to `FALSE` when `col_highlight` or `mask_color` is explicitly provided unless `rainbow = TRUE` is passed |
-| `model` | `"rmbg-1.4"` | — | Selects the segmentation mode and backbone |
-| `threshold` | `0.5` | all | Probability threshold binarizing the mask |
-| `box_threshold` | `0.25` | Grounded-SAM, YOLO-seg | Detection confidence threshold |
-| `text_threshold` | `0.25` | Grounded-SAM | Token-similarity threshold for prompt matching (@sec-grounded-sam) |
-| `iou_threshold` | `0.5` | instance, prompted | NMS / mask-overlap suppression threshold |
-| `exemplar` | `FALSE` | PerSAM | Force one-shot exemplar mode (implied by `model = "persam"`) |
-| `sim_threshold` | `0.5` | PerSAM | Cosine-similarity threshold for exemplar matching (@sec-persam) |
-| `min_dist` | `16` | PerSAM | Minimum separation, in pixels, between detected object centres |
-| `feat_res` | `256` | PerSAM | Similarity-map resolution: `64`, `256`, or `1024` (@sec-persam-featres) |
-| `max_objects` | `NULL` | PerSAM | Cap on instances returned; `NULL` is unlimited |
-| `superres_map` | `FALSE` | PerSAM | Apply neural super-resolution to the similarity map before peak detection |
-| `prompt` | `NULL` | prompted | Text string (Grounded-SAM), or point / box coordinates (SAM 2.1), or exemplar coordinates (PerSAM) |
-| `pick_object` | `FALSE` | prompted | Collect prompt coordinates interactively by clicking |
-| `classes` | `NULL` | all | Retain only these classes |
-| `filter_nested` | `TRUE` | Grounded-SAM | Remove container boxes enclosing smaller same-class detections |
-| `fill_hull` | `TRUE` | all | Fill internal holes in masks. Set `FALSE` when holes are the phenotype (@sec-salient-morphometry) |
-| `filter`, `erode`, `dilate`, `opening`, `closing` | `0` | all | Morphological post-processing radii, in pixels |
-| `min_area` | `0` | all | Discard mask components below this pixel area |
-| `invert` | `FALSE` | all | Swap foreground and background |
-| `show_mask` | `FALSE` | all | Display the intermediate probability map, useful for diagnosing threshold choice |
-| `return_features` | `FALSE` | all | Compute embeddings, activation heatmaps, and prototype energy maps |
-| `feature_model` | `c("yolo", "clip-vit-b32", "dinov2")` | all | Embedding backbone |
-| `plot_features` | `FALSE` | all | Display the activation heatmap |
-| `threads`, `engine`, `sam_device`, `device_id` | `0`, `c("gpu","cpu")`, `c("auto","gpu","cpu")`, `-1` | all | Execution configuration; `sam_device` controls SAM 2.1 device placement (@sec-execution-providers) |
-| `imgsz` | `NULL` | YOLO-based | Inference resolution |
-| `verbose`, `plot`, `dir` | `TRUE`, `TRUE`, `pliman_model_dir()` | all | Messaging, rendering, weight cache |
+The arguments of `image_segment_dl()` are listed in @sec-args-image-segment-dl. Which of
+them take effect depends on the model family selected by `model`. Rendering, thresholding
+(`threshold`), morphological post-processing (`fill_hull`, `filter`, `erode`, `dilate`,
+`opening`, `closing`, `min_area`), class filtering (`classes`) and the feature outputs
+(`return_features`, `feature_model`) apply to every family. `border`, `lwd`, `bbox`,
+`mask` and `iou_threshold` act on instance and prompted models; `box_threshold` on
+Grounded-SAM and YOLO-seg; `text_threshold` and `filter_nested` on Grounded-SAM only;
+`prompt` and `pick_object` on the prompted models; and `exemplar`, `sim_threshold`,
+`min_dist`, `feat_res`, `max_objects` and `superres_map` on PerSAM only (@sec-persam).
+`imgsz` sets the inference resolution of the YOLO-based models, and `sam_device` the
+device of SAM 2.1.
 
 A note on efficiency that matters at scale: when only counts and boxes are required,
 `mask = FALSE` skips mask decoding, morphometry, and contour extraction. On

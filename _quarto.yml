@@ -29,7 +29,7 @@ book:
   repo-url: https://github.com/NEPEM-UFSC/pliman_dl
   repo-actions: [issue]
   search: true
-  cover-image: capa.jpeg
+  cover-image: capa.jpg
   cover-image-alt: "Cover of Native deep learning in R with pliman 4.0"
   chapters:
     - index.qmd
