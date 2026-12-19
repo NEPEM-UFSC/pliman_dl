@@ -1,0 +1,722 @@
+# Object detection {#sec-detection}
+
+```{r}
+#| include: false
+source("_common.R")
+```
+
+## Overview {#sec-article-detection}
+
+
+Object detection in **pliman** 4.0 is unified under `image_detect_dl()`,
+which supports the YOLO26 family (`yolo26n` through `yolo26x`), YOLO-NAS
+(`yolo_nas_s`, `yolo_nas_l`), on-demand YOLOv8/YOLO11 weights,
+custom-trained models, and zero-shot open-vocabulary detection via YOLO-World
+(`image_detect_world()`). Unlike earlier anchor-free detectors that rely on
+distribution focal loss (DFL) and post-hoc non-maximum suppression (NMS), YOLO26
+replaces DFL with direct coordinate regression and employs an end-to-end, NMS-free
+one-to-one assignment head [@jocher2026yolo26]. **pliman**'s C++ decoder
+automatically recognizes end-to-end ONNX tensor layouts (*e.g.*,
+$[1, N, 6]$, $[1, N, 38]$, $[1, N, 57]$) and bypasses NMS, while retaining
+`iou_threshold`-controlled NMS for legacy or custom non-end-to-end models. Every
+call returns a tidy `data.frame` (`id`, `xmin`, `ymin`,
+`xmax`, `ymax`, `label`, `score`, `class_id`,
+`cx`, `cy`, `area`) with attached `summary`,
+`counts`, and `centroids` attributes for immediate use with
+`dplyr`, `ggplot2`, or spatial statistics; `filter_nested = TRUE`
+suppresses container duplicates, and `image_detect_dl_batch()` scales
+inference across directories with optional background-job (`as_job = TRUE`) and
+multi-worker (`parallel = TRUE`) execution.
+
+For rotated targets in aerial, forestry, or stacked-object imagery (*e.g.*,
+logs, crop rows, grazing livestock), passing an oriented bounding box (OBB) model
+(`yolo26n-obb` to `yolo26x-obb`) predicts five-parameter rotated
+geometries $(x, y, w, h, \theta)$, returning corner coordinates
+(`x1`--`x4`, `y1`--`y4`), orientation `angle`, and
+exact quadrilateral `area` via the Shoelace formula; pose models
+(`yolo26*-pose`) similarly emit anatomical keypoints. Finally, to prevent
+small-object loss when megapixel canopy or aerial imagery is downscaled to $640 \times 640$,
+`image_detect_sahi()` implements Slicing-Aided Hyper Inference
+[SAHI; @akyon2022sahi] natively in C++. Overlapping tiles are inferred at
+native resolution (optionally paired with `full_image_inference = TRUE` for
+large objects) and reconciled using intersection over smaller area,
+$\mathrm{IOS}(A,B) = |A \cap B| / \min(|A|,|B|)$, with greedy non-maximum merging
+(`GREEDY_NMM`) and seam reconciliation (`seam_merging = TRUE`).
+Merging is repeated over the merged boxes until no further boxes can be merged, so
+that the pieces of an object cut by several tiles end up in a single box, and boxes
+of different classes that overlap almost completely (IoU $\geq$
+`cross_class_iou`, 0.7 by default) are treated as the same object, which
+removes duplicates such as a pickup labeled *car* in one tile and
+*truck* in another while keeping genuinely overlapping objects (*e.g.*,
+a rider and a motorcycle).
+In automated annotation pipelines, conditional SAHI (`sahi_if`,
+`sahi_metric`, `sahi_if_empty`) triggers tiling only when full-image
+confidence or object counts fall below user-defined thresholds.
+
+For specialized phenotyping targets absent from general-purpose COCO/DOTA
+vocabularies (*e.g.*, seeds, capsules, lesions, or floral organs), users can
+supply local custom `.onnx`/`.pt` weights or retrieve domain-specific
+models hosted in the NEPEM Hugging Face model zoo using
+`pliman_download_model()`, which caches the weights locally for subsequent
+offline calls. All detection workflows are illustrated in Case
+Study 2 of the article.
+
+
+## Principles {#sec-detection-principles}
+
+Single-stage detectors reframe detection as dense regression. The image is passed once
+through a convolutional and attention-based backbone; a feature pyramid supplies
+representations at several spatial strides; and at every location of every pyramid
+level the network predicts a box geometry and a class distribution. In anchor-free
+generations such as YOLOv8 and YOLO11, box edges are parameterized as discrete
+distributions whose expectation yields a sub-pixel estimate (**distribution focal
+loss**, DFL), and because every spatial location proposes a candidate, the raw
+output is highly redundant and must be reduced by **non-maximum suppression** (NMS):
+candidates are sorted by confidence and discarded when their intersection-over-union
+with an already-accepted same-class box exceeds `iou_threshold`, where
+
+$$
+\mathrm{IoU}(A,B) \;=\; \frac{|A \cap B|}{|A \cup B|}.
+$$
+
+**YOLO26 introduces two architectural departures from that scheme:** it **removes
+DFL** in favour of direct coordinate regression (`reg_max = 1`), simplifying the
+ONNX graph and INT8 quantization, and uses an **end-to-end, NMS-free inference
+head** trained with one-to-one assignment so each object emits a single prediction
+directly. In **pliman**'s C++ decoder, end-to-end ONNX outputs (e.g., `[1, N, 6]`,
+`[1, N, 38]`, or `[1, N, 57]`) are detected automatically and bypass NMS, whereas
+`iou_threshold` remains active for YOLOv8/YOLO11/custom non-end-to-end weights,
+YOLO-World, Grounded-SAM, StarDist, and cross-tile reconciliation in SAHI.
+
+Two thresholds therefore govern the pipeline and play distinct roles.
+`conf_threshold` controls the precision–recall trade-off: raising it removes
+low-confidence detections, increasing precision at the cost of recall.
+When NMS is active, `iou_threshold` controls duplicate suppression: raising it is
+*more permissive* of overlapping boxes (appropriate for crowded scenes such as grain
+piles, stacked logs, or herds) at the risk of admitting duplicates, whereas lowering
+it suppresses aggressively. For dense phenotyping targets with standard NMS models,
+`iou_threshold` between 0.5 and 0.7 is usually a better starting point than the
+default.
+
+
+> **Key references**
+>
+> - Redmon, J., Divvala, S., Girshick, R., & Farhadi, A. (2016). You only look once: unified, real-time object detection. *CVPR*, 779–788.
+> - Lin, T.-Y., Goyal, P., Girshick, R., He, K., & Dollár, P. (2017). Focal loss for dense object detection. *ICCV*, 2980–2988.
+> - Li, X., Wang, W., Wu, L., Chen, S., Hu, X., Li, J., Tang, J., & Yang, J. (2020). Generalized focal loss: learning qualified and distributed bounding boxes for dense object detection. *NeurIPS*, 21002–21012.
+> - Jocher, G., Chaurasia, A., & Qiu, J. (2023–2025). *Ultralytics YOLO* (YOLOv8 / YOLO11 / YOLO26). Software repository.
+
+## Detection model families {#sec-detection-models}
+
+: Detection architectures registered in the model catalogue. ONNX sizes; `.pt` variants, used only for training and re-export, are smaller and listed in @sec-model-zoo. {#tbl-detection-models}
+
+| Model | Family | Task | Size (MB) | Input | Deployment profile |
+|:---|:---|:---|---:|:---|:---|
+| `yolo26n` | YOLO26 Nano | Detection | 9.5 | 640² | Real-time CPU; edge devices; UAV payloads; video at high frame rate |
+| `yolo26s` | YOLO26 Small | Detection | 36.5 | 640² | Balanced default for field laptops |
+| `yolo26m` | YOLO26 Medium | Detection | 78.2 | 640² | Dense canopies with overlapping targets |
+| `yolo26l` | YOLO26 Large | Detection | 95.0 | 640² | High precision under complex natural illumination |
+| `yolo26x` | YOLO26 Extra-Large | Detection | 212.9 | 640² | Maximum accuracy; benchmark reference |
+| `yolo26n-obb` … `yolo26x-obb` | YOLO26 OBB | Oriented boxes | 11.5 – 236.5 | dynamic | Rotated geometries for aerial, forestry, and stacked-object imagery (@sec-obb) |
+| `yolov8s-worldv2` … `yolov8x-worldv2` | YOLO-World v2 | Open-vocabulary | 25.9 – 140.5 | 640² | Zero-shot detection from a class name list, no retraining (@sec-world) |
+| `yolo_nas_s`, `yolo_nas_l` | YOLO-NAS | Detection | 46.6, 160.4 | 640² | Architecture-search backbones; quantization-friendly |
+
+The YOLO26 family is registered in the catalogue and resolves by short name. Weights
+from the YOLO11 and YOLOv8 generations are not pre-registered individually but are
+resolved on demand: passing `model = "yolo11s"` triggers a lookup against the upstream
+repository, and the resolved weights are then cached like any other model. Custom
+weights are passed as a file path.
+
+Note the underscore in `yolo_nas_s` and `yolo_nas_l`; hyphenated spellings do not
+resolve.
+
+## Single-image detection {#sec-detect-single}
+
+```{r}
+#| label: detect-default
+
+farm <- image_import("data/farm.jpg")
+det <- image_detect_dl(farm, model = "yolo26x")
+
+image_combine(farm, plot(det, cex = 0.8, lwd = 1, rainbow = FALSE), mar = 0, labels = c("a", "b"), ncol = 1)
+```
+
+### Return structure {#sec-detect-return}
+
+`image_detect_dl()` returns a **data frame**, one row per detection, with additional
+information attached as attributes. This is deliberate: detections are tabular data
+and are immediately usable with `dplyr`, `ggplot2`, or `stats` without extraction
+steps.
+
+: Columns of the data frame returned by `image_detect_dl()`. {#tbl-detect-return}
+
+| Column | Type | Meaning |
+|:---|:---|:---|
+| `id` | integer | Sequential detection index within the image |
+| `xmin`, `ymin`, `xmax`, `ymax` | numeric | Box corners in original-image pixel coordinates |
+| `label` | character | Class name, resolved from model metadata or from `labels` |
+| `score` | numeric | Confidence in $[0,1]$ |
+| `class_id` | integer | Zero-based class index as emitted by the network |
+| `cx`, `cy` | numeric | Box centroid, convenient for spatial point-pattern analysis |
+| `area` | numeric | Bounding-box area in pixels² (axis-aligned width × height, or Shoelace quadrilateral area for OBB) |
+
+: Attributes attached to the returned data frame. {#tbl-detect-attrs}
+
+| Attribute | Access | Content |
+|:---|:---|:---|
+| `summary` | `attr(det, "summary")` | Human-readable count summary string |
+| `counts` | `attr(det, "counts")` | Per-class count table |
+| `centroids` | `attr(det, "centroids")` | Centroid coordinates as `id`, `x`, `y` |
+| `image` | `attr(det, "image")` | Source image, when retained |
+| `heatmap`, `feature_energy`, `feature_map`, `embeddings` | `attr(det, ...)` | Present only with `return_features = TRUE` (@sec-embeddings) |
+
+```{r}
+#| label: detect-return-use
+
+# Total count and per-class counts
+nrow(det)
+attr(det, "counts")
+
+# Detections are an ordinary data frame
+subset(det, label == "cow")
+
+# Centroids for spatial analysis
+cent <- attr(det, "centroids")
+plot(farm); points(cent$x, cent$y, pch = 16, col = "cyan")
+
+```
+
+
+### Parameters {#sec-detect-params}
+
+: Parameters of `image_detect_dl()`. Arguments marked † are accepted through `...` rather than as formal arguments. {#tbl-detect-params}
+
+| Parameter | Default | Description |
+|:---|:---|:---|
+| `img` | *required* | An `Image` object, a numeric or raw array, or a path to an image file |
+| `model` | `"yolo26n"` | Short name, model-zoo name, or path to custom `.onnx` / `.pt` weights |
+| `conf_threshold` | `0.25` | Minimum confidence to retain a detection |
+| `iou_threshold` | `0.4` | NMS overlap threshold; raise for crowded scenes (@sec-detection-principles) |
+| `classes` | `NULL` | Retain only these class names or indices, e.g. `classes = "cow"` |
+| `labels` | `NULL` | Replacement class names, for relabelling a model's classes in output and figures |
+| `col` | `NULL` | Fixed box colour; ignored when `rainbow = TRUE` assigns per-class colours |
+| `rainbow` | `TRUE` | Assign distinct colours per class or instance |
+| `lwd` | `2` | Box border width |
+| `cex` | `1.5` | Text scaling for labels and badges |
+| `pad` | `0` | Box padding in pixels, applied symmetrically |
+| `bbox` | `TRUE` | Draw bounding boxes |
+| `show_box` | `NULL` | Explicit override of box drawing; when `NULL`, follows `bbox` |
+| `show_text` | `TRUE` | Draw the text label |
+| `show_conf` | `TRUE` | Append confidence to the label |
+| `show_class` | `TRUE` | Include the class name in the label |
+| `show_id` | `FALSE` | Include the sequential detection index in the label |
+| `show_point` | `FALSE` | Draw a centroid marker |
+| `point_size` | `1` | Centroid marker size |
+| `point_pch` | `16` | Centroid plotting symbol |
+| `point_col` | `NULL` | Centroid marker colour |
+| `badge` | `TRUE` | Draw a filled background behind label text, improving legibility over busy imagery |
+| `badge_pad` | `1.0` | Internal padding of the label badge |
+| `return_features` | `FALSE` | Also compute deep feature embeddings and activation maps (@sec-embeddings) |
+| `feature_model` | `c("yolo", "clip-vit-b32", "dinov2")` | Backbone used for embeddings when `return_features = TRUE` |
+| `plot_features` | `FALSE` | Display the spatial activation heatmap |
+| `filter_nested` | `FALSE` | Remove detections wholly contained within a larger detection of the same class (@sec-nested) |
+| `threads` | `0` | Intra-operator thread count; `0` delegates to the runtime |
+| `engine` | `c("gpu", "cpu")` | Execution provider; see @sec-execution-providers for actual behaviour per platform |
+| `device_id` | `-1` | GPU adapter index; `-1` selects the adapter with most VRAM |
+| `imgsz` | `NULL` | Inference resolution; `NULL` uses the resolution embedded in the model (@sec-imgsz) |
+| `max_det` | `0` | Cap on retained detections; `0` means unlimited |
+| `verbose` | `TRUE` | Print progress and per-class counts |
+| `plot` | `TRUE` | Render the annotated image |
+| `dir` | `pliman_model_dir()` | Weight cache directory |
+| `save_image` † | `FALSE` | Write the annotated image to disk |
+| `dir_processed` † | `"./proc"` | Output directory when `save_image = TRUE` |
+| `prefix` † | `"proc_"` | Filename prefix for saved images |
+
+Note that `lower_size`, `upper_size`, and `size_mode` are **not** accepted by
+`image_detect_dl()`. Area-based filtering is available in `image_detect_sahi()`
+(@sec-sahi) and in the dataset-construction functions (@sec-fewshot); for a single
+image, filter the returned data frame directly, which is both explicit and
+self-documenting:
+
+```{r}
+#| label: detect-size-filter
+
+area <- det$area
+det_mid <- det[area > 400 & area < 50000, ]
+nrow(det_mid)
+```
+
+
+### Inference resolution {#sec-imgsz}
+
+`imgsz` sets the resolution at which the network sees the image. Larger values
+resolve smaller objects at a cost that grows roughly with the square of the
+dimension. Two constraints apply.
+
+First, a model exported with **static** input dimensions cannot run at another
+resolution. **pliman** detects this, and if a matching `.pt` file is present it offers
+to re-export the model with dynamic axes automatically; otherwise it falls back to the
+model's native resolution and warns. Exporting with `yolo_export(model, dynamic = TRUE)`
+avoids the issue permanently.
+
+Second, raising `imgsz` is not a substitute for tiling. Beyond roughly 1280 pixels,
+sliced inference (@sec-sahi) recovers small objects more effectively than whole-image
+upscaling, because it preserves the object-to-receptive-field ratio the network was
+trained on rather than merely supplying more pixels.
+
+## Custom and fine-tuned models {#sec-detect-custom}
+
+Pre-trained backbones recognize general visual categories; phenotyping requires
+recognizing organs, cultivars, symptoms, and structures absent from any general
+dataset. Custom weights — produced by `yolo_train()` (@sec-train-local), trained in
+the cloud (@sec-train-cloud), or retrieved from the model zoo (@sec-model-share) —
+are passed exactly like built-in models.
+
+The example below uses a flax capsule detector published to the model zoo and
+retrievable with `pliman_download_model("flax_capsule_det")`. It also illustrates a
+visualization choice specific to counting work: replacing boxes with centroid markers
+produces an uncluttered figure from which the spatial arrangement of hundreds of
+targets can actually be read, which boxes at this density obscure.
+
+```{r}
+#| label: detect-custom
+
+# download an available model or a local file
+pliman_download_model("flax_capsule_det.onnx")
+cap <- image_import("data/flax_capsule.jpg")
+# Standard annotated detection
+cap_res <- image_detect_dl(cap, model = "flax_capsule_det")
+
+image_combine(cap, cap_res, labels = c("a", "b"), ncol = 1, mar = 0.02)
+
+# Centroid-only rendering for dense counting figures
+image_detect_dl(cap, 
+                model = "flax_capsule_det",
+                conf_threshold = 0.50,
+                show_text = FALSE,
+                show_box  = FALSE,
+                show_point = TRUE,
+                point_size = 1)
+
+```
+
+## Batch inference over directories {#sec-batch}
+
+Phenotyping experiments generate hundreds to tens of thousands of images.
+`image_detect_dl_batch()` processes a directory or a vector of paths, accumulating a
+tidy per-detection table, a per-image summary, and an aggregate per-class summary,
+with optional annotated-image export and optional process-level parallelism.
+
+```{r}
+#| label: detect-batch
+
+cows <- image_detect_dl_batch(
+  data          = "data/cows",            # directory, or vector of file paths
+  model         = "yolo26x",
+  save_image    = TRUE,                   # write annotated copies
+  dir_processed = file.path(tempdir(), "cows_proc"),
+  verbose       = TRUE
+)
+
+cows                    # compact console summary
+head(cows$predictions)  # one row per detection, with an image identifier
+cows$summary            # one row per image
+cows$class_summary      # counts, percentages and mean scores per class
+
+# Inspect one annotated output
+image_import(file.path(tempdir(), "cows_proc", "proc_cow6.jpg")) |> plot()
+```
+
+: Parameters of `image_detect_dl_batch()`. Arguments of `image_detect_dl()` not listed here — including `model`, `conf_threshold`, `iou_threshold`, `classes`, `labels`, `engine`, `threads`, `filter_nested`, and `return_features` — are forwarded through `...` and behave exactly as documented in @tbl-detect-params. {#tbl-batch-params}
+
+| Parameter | Default | Description |
+|:---|:---|:---|
+| `data` | *required* | Directory path, vector of image paths, or list of `Image` objects |
+| `pattern` | `NULL` | Regular expression filtering filenames, e.g. `"\\.jpg$"` |
+| `path` | `NULL` | Base path prepended to `data` when `data` holds bare filenames |
+| `parallel` | `FALSE` | Distribute images across worker processes (@sec-daemons) |
+| `sahi` | `FALSE` | Apply sliced inference to every image (@sec-sahi) |
+| `slice_height`, `slice_width` | `640` | Tile dimensions when `sahi = TRUE` |
+| `overlap_height_ratio`, `overlap_width_ratio` | `0.20` | Fractional tile overlap |
+| `match_metric` | `"IOS"` | Metric for merging detections across tiles: `"IOS"` or `"IOU"` |
+| `match_threshold` | `0.50` | Merge threshold for cross-tile reconciliation |
+| `postprocess_type` | `"GREEDY_NMM"` | Cross-tile post-processing: greedy non-maximum merging, or `"NMS"` |
+| `show_point` | `FALSE` | Render centroid markers in exported images |
+| `keep_images` | `FALSE` | Retain each source image in the result; raises memory use substantially |
+| `save_image` | `FALSE` | Write annotated images to `dir_processed` |
+| `dir_processed` | `"./proc"` | Output directory for annotated images |
+| `prefix` | `"proc_"` | Filename prefix for annotated images |
+| `imgsz` | `NULL` | Inference resolution |
+| `as_job` | `FALSE` | Run as a non-blocking RStudio background job, keeping the console usable |
+| `verbose` | `TRUE` | Progress bar and telemetry |
+
+For long runs, `as_job = TRUE` dispatches the work to an RStudio background job. This
+is the recommended mode for datasets of more than a few hundred images: the console
+remains available, and a crash in the job does not lose the session.
+
+
+## Sliced inference for small objects {#sec-sahi}
+
+### The small-object problem {#sec-sahi-problem}
+
+A 24-megapixel photograph of a crop canopy resized to $640 \times 640$ for inference
+loses a factor of roughly eight in linear resolution. A capsule occupying 40 pixels in
+the original occupies five after resizing — below the effective receptive field of the
+detection head, and effectively invisible. This is the single most common cause of
+disappointing detection performance in high-resolution agricultural imagery, and it is
+not solved by a larger model.
+
+**Slicing-aided hyper inference** (SAHI) addresses it directly: the image is divided
+into overlapping tiles, each tile is processed at the network's native resolution, and
+detections are mapped back into global coordinates and reconciled. Objects are
+presented to the network at a scale comparable to its training distribution.
+
+### Cross-tile reconciliation {#sec-sahi-merge}
+
+Overlapping tiles produce duplicate and fragmented detections that must be merged.
+Standard IoU is poorly suited to this, because an object truncated at a tile boundary
+yields a fragment whose IoU with the complete detection is low even though one clearly
+contains the other. **pliman** therefore defaults to **intersection over smaller
+area** (IOS),
+
+$$
+\mathrm{IOS}(A,B) \;=\; \frac{|A \cap B|}{\min(|A|,\,|B|)},
+$$
+
+which is near one when a fragment is contained in a complete detection, and merges
+them correctly. `postprocess_type = "GREEDY_NMM"` performs greedy non-maximum
+*merging*: matched candidates are fused into their spatial union and assigned the
+maximum confidence of the group, rather than one being discarded. Whole-image
+inference is additionally executed by default (`full_image_inference = TRUE`) so that
+objects larger than a tile are still detected, and its detections absorb the slice
+fragments they contain.
+
+```{r}
+#| label: sahi-detect
+
+aerial <- image_import("data/small_vehicles.jpg") 
+aerial <- image_superres_dl(aerial)
+
+normal <- 
+  image_detect_dl(aerial, 
+                  model = "yolo26x",
+                  show_text = FALSE,
+                  rainbow = FALSE)
+
+sahi_res <- image_detect_sahi(
+  img                  = aerial,
+  model                = "yolo26x",
+  show_text = FALSE,
+  rainbow = FALSE
+)
+
+# (a) original, (b) whole-image detection, (c) sliced inference
+image_combine(aerial,
+              plot(normal, lwd = 0.7),
+              plot(sahi_res, lwd = 0.7),
+              ncol = 1, mar = 0.02,
+              cex = 2,
+              labels = c("a", "b", "c"))
+```
+
+: Parameters of `image_detect_sahi()` specific to slicing. Rendering and model parameters shared with `image_detect_dl()` behave as in @tbl-detect-params. {#tbl-sahi-params}
+
+| Parameter | Default | Description |
+|:---|:---|:---|
+| `slice_height`, `slice_width` | `640` | Tile size in pixels. Match the model's native resolution unless objects are very small |
+| `overlap_height_ratio`, `overlap_width_ratio` | `0.20` | Fractional overlap. Must exceed the largest target's relative size, or boundary objects are never seen whole |
+| `match_metric` | `c("IOS", "IOU")` | Cross-tile matching metric; `"IOS"` handles truncated fragments correctly |
+| `match_threshold` | `0.50` | Matching threshold for merging |
+| `postprocess_type` | `c("GREEDY_NMM", "NMS")` | Merge fragments into their union, or suppress all but the strongest |
+| `agnostic_nms` | `FALSE` | Reconcile across classes rather than within class; useful when classes are visually confusable |
+| `seam_merging` | `TRUE` | Additional pass dedicated to detections straddling tile seams |
+| `full_image_inference` | `TRUE` | Also run whole-image inference, so objects larger than a tile are detected |
+| `lower_size`, `upper_size` | `NULL` | Area filters applied to final detections |
+| `size_mode` | `c("relative", "absolute")` | Interpret area filters as a fraction of image area, or as pixel counts |
+
+
+### Choosing slice geometry {#sec-sahi-geometry}
+
+Three practical rules. **Tile size** should approximate the model's native input, so
+that no resampling occurs inside the tile; smaller tiles magnify objects further but
+multiply inference calls quadratically. **Overlap** must exceed the largest target's
+size relative to the tile, otherwise an object can be truncated in every tile that
+contains it; 0.2 is adequate for small objects, and should be raised when targets
+approach tile scale. **Cost** scales with the tile count: a $4000 \times 3000$ image at
+$640$ with 20 % overlap yields roughly $8 \times 6 = 48$ tiles, so a 40 ms inference
+becomes about two seconds per image. For large surveys, combine SAHI with
+`as_job = TRUE` and, on CPU, with process-level parallelism.
+
+For **sliced instance segmentation** (returning per-tile reconciled polygons and
+multi-label instance masks in addition to boxes), use `image_segment_sahi()`. For
+batch processing across directories, `image_detect_sahi_batch()` and
+`image_segment_dl_batch()` dispatch sliced and whole-image pipelines across image
+lists or folders. In `yolo_dataset_export()` and `yolo_dataset_autolabel()`,
+**conditional SAHI** (`sahi_if`, `sahi_metric`, `sahi_if_empty`) automatically
+triggers sliced inference only when full-image confidence or object count falls below
+a threshold, avoiding unnecessary tiling overhead on easy frames.
+
+
+## Oriented bounding boxes {#sec-obb}
+
+Nadir and oblique imagery contains objects at arbitrary orientation — stacked logs,
+crop rows, fallen stems, seedling trays, grazing livestock. An axis-aligned box around
+a diagonal object encloses mostly background and overlaps heavily with its neighbours,
+which both degrades NMS behaviour and makes box area a poor proxy for object size.
+Oriented models predict a five-parameter geometry $(x, y, w, h, \theta)$.
+
+Oriented detection is selected by using an OBB **model**; there is no `task` argument.
+The returned data frame carries the rotated corner coordinates `x1, y1, …, x4, y4` and
+the angle, in addition to the enclosing axis-aligned box.
+
+```{r}
+#| label: detect-obb
+
+obb <- image_import("data/obb.jpg")
+
+obbres <- image_detect_dl(
+  img            = obb,
+  model          = "yolo26x-obb",   # OBB geometry follows from the model
+  show_text = FALSE,
+  rainbow = FALSE,
+  engine         = "gpu",
+  lwd = 3
+)
+
+image_combine(obb, plot(obbres, lwd = 1.5), mar = 0, labels = c("a", "b"), ncol = 1, cex = 2)
+
+# Rotated corners and orientation, in addition to xmin/ymin/xmax/ymax
+head(obbres[, c("x1", "y1", "x2", "y2", "x3", "y3", "x4", "y4", "angle")])
+```
+
+
+Because the returned object is a data frame, it is rendered by `image_detect_dl()`
+itself during the call (`plot = TRUE`); there is no `plot()` method to call on the
+result. To re-render later, retain the image and plot the geometry explicitly.
+
+Note that the OBB models are exported with dynamic input dimensions, so `imgsz` is
+honoured; the DOTA-derived class vocabulary they ship with is aerial-imagery oriented
+and will usually be replaced by fine-tuning on the study system.
+
+
+## Zero-shot open-vocabulary detection {#sec-world}
+
+YOLO-World detectors accept a vocabulary of class names at inference time and detect
+those categories without any retraining, by aligning visual features against text
+embeddings of the supplied names. For exploratory work — surveying what is present in
+an image set before committing to an annotation schema — this is often the fastest
+path to a usable result.
+
+```{r}
+#| label: detect-world
+
+farm <- image_import("data/farm.jpg")
+
+world_res <- image_detect_world(
+  img            = farm,
+  classes        = c("truck", "dog", "car"),
+  model          = "yolov8l-worldv2",
+  conf_threshold = 0.20,
+  iou_threshold  = 0.45
+)
+
+world_res
+```
+
+Open-vocabulary performance is strongly prompt-dependent and systematically weaker
+than a fine-tuned detector on a specialized target. Class names drawn from everyday
+language ("cow", "tractor") work well; technical or morphological terms ("senescent
+capsule", "pycnidium") usually do not, because the underlying vision–language model
+has little or no grounding for them. The appropriate role of open-vocabulary detection
+in a phenotyping programme is therefore as a bootstrap — producing an initial
+annotation pass to be reviewed and corrected (@sec-autolabel) — rather than as a
+measurement instrument. Any quantitative claim should rest on a fine-tuned, benchmarked
+model (@sec-case-study).
+
+## Removing nested detections {#sec-nested}
+
+Dense scenes produce detections wholly contained within larger detections of the same
+class: a cluster detected as one object and also as several, or a container detected
+alongside its contents. `filter_nested = TRUE` removes larger container bounding boxes that enclose smaller boxes of the same class.
+
+```{r}
+#| label: detect-nested
+cows <- image_import("data/cows/cow3.jpg")
+normal <- image_detect_dl(cows, model = "yolo26x", plot = FALSE)
+nested <- image_detect_dl(cows, model = "yolo26x", filter_nested = TRUE, plot = FALSE)
+image_compare_dl(normal, nested)
+```
+
+
+## Article Case Study 2: detection, oriented boxes, custom models and SAHI {#sec-res-det-seg}
+
+
+Two of the scenes used in this section, the rural scene in
+@fig-detect-farm (`farm.jpg`) and the highway scene in
+@fig-detect-sahi (`small_vehicles.jpg`), are synthetic images
+created with generative AI (`farm.jpg` with Nano Banana). They were chosen
+because each gathers many object classes, sizes and distances in a single frame, and
+they serve only to demonstrate how the functions work: the objects they depict do not
+exist, there is no ground truth, and the detections and counts reported for them
+illustrate the behavior of the software rather than measure detection accuracy.
+
+The detection workflows of this case study, including the custom capsule model, are
+invoked with a consistent syntax; the full scripts that produce
+@fig-detect-farm to @fig-detect-sahi are in this book:
+
+```r
+# 1. Single-image detection
+farm <- image_import("data/farm.jpg")
+det  <- image_detect_dl(farm, model = "yolo26x")
+
+# 2. Batch detection over a directory
+cows <- image_detect_dl_batch(
+  data    = "data/cows", # directory or path vector
+  model   = "yolo26x",
+  verbose = TRUE
+)
+
+# 3. Oriented bounding boxes (OBB)
+obb <- image_import("data/obb.jpg")
+obb_res <- image_detect_dl(obb, model = "yolo26x-obb",
+                           show_text = FALSE, rainbow = FALSE)
+
+# 4. Custom detector from the NEPEM model zoo
+pliman_download_model("flax_capsule_det.onnx")
+cap <- image_import("data/flax_capsule.jpg")
+cap_res <- image_detect_dl(cap, model = "flax_capsule_det")
+
+# 5. Sliced inference (SAHI) for small targets
+aerial <- image_import("data/small_vehicles.jpg")
+sahi_res <- image_detect_sahi(aerial, model = "yolo26x",
+                              show_text = FALSE, rainbow = FALSE)
+```
+
+To illustrate multi-class object detection in a heterogeneous agricultural scene without
+custom fine-tuning, we evaluated `image_detect_dl(farm, model = "yolo26x")` on
+the AI-generated multi-species and multi-vehicle rural scene
+($1920 \times 1080$ px; @fig-detect-farm, panel a). In a single forward pass,
+**pliman** 4.0 detected 17 objects across eight categories
+(@fig-detect-farm, panel b): 2 cows (confidence $0.93$--$0.97$), 1 truck ($0.95$),
+2 dogs ($0.92$--$0.94$), 4 cars ($0.89$--$0.94$, including three distant vehicles on the
+highway), 1 horse ($0.92$), 5 people ($0.59$--$0.91$, including a partially occluded
+operator leaning against the parked car), 1 airplane ($0.89$), and 1 sheep ($0.89$),
+producing both the annotated overlay and the structured count summary
+(*"pliman detected 2 cows, 1 truck, 2 dogs, 4 cars, 1 horse, 5 people,
+1 airplane, and 1 sheep in the image."*).
+
+![Multi-class object detection on an AI-generated rural scene
+(`farm.jpg`; synthetic image used for demonstration only) using
+`image_detect_dl(farm, model = "yolo26x")`: (a) original image and
+(b) 17 detected instances across eight classes with bounding boxes and confidence
+scores.](figures/fig04_detection/fig_detection.jpg){#fig-detect-farm}
+
+In nadir and oblique aerial surveys, targets frequently appear at arbitrary
+orientations and in tight spatial arrangements where axis-aligned bounding boxes
+enclose substantial background and overlap heavily with neighboring objects.
+@fig-detect-obb demonstrates oriented bounding box (OBB) detection using
+`image_detect_dl()` with `model = "yolo26x-obb"` on a densely packed
+aerial vehicle depot (@fig-detect-obb, panel a). Rather than enclosing diagonal
+vehicles within oversized axis-aligned rectangles, the rotated five-parameter
+predictions $(x, y, w, h, \theta)$ align tightly with each object's longitudinal axis,
+cleanly separating adjacent rows of large buses (blue) and smaller vehicles (green)
+across varying parking angles (@fig-detect-obb, panel b). Because the returned
+`data.frame` includes both the orientation `angle` and the exact
+quadrilateral `area` computed via the Shoelace formula, this geometry
+translates directly to agricultural and forestry tasks such as counting stacked
+logs, delineating tilted crop rows, or measuring canopy-row orientation.
+
+![Oriented bounding box (OBB) detection on a densely packed aerial depot
+using `image_detect_dl(..., model = "yolo26x-obb")`: (a) original nadir
+image with diagonally parked vehicles at varying orientations and (b) rotated
+detections cleanly separating adjacent large (blue) and small (green) vehicles
+without axis-aligned overlap.](figures/fig05_obb/fig_obb.jpg){#fig-detect-obb}
+
+To demonstrate deployment of custom fine-tuned agricultural detectors,
+@fig-detect-capsules illustrates `flax_capsule_det`, a
+domain-specific flax (*Linum usitatissimum*) capsule detector retrieved from
+the NEPEM Hugging Face repository via `pliman_download_model()`. On a
+speckled, high-texture mineral background containing dark flecks visually similar to
+small capsules (@fig-detect-capsules, panel a), `image_detect_dl()`
+localized all 20 capsules with confidence scores between $0.78$ and $0.88$ and zero
+false positives (@fig-detect-capsules, panel b). Because the workflow requires only
+a single download call followed by standard `image_detect_dl()` inference,
+collaborators can reproduce specialized organ-counting pipelines across machines
+without configuring Python environments or manually managing model weights.
+
+![Custom model detection of flax capsules using `flax_capsule_det`
+from the NEPEM Hugging Face model zoo: (a) original image on a textured speckled
+surface and (b) all 20 capsules detected by `image_detect_dl()` with
+confidence scores of $0.78$--$0.88$ and zero background false positives.](figures/fig06_capsules/fig_capsules.jpg){#fig-detect-capsules}
+
+To quantify the benefit of sliced inference on high-resolution imagery, we compared
+standard whole-image inference (`image_detect_dl()`) against
+`image_detect_sahi()` using `yolo26x` on the AI-generated
+$3584 \times 3072$ px highway scene, which spans foreground to horizon-scale vehicles
+(@fig-detect-sahi, panel a). When the full frame was downscaled to $640 \times 640$
+in a single pass, `image_detect_dl()` detected 41 objects (22 cars, 7 trucks,
+1 bus, 5 motorcycles, and 6 people), capturing foreground and mid-ground traffic but
+failing to resolve distant vehicles along the upper highway curve and near the
+overpass (@fig-detect-sahi, panel b). By partitioning the canvas into 42 overlapping
+$640 \times 640$ tiles ($4.8$ s inference plus $54$ ms cross-tile reconciliation),
+`image_detect_sahi()` returned 78 global detections — $90\%$ more than the
+whole-image pass — comprising 54 cars ($+145\%$), 10 trucks, 1 bus, 7 motorcycles, and
+6 people (@fig-detect-sahi, panel c). Crucially, combining tiled
+inference with `full_image_inference = TRUE` and IOS-based
+`GREEDY_NMM` preserved large foreground vehicles without introducing duplicate
+boxes across tile boundaries, while unlocking small, distant targets that were
+invisible at whole-image resolution.
+
+![Comparison of whole-image detection versus sliced inference (SAHI) on an
+AI-generated $3584 \times 3072$ px highway scene (`small_vehicles.jpg`;
+synthetic image used for demonstration only) using `yolo26x`: (a) original
+image; (b) standard `image_detect_dl()` (41 detections: 22 cars, 7 trucks,
+1 bus, 5 motorcycles, 6 people), missing distant horizon traffic; and
+(c) `image_detect_sahi()` across 42 tiles (78 merged detections: 54 cars,
+10 trucks, 1 bus, 7 motorcycles, 6 people), recovering small distant vehicles
+without duplicating foreground targets.](figures/fig07_sahi/fig_sahi.jpg){#fig-detect-sahi}
+
+
+## Argument reference {#sec-args-detection}
+
+The tables below are generated from the help pages of the installed version of **pliman**, so names, defaults and descriptions match the package that renders the book.
+
+### `image_detect_dl()` {#sec-args-image-detect-dl}
+
+```{r}
+#| label: args-image-detect-dl
+#| echo: false
+arg_table("image_detect_dl")
+```
+
+### `image_detect_dl_batch()` {#sec-args-image-detect-dl-batch}
+
+```{r}
+#| label: args-image-detect-dl-batch
+#| echo: false
+arg_table("image_detect_dl_batch")
+```
+
+### `image_detect_sahi()` {#sec-args-image-detect-sahi}
+
+```{r}
+#| label: args-image-detect-sahi
+#| echo: false
+arg_table("image_detect_sahi")
+```
+
+### `image_detect_sahi_batch()` {#sec-args-image-detect-sahi-batch}
+
+```{r}
+#| label: args-image-detect-sahi-batch
+#| echo: false
+arg_table("image_detect_sahi_batch")
+```
+
+### `image_detect_world()` {#sec-args-image-detect-world}
+
+```{r}
+#| label: args-image-detect-world
+#| echo: false
+arg_table("image_detect_world")
+```

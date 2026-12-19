@@ -1,0 +1,7 @@
+Image: farm.jpg (960 x 540 px)
+Iterations: 500 | warm-up: 5
+CPU: Intel(R) Core(TM) i7-9750H CPU @ 2.60GHz
+GPU: NVIDIA GeForce GTX 1650
+OS: Windows 11 x64 (build 26200)
+R version 4.5.1 (2025-06-13 ucrt) | pliman 4.0.0
+python 3.12.10 | torch 2.6.0+cu124 | onnxruntime 1.20.2 | ultralytics 8.4.153 | opencv 5.0.0 | numpy 2.5.2

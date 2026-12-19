@@ -1,0 +1,80 @@
+file,size,md5,destination,description
+toras.mp4,30731901,923026301e95adc1fd1863c80773a6df,zenodo,"Video along stacks of logs (Case Study 5; review and mosaic examples)"
+toras3.mp4,14780672,bb3a73ac711e7e2e49e01fa7a38e34eb,zenodo,"Video of a stack of logs used for 3D reconstruction"
+cows.mp4,4777792,8a399f57546d7d678e9ba3347a4b533a,zenodo,"Video of cattle used in the tracking examples"
+road.mp4,66953423,4a18741fdb4af42c4688670fd48b75c5,zenodo,"Highway video used in the counting-gate examples"
+flax.mp4,13272248,4c8414db0adfc889346e73124b9b6eb6,zenodo,"Video of flax plants"
+wood_log_det.onnx,82197467,4188285d4b592d2e248e62f4b3b8d396,zenodo,"Custom YOLO detector of log ends (Case Study 5)"
+wood_log_seg.onnx,94919294,906975484a64795a0763d3029762155f,zenodo,"Custom YOLO instance segmenter of log ends (Case Study 5)"
+flax_capsule_det.onnx,82134577,96cbf391081a47ea04bf0e577599f476,zenodo,"Custom YOLO detector of flax capsules (Case Study 2; Chapter 8)"
+HS.jpeg,144770,8efdd9cc2c70b16479d28f88049e2ade,repository,
+cactus.jpeg,120644,ba1658b02f248ae644c268facb702eb8,repository,
+coffee.jpg,137469,ca412a13dca6684c7ca5ced3aa918d3c,repository,
+cows.jpeg,186915,77037bbe0e36c6591444b6be9b5072d7,repository,
+cows/cow3.jpg,188729,2cb19c6e6cae887322ed673cb791ef43,repository,
+cows/cow4.jpg,238816,bae10c09b15a68b0a3431a15c040ca70,repository,
+cows/cow5.jpg,223532,6b1e89e3eb4fdd12a8e35b862be66913,repository,
+cows/cow6.jpg,210641,b20fb1ef31c2ab232f5cc2593fe041fc,repository,
+cows/cow7.jpg,237432,3ab507ac98bf5637f8996c2e02e52b99,repository,
+cows/cow8.jpg,288760,fc155ba1237b7407ad9517aaa4509b94,repository,
+cows/cow9.jpg,249755,44468be3ed566b668ba6ee50a181fb78,repository,
+esporo.png,4964909,6f434404060dc7454905519f1c8f696f,repository,
+farm.jpg,1334020,e0c4c235e7daf3c488abe4a3c4a37e26,repository,
+flax_capsule.jpg,1313603,0d1ab752ae70246c006363a78d0cac39,repository,
+flaxflower.jpg,193186,56ff66e53ffe11b236aa0fddf98faf47,repository,
+flaxflower_cutout.png,1722366,be9c99ef6988639d0307506641df4174,repository,
+flaxgrain.jpg,1353954,bf1b8191aae600cd5ba6924fd7db3f65,repository,
+flaxtext.jpeg,146044,b1eb32985c18a437b2d16a81ef22d5d4,repository,
+frame410.jpg,1410951,a18869383c0e097c5b84e34a5fdf2b3f,repository,
+leaves.jpeg,106984,40e6e69c7f739b31d0caf61561eca3f6,repository,
+lion.png,523518,5a3e68e654e0ea3f608d32e9c004d143,repository,
+obb.jpg,1644493,6d10fabe7c29f84b62f647b5256deca3,repository,
+raiz4.jpg,159714,a9f4b463a0d3fa3457a92c9a68e27c23,repository,
+raiz7.jpg,115390,d5fec72c9103f28218acc7da6605cf56,repository,
+roadimg.png,2147930,43ef160fd9b4dd5678a3bdae9f22b5be,repository,
+small_vehicles.jpg,4391592,4b4e21444f4c52588252f3e81a43ca59,repository,
+soybean.jpg,171588,8cd257cc56a79eebb6af201b57ff1f9c,repository,
+stardist.jpg,323251,24bf549389275bfde41d53dd5d0829a9,repository,
+subesposta.png,330929,436d60e2052df3b0913204521c505d4d,repository,
+text3.jpeg,71259,4060974bc17ce08c36b39b24c57e23be,repository,
+text5.jpg,813997,36f7d81fce6b5df6996d06d0ba64139c,repository,
+texto_mao.jpg,67896,521ea34dbedfbd5628906372344a6f7e,repository,
+tomatoes.jpg,530528,88057615cf711899e147cc276880e72e,repository,
+torasimg.jpg,408906,856250d5eb4c86856ec088df4cf4bd99,repository,
+vitis1.jpg,98122,8cd1afe8fbdf8f313b0efd18197bb767,repository,
+vitis2.jpg,156499,194c6e6d51b0e7aa5da8eb4f1eb6b77d,repository,
+flax_capsules/0594495692.jpg,802273,4ca295f6817b0ad28aa57ae99ffc182a,repository,"Unlabeled field photo of flax capsules (labeling-effort experiment, PerSAM vs manual; also on Zenodo)"
+flax_capsules/08ef7df1e6.jpg,3053322,71b189c15dba2065c16a4aa86bf4fad1,repository,"Unlabeled field photo of flax capsules (labeling-effort experiment, PerSAM vs manual; also on Zenodo)"
+flax_capsules/109c158fd3.jpg,2738191,2cdbb09d1aa8deb05e5e07bf18c1d8ba,repository,"Unlabeled field photo of flax capsules (labeling-effort experiment, PerSAM vs manual; also on Zenodo)"
+flax_capsules/10ee869fb9.jpg,2463255,7f06761f0ed54903f1eeaa69bf151ff1,repository,"Unlabeled field photo of flax capsules (labeling-effort experiment, PerSAM vs manual; also on Zenodo)"
+flax_capsules/2677846421.jpg,2952694,18822c0fa752f57b49aa464f3bd4ebf3,repository,"Unlabeled field photo of flax capsules (labeling-effort experiment, PerSAM vs manual; also on Zenodo)"
+flax_capsules/27683994ca.jpg,1123458,4466b4a62a8d0948daa0a837a0bc2964,repository,"Unlabeled field photo of flax capsules (labeling-effort experiment, PerSAM vs manual; also on Zenodo)"
+flax_capsules/30075a0f15.jpg,2095522,3e456f003ff3bf155e74978f33af02c0,repository,"Unlabeled field photo of flax capsules (labeling-effort experiment, PerSAM vs manual; also on Zenodo)"
+flax_capsules/32f5e0fd6d.jpg,2328188,8170d5b4bb358c913b1e4cdaae8b6860,repository,"Unlabeled field photo of flax capsules (labeling-effort experiment, PerSAM vs manual; also on Zenodo)"
+flax_capsules/3527f48af0.jpg,2681593,5605afab69aac9f9999865e8033f6a4a,repository,"Unlabeled field photo of flax capsules (labeling-effort experiment, PerSAM vs manual; also on Zenodo)"
+flax_capsules/38ec6be361.jpg,1752236,20d4b61ebd4cb4c8b24d39512d68790c,repository,"Unlabeled field photo of flax capsules (labeling-effort experiment, PerSAM vs manual; also on Zenodo)"
+flax_capsules/3a664904f1.jpg,3018260,c557b77f67962da671950f23136d91c3,repository,"Unlabeled field photo of flax capsules (labeling-effort experiment, PerSAM vs manual; also on Zenodo)"
+flax_capsules/3b7a66ae1a.jpg,2954258,6e55d39ee199800478698309d3f1ad0b,repository,"Unlabeled field photo of flax capsules (labeling-effort experiment, PerSAM vs manual; also on Zenodo)"
+flax_capsules/4ebec2e303.jpg,1873472,dbea774e4f646b68d8beefd129f67ff3,repository,"Unlabeled field photo of flax capsules (labeling-effort experiment, PerSAM vs manual; also on Zenodo)"
+flax_capsules/507f691dab.jpg,2571076,b3f8d57acb51d3c3ddcd0f58d1581707,repository,"Unlabeled field photo of flax capsules (labeling-effort experiment, PerSAM vs manual; also on Zenodo)"
+flax_capsules/50d67bd488.jpg,2668995,4897c84154793e01f5012ef7a06a7dda,repository,"Unlabeled field photo of flax capsules (labeling-effort experiment, PerSAM vs manual; also on Zenodo)"
+flax_capsules/5d796a84ee.jpg,1544130,82ba94a91c1ccab833a1d109dff4b05b,repository,"Unlabeled field photo of flax capsules (labeling-effort experiment, PerSAM vs manual; also on Zenodo)"
+flax_capsules/6bd413696e.jpg,2792785,4b68010832448821bc40b17fe3d4df41,repository,"Unlabeled field photo of flax capsules (labeling-effort experiment, PerSAM vs manual; also on Zenodo)"
+flax_capsules/6e78e655b9.jpg,1138943,bc25076767e245fcf783d181de1b550b,repository,"Unlabeled field photo of flax capsules (labeling-effort experiment, PerSAM vs manual; also on Zenodo)"
+flax_capsules/6ef30bdb68.jpg,2899351,b93358620373a2cb83c82777c4a1b381,repository,"Unlabeled field photo of flax capsules (labeling-effort experiment, PerSAM vs manual; also on Zenodo)"
+flax_capsules/70443a6b92.jpg,817908,0885660f9c952fae1fb9ecf6621f1c2d,repository,"Unlabeled field photo of flax capsules (labeling-effort experiment, PerSAM vs manual; also on Zenodo)"
+flax_capsules/8c280460c4.jpg,2655827,3bfe92aed1fb4b68afdca3c144255e51,repository,"Unlabeled field photo of flax capsules (labeling-effort experiment, PerSAM vs manual; also on Zenodo)"
+flax_capsules/91fea61d76.jpg,1367104,6952bab7c47bdd22961218e28000eadb,repository,"Unlabeled field photo of flax capsules (labeling-effort experiment, PerSAM vs manual; also on Zenodo)"
+flax_capsules/94cc033534.jpg,1355116,e07e66c01e827da8c5a7671afbdfdfc7,repository,"Unlabeled field photo of flax capsules (labeling-effort experiment, PerSAM vs manual; also on Zenodo)"
+flax_capsules/9c91f9aa32.jpg,2679169,d2dbfe9f13483d9e94b5d1782bf614bc,repository,"Unlabeled field photo of flax capsules (labeling-effort experiment, PerSAM vs manual; also on Zenodo)"
+flax_capsules/acad305377.jpg,1069404,444f588c7edf4925792e81fb688a91fd,repository,"Unlabeled field photo of flax capsules (labeling-effort experiment, PerSAM vs manual; also on Zenodo)"
+flax_capsules/ad7231f575.jpg,1554725,04939a0b6a8d9218515fd7b90d777844,repository,"Unlabeled field photo of flax capsules (labeling-effort experiment, PerSAM vs manual; also on Zenodo)"
+flax_capsules/ae23b42d20.jpg,3018520,b5edbb46e0067f33159625a20ba30900,repository,"Unlabeled field photo of flax capsules (labeling-effort experiment, PerSAM vs manual; also on Zenodo)"
+flax_capsules/b3cbd4e17c.jpg,2718301,528fab62258e804d38c92f092916a4ac,repository,"Unlabeled field photo of flax capsules (labeling-effort experiment, PerSAM vs manual; also on Zenodo)"
+flax_capsules/cb3fb3e032.jpg,1661387,c3bb3b8c9bbaffc8e94e445765ede757,repository,"Unlabeled field photo of flax capsules (labeling-effort experiment, PerSAM vs manual; also on Zenodo)"
+flax_capsules/cefe31797d.jpg,2625026,f3e20a8713e06c3a87de38138a1e6f2b,repository,"Unlabeled field photo of flax capsules (labeling-effort experiment, PerSAM vs manual; also on Zenodo)"
+flax_capsules/cf0c39e1d5.jpg,2598331,8b5003abbd0f68a7d2480a43165241d3,repository,"Unlabeled field photo of flax capsules (labeling-effort experiment, PerSAM vs manual; also on Zenodo)"
+flax_capsules/d7feaa030d.jpg,1221165,920d5db936f5b07ce973ed2c6304dee9,repository,"Unlabeled field photo of flax capsules (labeling-effort experiment, PerSAM vs manual; also on Zenodo)"
+flax_capsules/dee8838768.jpg,3200235,a41c1c709233e213285e4f0e87ecac83,repository,"Unlabeled field photo of flax capsules (labeling-effort experiment, PerSAM vs manual; also on Zenodo)"
+flax_capsules/f3d7b143ae.jpg,1274232,ccaa52125b509274bd85837c6bc96042,repository,"Unlabeled field photo of flax capsules (labeling-effort experiment, PerSAM vs manual; also on Zenodo)"
+flax_capsules/f8db18fa63.jpg,2554025,ebafdaaa5709e59852fa559e13b93068,repository,"Unlabeled field photo of flax capsules (labeling-effort experiment, PerSAM vs manual; also on Zenodo)"

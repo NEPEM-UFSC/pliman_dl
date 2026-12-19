@@ -1,0 +1,611 @@
+# Auxiliary pipelines {#sec-auxiliary}
+
+```{r}
+#| include: false
+source("_common.R")
+```
+
+## Overview {#sec-article-auxiliary}
+
+Three auxiliary pipelines support the same workflows. Scene text recognition
+(`image_ocr_dl()`), based on detectors such as differentiable binarization
+[@liao2020dbnet], reads plot tags, sample labels and equipment identifiers, which
+helps to link each image to its experimental unit without manual typing. Image
+restoration (`image_restore_dl()`) offers low-light enhancement
+[@guo2020zerodce] and denoising or deblurring [@chen2022nafnet], and
+`image_superres_dl()` provides super-resolution [@wang2021realesrgan].
+These can recover detail from images taken in poor conditions, but restoration and,
+particularly, generative super-resolution may alter or invent texture. Restored images
+should therefore be used to assist detection or visual inspection, and measurements
+that depend on fine detail or color should be checked against the original images.
+Depth estimation (`image_depth_dl()`) offers two generations of Depth Anything
+models. Depth Anything V2 [@yang2024depthv2], the default (small variant, about 25
+million parameters), predicts from a single RGB image the relative inverse depth, or
+disparity, of every pixel (Fig. 2 of the article, panel 7). Because disparity gives most of
+its range to the nearest objects, V2 maps have sharp edges and suit separating foreground
+plants from the background, ordering objects by distance or flagging plants that lean
+towards the camera. Depth Anything 3 [@lin2026depthanything3], available in its small
+and base variants (about 80 and 120 million parameters), predicts depth rather than
+disparity, together with a per-pixel confidence that identifies pixels to discard, such as
+sky, reflections or thin structures. In both cases the values are relative: they order the
+pixels by distance but have no unit, so a reference of known size or distance in the scene
+is needed to express them in units, and neither model replaces stereo, LiDAR or calibrated
+photogrammetry when absolute accuracy is required.
+
+
+## Optical character recognition and specimen tracking {#sec-ocr}
+
+### The transcription bottleneck {#sec-ocr-motivation}
+
+Field trials and breeding nurseries identify experimental units with physical labels:
+plot stakes, seed-packet tags, barcode cards, pot labels, livestock ear tags. The
+information on them must reach a database, and the conventional route — a technician
+reading labels aloud while another types — is slow and introduces transcription errors
+that are difficult to detect downstream, because a mistyped plot code silently
+reassigns a measurement to the wrong genotype.
+
+`image_ocr_dl()` performs deep text detection and recognition directly on field
+photographs, returning transcribed strings with their spatial coordinates and
+confidences. Detection localizes text regions with a differentiable-binarization
+segmentation network (DBNet) or CRAFT; recognition transcribes each cropped region
+with a sequence model (SVTR/CRNN), or with a transformer-based handwriting model for
+handwritten labels.
+
+> **Key references**
+>
+> - Liao, M., Wan, Z., Yao, C., Chen, K., & Bai, X. (2020). Real-time scene text detection with differentiable binarization. *AAAI*, 34(07), 11474–11481.
+> - Baek, Y., Lee, B., Han, D., Yun, S., & Lee, H. (2019). Character region awareness for text detection. *CVPR*, 9365–9374.
+> - Du, Y., Li, C., Guo, R., Yin, X., Liu, W., Zhou, J., Bai, Y., Yu, Z., Yang, Y., Dang, Q., & Wang, H. (2020). PP-OCR: a practical ultra lightweight OCR system. *arXiv:2009.09941*.
+> - Li, M., Lv, T., Chen, J., Cui, L., Lu, Y., Florencio, D., Zhang, C., Li, Z., & Wei, F. (2023). TrOCR: transformer-based optical character recognition with pre-trained models. *AAAI*, 37(11), 13094–13102.
+
+### Reading labels {#sec-ocr-usage}
+
+```{r}
+#| label: ocr-basic
+
+img <- image_import("data/HS.jpeg")
+plot(img)
+
+ocr_res <- image_ocr_dl(
+  img,
+  det_model = "ppocrv5_det",        # text region detector
+  rec_model = "ppocrv5_rec_latin",  # Latin-script recognizer
+  language  = "latin",
+  det_thresh = 0.30,
+  box_thresh = 0.60,
+  min_score = 0.50,                 # discard low-confidence transcriptions
+  sort      = TRUE,                 # reading order, top-to-bottom, left-to-right
+  labels    = "text"
+)
+
+print(ocr_res)   # transcribed strings with confidences and coordinates
+plot(ocr_res)    # annotated overlay
+```
+
+: Principal parameters of `image_ocr_dl()`. {#tbl-ocr}
+
+| Parameter | Default | Description |
+|:---|:---|:---|
+| `img` | *required* | `Image` object or path |
+| `det_model` | `"ppocrv5_det"` | Detector: `"ppocrv5_det"`, `"ppocrv5_det_server"` (higher accuracy, slower), `"ppocr_det"`, `"ppocr_det_server"`, `"craft"`, or `"trocr_small"` |
+| `rec_model` | `"ppocrv5_rec_latin"` | Recognizer: Latin-script, general, server-grade, or `"trocr_small"` for handwriting |
+| `language` | `c("latin", "english")` | Character-set and dictionary selection |
+| `det_thresh` | `0.30` | Pixel binarization threshold for text-region segmentation |
+| `box_thresh` | `0.60` | Minimum confidence for retaining a detected text box |
+| `unclip_ratio` | `1.50` | Polygon dilation factor; raise when characters are clipped at box edges |
+| `text_threshold`, `link_threshold`, `low_text` | `0.70`, `0.40`, `0.40` | CRAFT character and affinity thresholds, used when `det_model = "craft"` |
+| `min_size` | `5L` | Minimum text-box height in pixels, filtering noise |
+| `min_score` | `0.0` | Minimum recognition confidence for a transcription to be returned |
+| `sort` | `TRUE` | Return results in natural reading order |
+| `labels` | `c("text", "id", "both", "none")` | Overlay annotation content |
+| `col`, `lwd`, `cex`, `badge` | `"forestgreen"`, `2L`, `0.80`, `TRUE` | Overlay styling |
+| `det_limit` | `NULL` | Cap on the number of text regions processed |
+| `textline_ori` | `TRUE` | Detect and correct text-line orientation before recognition |
+| `charset`, `rec_dict` | `NULL` | Restrict recognition to a custom character set or dictionary |
+| `rec_batch` | `8L` | Text crops recognized per batch |
+| `keep_empty` | `FALSE` | Retain detected regions whose transcription is empty |
+| `threads`, `engine`, `dir`, `plot`, `verbose` | — | Execution, rendering, messaging |
+
+Two parameters deserve emphasis for field imagery. `charset` constrains recognition to
+an expected alphabet — if plot codes are of the form `A-Z` plus digits and hyphens,
+restricting the character set eliminates an entire class of confusions (`0`/`O`,
+`1`/`I`/`l`, `5`/`S`). And `min_score` is the main guard against silently accepting
+garbage: in a data-capture pipeline it is safer to reject a low-confidence
+transcription and flag the image for manual entry than to record a plausible-looking
+wrong code.
+
+### Automated file renaming by label content {#sec-ocr-rename}
+
+The highest-value application is closing the loop between the photograph and its
+identifier. `image_rename_ocr()` reads the label in each image of a directory and
+renames the file accordingly, so that a folder of camera-numbered files
+(`IMG_4821.jpg`) becomes a folder of plot-identified files (`BLK2_PLOT114.jpg`)
+without manual intervention.
+
+```{r}
+#| label: ocr-rename
+#| eval: false
+
+rename_log <- image_rename_ocr(
+  pattern       = "[.]jpg$",
+  dir           = "field_photos",
+  recursive     = FALSE,
+  text_pos      = "confidence",   # use the highest-confidence text region
+  prefix        = "",
+  suffix        = "",
+  case          = "upper",
+  sep           = "_",
+  min_chars     = 3L,
+  min_score     = 0.60,
+  sanitize      = TRUE,           # strip characters illegal in filenames
+  pattern_match = "^[A-Z0-9-]+$"  # accept only plot-code-shaped strings
+)
+
+print(rename_log)
+```
+
+`text_pos` selects which text region supplies the name when several are present:
+`"confidence"` takes the most confident, `"largest"` the biggest, and the positional
+options (`"top-left"`, `"center"`, …) take the region at a given location — appropriate
+when labels have a consistent layout, such as a plot code at the top and a date below.
+
+The operation writes a log recording every original and new filename, which is
+essential: renaming is destructive, and the log is what makes it auditable and
+reversible. We recommend running once on a copy of the directory, inspecting the log,
+and only then applying it to the originals.
+
+## Image restoration, super-resolution and depth {#sec-restoration}
+
+### Restoring degraded field imagery {#sec-restore}
+
+Field photography is frequently compromised: severe underexposure beneath a closed
+canopy, twilight capture at the end of a working day, motion blur from a hand-held
+camera or a vibrating drone, defocus at macro distances. `image_restore_dl()` applies
+learned restoration before measurement.
+
+```{r}
+#| label: restore
+
+under <- image_import("data/subesposta.png")
+plot(under)
+
+# Zero-reference deep curve estimation for low-light enhancement
+bright <- image_restore_dl(under, method = "lowlight")
+image_combine(under, bright, ncol = 2)
+```
+
+```{r}
+#| label: restore-other
+#| eval: false
+
+# Motion and defocus deblurring
+sharp <- image_restore_dl(image_import("blurred_macro.jpg"), method = "deblur")
+
+# Denoising for high-ISO capture
+clean <- image_restore_dl(image_import("noisy_night.jpg"), method = "denoise")
+```
+
+: Parameters of `image_restore_dl()`. {#tbl-restore}
+
+| Parameter | Default | Description |
+|:---|:---|:---|
+| `img` | *required* | `Image` object or path |
+| `method` | `c("lowlight", "denoise", "deblur")` | `"lowlight"` applies Zero-DCE curve estimation; `"denoise"` and `"deblur"` apply NAFNet |
+| `tile_size` | `512L` | Tile edge for memory-bounded processing of large images |
+| `tile_pad` | `16L` | Overlap between tiles, preventing visible seams |
+| `threads`, `engine`, `device_id` | `0`, `c("gpu","cpu")`, `-1` | Execution configuration |
+| `verbose`, `plot` | `TRUE` | Messaging and rendering |
+
+> **Key references**
+>
+> - Guo, C., Li, C., Guo, J., Loy, C. C., Hou, J., Kwong, S., & Cong, R. (2020). Zero-reference deep curve estimation for low-light image enhancement. *CVPR*, 1780–1789.
+> - Chen, L., Chu, X., Zhang, X., & Sun, J. (2022). Simple baselines for image restoration. *ECCV*, 17–33.
+
+### Super-resolution {#sec-superres}
+
+High-throughput capture trades field of view against spatial resolution. Diagnostic
+structures — micro-lesions, spores, vein networks, stamens, awns, trichomes — may span
+only a few pixels. Bicubic upscaling introduces blur and ringing; learned
+super-resolution reconstructs plausible high-frequency detail.
+
+```{r}
+#| label: superres
+
+img <- image_import("data/lion.png")
+
+# Real-ESRGAN, high-fidelity photorealistic reconstruction
+sr_esrgan <- image_superres_dl(img, model = "realesrgan_x2_full")
+
+# SAFMN, spatially adaptive feature modulation; the "sharper" variant is
+# edge-enhanced and often preferable for boundary-driven morphometry
+sr_safmn <- image_superres_dl(img, model = "SAFMN2x_sharper")
+
+image_combine(img, sr_esrgan, sr_safmn, ncol = 3)
+```
+
+: Super-resolution models and parameters of `image_superres_dl()`. {#tbl-superres}
+
+| Item | Value | Notes |
+|:---|:---|:---|
+| `model` | `"realesrgan_x2_full"` (default) | 67 MB; photorealistic 2× reconstruction |
+| | `"realesrgan_x4_full"` | 67 MB; 4× reconstruction |
+| | `"realesrgan"` | 4.9 MB; ultra-fast compact 4× variant for batch work |
+| | `"SAFMN2x"`, `"SAFMN4x"` | 23 MB; efficient feature-modulation networks |
+| | `"SAFMN2x_sharper"` | 23 MB; edge-enhanced 2×, preferred when boundaries drive measurement |
+| `scale` | `NULL` | Upscale factor; inferred from the model name |
+| `tile_size` | `256` | Tile edge for memory-bounded processing |
+
+> **Key references**
+>
+> - Wang, X., Xie, L., Dong, C., & Shan, Y. (2021). Real-ESRGAN: training real-world blind super-resolution with pure synthetic data. *ICCVW*, 1905–1914.
+> - Sun, L., Dong, J., Tang, J., & Pan, J. (2023). Spatially-adaptive feature modulation for efficient image super-resolution. *ICCV*, 14992–15001.
+
+**A methodological caution that belongs in any paper using super-resolution.** These
+are *generative* models: they synthesize detail consistent with their training
+distribution, not detail recovered from the sensor. Super-resolved pixels are a
+plausible reconstruction, not evidence. Measuring a trait on a super-resolved image and
+reporting it as a measurement of the specimen is therefore unsound when the trait
+depends on the synthesized frequencies — counting spores whose separation is only
+resolved after upscaling is the clearest example of what not to do. Legitimate uses are
+improving the *input* to a detector whose errors are then validated against ground
+truth at native resolution, and producing figures for visual presentation. Whenever
+super-resolution precedes quantification, this should be disclosed and the measurement
+validated at native resolution.
+
+### Monocular depth estimation {#sec-depth}
+
+Three-dimensional structure conventionally requires stereo rigs, structured light, or
+LiDAR. Monocular depth foundation models estimate relative — and with metric
+variants, absolute — depth from a single photograph, which brings elementary 3D
+phenotyping within reach of a standard camera.
+
+```{r}
+#| label: depth
+
+scene <- image_import("data/farm.jpg")
+
+depth_map <- image_depth_dl(
+  img         = scene,
+  model       = "depth-anything-v2",   # or a yolo26*-depth variant
+  col_palette = "magma",
+  invert      = FALSE,
+  engine      = "gpu"
+)
+
+# Continuous depth values behind the colourized rendering
+raw_depth <- attr(depth_map, "depth")
+dim(raw_depth)
+summary(as.numeric(raw_depth))
+
+# Metric depth, when a metric-capable backbone is used
+metric <- attr(depth_map, "metric_depth")
+```
+
+: Parameters of `image_depth_dl()`. {#tbl-depth}
+
+| Parameter | Default | Description |
+|:---|:---|:---|
+| `img` | *required* | `Image` object, array, path, or list of images |
+| `model` | `"depth-anything-v2"` | Depth backbone; `yolo26n-depth` through `yolo26x-depth` are also available, and a `depth-anything-v3-small` graph is supported where present locally |
+| `col_palette` | `"magma"` | Palette for the colourized map: `"magma"`, `"viridis"`, `"inferno"`, `"plasma"`, `"spectral"` |
+| `invert` | `FALSE` | Invert the depth scale |
+| `threads`, `engine`, `device_id` | `0`, `c("gpu","cpu")`, `-1` | Execution configuration |
+| `verbose`, `plot` | `TRUE` | Messaging and rendering |
+
+> **Key references**
+>
+> - Yang, L., Kang, B., Huang, Z., Xu, X., Feng, J., & Zhao, H. (2024). Depth Anything: unleashing the power of large-scale unlabeled data. *CVPR*, 10371–10381.
+> - Yang, L., Kang, B., Huang, Z., Zhao, Z., Xu, X., Feng, J., & Zhao, H. (2024). Depth Anything V2. *arXiv:2406.09414*.
+
+Relative depth is *ordinal*: it ranks surfaces by distance without a physical scale.
+It supports occlusion reasoning, background separation, and canopy-layer segmentation,
+but height differences cannot be read from it without calibration against a reference
+object of known dimensions in the scene. For geometrically rigorous reconstruction,
+multi-view photogrammetry (structure from motion) remains the appropriate instrument.
+
+## Specialized computational imaging {#sec-specialized}
+
+### Deep focus stacking {#sec-focus}
+
+At macro and microscope magnifications, depth of field is shallower than the specimen.
+Classical focus stacking selects the sharpest pixel per location from a focal series,
+which is sensitive to noise and produces halos at depth discontinuities. Learned
+fusion combines the series in feature space instead.
+
+```{r}
+#| label: focus-stack
+#| eval: false
+
+focus_series <- list(
+  image_import("focus/plane_top.jpg"),
+  image_import("focus/plane_middle.jpg"),
+  image_import("focus/plane_bottom.jpg")
+)
+
+fused <- process_focus_stack(
+  images         = focus_series,
+  align          = TRUE,          # register frames before fusion
+  align_method   = "ecc",         # "ecc", "translation", or "orb"
+  crop           = TRUE,          # trim borders exposed by registration
+  fusion_method  = "ifcnn",       # learned fusion; "laplacian" for the classical route
+  strategy       = "pyramid",     # or "sequential"
+  blend          = "soft",
+  engine         = "gpu"
+)
+
+plot(fused)
+```
+
+Registration matters more than the fusion method: a focal series captured by turning a
+focus ring shifts and slightly rescales the image between frames, and fusing
+unregistered frames produces doubled edges that no fusion rule can repair.
+`align_method = "ecc"` handles the small affine changes typical of focus bracketing;
+`"orb"` is more robust to larger displacement; `"translation"` is fastest when the rig
+is stable.
+
+> **Key reference**
+>
+> - Zhang, Y., Liu, Y., Sun, P., Yan, H., Zhao, X., & Zhang, L. (2020). IFCNN: a general image fusion framework based on convolutional neural network. *Information Fusion*, 54, 99–118.
+
+### Panoramic stitching {#sec-stitch}
+
+```{r}
+#| label: stitch
+#| eval: false
+
+tiles <- image_import(pattern = "DJI_")
+
+mosaic <- image_stitch(
+  tiles,
+  direction      = "auto",   # "horizontal", "vertical", or inferred
+  blend          = TRUE,
+  overlap_hint   = 0.2,
+  return_details = TRUE
+)
+
+plot(mosaic)
+```
+
+`image_stitch()` performs feature-based alignment and blending suitable for linear
+sequences — a row of ground photographs, a transect, a scanner series exceeding the
+platen. It is not a substitute for photogrammetric orthorectification: it produces a
+visually continuous mosaic, not a geometrically corrected orthomosaic, and distances
+measured across it accumulate error. For quantitative aerial mapping, use a
+structure-from-motion pipeline or dedicated photogrammetry software.
+
+### Root system architecture {#sec-root}
+
+Root phenotyping requires more than area and length: architecture — branching
+hierarchy, insertion angles, diameter classes, vertical distribution — is what
+responds to soil constraints and what breeding programmes target. `root_analyze()`
+segments a scanned or photographed root system, skeletonizes it, reconstructs the
+branching hierarchy, and reports a comprehensive architectural trait set.
+
+```{r}
+#| label: root-analysis
+#| eval: false
+
+img_root <- image_import("root_scan.png") |> image_vertical()
+
+root_traits <- root_analyze(
+  img_root,
+  index             = "GRAY",
+  threshold         = "otsu",
+  otsu_adj          = 1.2,
+  max_order         = 3,        # branching orders to resolve
+  num_classes       = 4,        # diameter classes
+  depth_slices      = 10,       # horizontal strata for depth profiling
+  pixel_size        = 1,        # or supply dpi for physical units
+  unit              = "mm",
+  gravitropic_alpha = 3,
+  dissolve_cycles   = TRUE,     # resolve loops created by crossing roots
+  plot              = FALSE
+)
+
+print(root_traits)
+```
+
+```{r}
+#| label: root-plots
+#| eval: false
+
+# Architectural visualizations
+plot(root_traits, type = "skeleton",      nodes = FALSE, lwd = 2)
+plot(root_traits, type = "hierarchy",     nodes = FALSE)
+plot(root_traits, type = "classification")
+plot(root_traits, type = "overlay",       nodes = FALSE, cex_nodes = 0.9)
+plot(root_traits, type = "orders")        # biomass distribution by branching order
+plot(root_traits, type = "classes")       # diameter-class composition
+plot(root_traits, type = "diameter")
+plot(root_traits, type = "diameter_dist") # diameter distribution with kernel density
+plot(root_traits, type = "depth")         # depth profile
+plot(root_traits, type = "density")
+plot(root_traits, type = "angles")        # insertion-angle distribution
+plot(root_traits, type = "angles_depth")  # angle against depth
+plot(root_traits, type = "tropism")       # gravitropic response
+plot(root_traits, type = "topology")
+plot(root_traits, type = "profile",       asp = 1)   # spatial envelope and centroid
+plot(root_traits, type = "envelope")
+plot(root_traits, type = "shape")
+plot(root_traits, type = "binary")        # segmentation actually used
+plot(root_traits, type = "all")           # full dashboard
+```
+
+Two points of practice. Always inspect `type = "binary"` first: every architectural
+trait is conditioned on the segmentation, and a systematic segmentation failure — a
+missed fine root class, a thresholded-out root tip — propagates silently into every
+reported trait. And supply a physical scale through `pixel_size` or `dpi`; traits
+reported in pixels are not comparable across scanning setups, which is a common
+obstacle to combining root data across experiments.
+
+### Generative synthesis and inpainting {#sec-generative}
+
+Latent diffusion can synthesize training imagery and remove unwanted content.
+
+```{r}
+#| label: generative
+
+# Text-to-image synthesis
+synthetic <- image_generate_dl(
+  prompt   = paste("a mature wheat field under natural morning light,",
+                   "high resolution botanical photography"),
+  negative_prompt = "blurry, cartoon, watermark",
+  aspect   = "landscape",
+  n_steps  = 4,
+  superres = TRUE,
+  seed     = 42
+)
+plot(synthetic)
+```
+
+```{r}
+#| label: generative-inpaint
+#| eval: false
+
+# Mask-guided inpainting: remove equipment, markers, or operators from a frame
+cleaned <- image_inpaint_dl(
+  img    = image_import("plot_with_ruler.jpg"),
+  mask   = ruler_mask,            # logical matrix: TRUE where content is replaced
+  prompt = "bare soil between crop rows",
+  n_steps = 2,
+  seed   = 42
+)
+plot(cleaned)
+```
+
+Synthetic imagery has a legitimate and a dangerous use. Legitimate: generating
+*background* negatives (@sec-background), where the content need only be plausible and
+contains no annotated objects. Dangerous: generating synthetic *positives* and training
+on them, which teaches the model the generator's idea of the object rather than the
+object. Any use of synthetic positives must be disclosed, and the resulting model
+validated exclusively on real imagery.
+
+### Deep feature embeddings and retrieval {#sec-embeddings}
+
+Embeddings map images, regions, or text into a common vector space where distance
+reflects semantic similarity. They support clustering of specimens, duplicate
+detection, retrieval of visually similar images, and re-identification of individuals
+across captures — all without training a classifier.
+
+```{r}
+#| label: embeddings
+
+# Whole-image embedding (CLIP)
+emb <- image_embed_dl(image_import("data/coffee.jpg"), model = "clip-vit-b32")
+length(emb)
+
+# Text embedding in the same space: zero-shot retrieval by description
+txt <- text_embed_dl(c("a coffee leaf with rust lesions",
+                       "a healthy green coffee leaf"),
+                     model = "clip-vit-b32")
+
+# Cosine similarity between an image and each description
+cos_sim <- function(a, b) sum(a * b) / (sqrt(sum(a^2)) * sqrt(sum(b^2)))
+apply(txt, 1, cos_sim, b = emb)
+
+# Dense patch features with PCA visualization (DINOv2)
+feats <- image_features_dl(
+  img         = image_import("data/flaxflower.jpg"),
+  model       = "dinov2",
+  patch_size  = 14,
+  return_pca  = TRUE,
+  interpolate = TRUE
+)                       # plots the PCA false-colour image (plot = TRUE)
+str(feats$cls_token)    # 384-D global descriptor
+
+# Per-instance embeddings from a detection or segmentation pass
+det <- image_detect_dl(image_import("data/cows.jpeg"), model = "yolo26l",
+                       return_features = TRUE, feature_model = "dinov2",
+                       plot = FALSE)
+E <- attr(det, "features")             # DINOv2 vectors of each instance
+dim(E)                                   # one row per detected instance
+
+# Cluster instances by appearance
+if (nrow(E) > 2) {
+  d  <- dist(E)
+  cl <- hclust(d, method = "ward.D2")
+  plot(cl, labels = det$label, main = "Instance appearance clustering")
+}
+```
+
+> **Key references**
+>
+> - Radford, A., Kim, J. W., Hallacy, C., Ramesh, A., Goh, G., Agarwal, S., Sastry, G., Askell, A., Mishkin, P., Clark, J., Krueger, G., & Sutskever, I. (2021). Learning transferable visual models from natural language supervision. *ICML*, 8748–8763.
+> - Oquab, M., Darcet, T., Moutakanni, T., Vo, H., Szafraniec, M., Khalidov, V., … Bojanowski, P. (2024). DINOv2: learning robust visual features without supervision. *Transactions on Machine Learning Research*.
+
+Three applications are particularly useful in a phenotyping programme. **Duplicate and
+near-duplicate detection** before partitioning a dataset, which catches the leakage
+described in @sec-audit directly rather than relying on filenames. **Outlier
+screening**, where an image whose embedding is distant from all others usually
+indicates a capture error — wrong subject, severe blur, lens cap. And
+**re-identification**, matching individual animals or plants across sessions without
+training a per-individual classifier.
+
+
+## Argument reference {#sec-args-auxiliary}
+
+The tables below are generated from the help pages of the installed version of **pliman**, so names, defaults and descriptions match the package that renders the book.
+
+### `image_ocr_dl()` {#sec-args-image-ocr-dl}
+
+```{r}
+#| label: args-image-ocr-dl
+#| echo: false
+arg_table("image_ocr_dl")
+```
+
+### `image_restore_dl()` {#sec-args-image-restore-dl}
+
+```{r}
+#| label: args-image-restore-dl
+#| echo: false
+arg_table("image_restore_dl")
+```
+
+### `image_superres_dl()` {#sec-args-image-superres-dl}
+
+```{r}
+#| label: args-image-superres-dl
+#| echo: false
+arg_table("image_superres_dl")
+```
+
+### `image_depth_dl()` {#sec-args-image-depth-dl}
+
+```{r}
+#| label: args-image-depth-dl
+#| echo: false
+arg_table("image_depth_dl")
+```
+
+### `image_stitch()` {#sec-args-image-stitch}
+
+```{r}
+#| label: args-image-stitch
+#| echo: false
+arg_table("image_stitch")
+```
+
+### `image_features_dl()` {#sec-args-image-features-dl}
+
+```{r}
+#| label: args-image-features-dl
+#| echo: false
+arg_table("image_features_dl")
+```
+
+### `image_inpaint_dl()` {#sec-args-image-inpaint-dl}
+
+```{r}
+#| label: args-image-inpaint-dl
+#| echo: false
+arg_table("image_inpaint_dl")
+```
+
+### `image_generate_dl()` {#sec-args-image-generate-dl}
+
+```{r}
+#| label: args-image-generate-dl
+#| echo: false
+arg_table("image_generate_dl")
+```

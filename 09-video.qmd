@@ -1,0 +1,957 @@
+# Video and tracking {#sec-video}
+
+```{r}
+#| include: false
+source("_common.R")
+```
+
+## Overview {#sec-article-video}
+
+Many agricultural measurements concern moving targets or moving cameras: animals
+passing through a gate, products on a conveyor, logs being loaded, or fruit rows seen
+from a vehicle. Detecting objects frame by frame is not enough in these cases, because
+the same individual would be counted many times. Tracking-by-detection assigns a
+persistent identity to each object across frames, and counting identities rather than
+detections is what makes video usable for inventory and yield mapping
+[@hani2020apple].
+
+`video_detect_dl()` accepts a video file or a live camera. Frames are decoded in
+C++ and passed to the same ONNX Runtime session used for still images, and the
+detections of each inferred frame go to a tracker that is also written in C++ and keeps
+its state outside R. The tracker is chosen with the `tracker` argument
+(@tbl-trackers). The options follow published tracking-by-detection
+association rules and build on one another: a constant-velocity Kalman filter
+[@kalman1960] with optimal assignment by the Hungarian method
+[@kuhn1955], as in SORT [@bewley2016sort]; a second association pass over
+low-score detections, as in ByteTrack [@zhang2022bytetrack]; and the
+observation-centric corrections of OC-SORT [@cao2023ocsort]. The default,
+`"ocsort_byte"`, combines all of them.
+
+With the default, each track is predicted by the Kalman filter, and detections of the
+same class are assigned to tracks in successive steps. First, detections scoring at
+least `conf_threshold` are matched to the predicted boxes (IoU at least 0.3),
+adding a term that favors detections consistent with the direction in which the object
+was moving. Second, tracks matched in the previous frame are offered the detections
+scoring between 0.1 and `conf_threshold` (IoU at least 0.5), which keeps
+partly hidden objects; such detections never start a track. Third, tracks still
+unmatched are compared with their last observed box instead of the predicted one. When
+a lost track is found again, the filter is re-run along a straight path from the last
+observation, which removes the error accumulated while the object was hidden. A track
+seen only once is removed if it misses the next frame, and other unmatched tracks are
+kept for up to 30 inferred frames. The `"simple"` option instead matches
+greedily by IoU and then by centroid distance, with an exponentially smoothed velocity.
+Each component and threshold can be changed with `video_tracker_control()`.
+
+In all options, a track is drawn and counted only after it has been matched in
+`min_frames` frames, which removes most false detections that last a single
+frame. An object is counted once, when the segment joining its centroids crosses a
+virtual counting line; the side of the crossing gives its direction, and for a
+recovered track the segment starts at its last observation, so a crossing made while
+the object was hidden is still counted (not in `"simple"`). Without a line, an
+object is counted when it enters the region of interest. The region of interest can
+also be cropped before inference, which reduces the cost of each frame. With
+`infer_every` $=k$, the network runs on one frame in $k$, and the frames in
+between reuse the last result.
+
+These are implementations of the published association rules within this pipeline, not
+ports of the reference code, and their identity-level accuracy has not yet been
+compared with the original implementations. None of them compensates camera motion or
+uses appearance (re-identification) features, as BoT-SORT and DeepSORT do
+[@wojke2017deepsort; @aharon2022botsort]. The Kalman-based options rely on box
+overlap between consecutive inferred frames, so very small or fast objects may require
+the additional distance stage or `"simple"`. Identities may switch after long
+occlusions, in dense groups or when the camera moves, so automatic counts should be
+validated against manual counts under the intended operating conditions (Case
+Study 5 of the article). Besides the annotated video, the function returns tables
+with per-class summaries, every tracked object, the crossing events and the
+frame-by-frame time series, ready for statistical analysis.
+
+A live camera is read in C++ on the three desktop systems: through Media Foundation on
+Windows and, on Linux and macOS, through an FFmpeg process that reads Video4Linux2 or
+AVFoundation devices (FFmpeg must then be installed). In both cases a background thread
+keeps only the most recent frame, so a model slower than the camera skips frames
+instead of accumulating delay. Annotated frames are shown in a native window (Win32 on
+Windows, SDL2 on Linux and macOS), in which displaying a frame takes about 1 ms instead of
+the tens of milliseconds taken by the R graphics device, which remains the fallback when
+no native window is available. Detections close to the confidence threshold may appear
+and disappear between consecutive frames, and their scores change at every frame. By
+default (`stabilize = TRUE`), the display therefore keeps a missed object on screen
+for a few frames, smooths its box and score and keeps its color, while the detections,
+tracks and counts returned are those of each frame. Live throughput is set mainly by the
+model: with a $1280 \times 720$ px webcam on the laptop GPU (Section 3 of the article),
+YOLO26n ran at about 29 frames per second, close to the 30 delivered by the camera,
+YOLO26m at 16 and YOLO26x at 9, and inference took almost all of the time per frame
+(about 100 ms with YOLO26x).
+
+
+## Why video {#sec-video-motivation}
+
+A photograph records a state; a video records a process. Several quantities of
+agricultural and biological interest are only defined temporally: the number of items
+passing a point on a conveyor or a weighbridge; the number of individuals crossing a
+gate; residence time within a monitored zone; movement speed and trajectory; activity
+budgets. Equally, video resolves the single hardest problem in photographic counting —
+**double counting** — because an object seen in two hundred consecutive frames can be
+recognized as one individual, whereas two photographs of the same scene cannot
+distinguish one object from two.
+
+`video_detect_dl()` is a complete pipeline: it decodes frames, runs inference, tracks
+identities across frames, applies counting gates and regions of interest, renders
+annotated output with on-screen telemetry, optionally writes an annotated video file,
+and returns tidy temporal data for analysis. It operates on video files, on live
+cameras, and on network streams.
+
+On Windows, frame decoding and encoding use Media Foundation directly through compiled
+code, with hardware-accelerated decoding and an asynchronous prefetch queue so that
+decoding of the next frame overlaps inference on the current one. Display uses a native
+window rather than the R graphics device, which is what makes interactive frame rates
+attainable; the R graphics device remains available as a portable fallback.
+
+## Basic usage {#sec-video-basic}
+
+```{r}
+#| label: video-basic
+#| eval: false
+
+# Detection on a video file, writing an annotated copy
+road <- video_detect_dl(
+  video  = "road.mp4",
+  output = "road_det.mp4",
+  model  = "yolo26n",
+  conf_threshold = 0.35
+)
+
+print(road)
+plot(road)
+```
+
+```{r}
+#| label: video-camera
+#| eval: false
+
+# INTERACTIVE: live camera feed, device 0; press <Esc> in the window to stop
+list_cameras(details = TRUE)   # enumerate available devices and formats
+
+live <- video_detect_dl(
+  video          = 0,
+  model          = "yolo26n",
+  conf_threshold = 0.40,
+  engine         = "gpu",
+  telemetry      = "detailed"
+)
+```
+
+## Multi-object tracking {#sec-tracking}
+
+### The algorithm, stated precisely {#sec-tracking-algorithm}
+
+With `track = TRUE`, each detection is associated with a persistent integer identity
+across frames. The implementation is *tracking-by-detection*, written in C++ with its
+state held outside R, so that only per-frame results cross the R boundary. It runs once
+for every *inferred* frame, and matches are always restricted to detections of the same
+class. The method is chosen with `tracker`.
+
+: Trackers available in `video_detect_dl()`. {#tbl-trackers}
+
+| `tracker` | Motion model | Assignment | Low-score second pass | Observation-centric steps | `match_iou` | `max_lost` |
+|:---|:---|:---|:---:|:---:|:---:|:---:|
+| `"ocsort_byte"` (default) | Kalman | Hungarian | yes | yes | 0.3 | 30 |
+| `"ocsort"` | Kalman | Hungarian | no | yes | 0.3 | 30 |
+| `"bytetrack"` | Kalman | Hungarian | yes | no | 0.2 | 30 |
+| `"sort"` | Kalman | Hungarian | no | no | 0.3 | 30 |
+| `"simple"` | smoothed velocity | greedy | no | no | 0.25 | 15 |
+
+**Building blocks.**
+
+* **Kalman filter.** Constant-velocity filter on the box centre, width, and height,
+with noise proportional to the box size, as in ByteTrack and BoT-SORT. The velocities of
+width and height are zeroed while a track is lost.
+* **Hungarian assignment.** Maximizes the total score of the pairs that pass the gate,
+solved separately for each group of mutually overlapping candidates. Tracks and
+detections may remain unmatched.
+* **Low-score second pass (ByteTrack).** While tracking, the network is run with
+confidence `low_thresh` (0.1). Detections scoring at least `high_thresh`
+(`conf_threshold`) take part in the main association; the weaker ones are offered only to
+tracks matched in the previous frame (IoU at least `second_iou`, 0.5) and never start a
+track. A track seen only once is matched last and removed if it misses the next frame.
+* **Observation-centric steps (OC-SORT).** *Momentum*: the association score rewards
+detections consistent with the direction of motion observed over `delta_t` (3) frames,
+with weight `inertia` (0.2). *Recovery*: tracks still unmatched are compared with their
+last observed box. *Re-update*: when a lost track is found, the filter returns to its
+last observation and is updated along a straight path to the new one.
+* **ByteTrack score fusion.** With `"bytetrack"` only, the IoU of the main association is
+multiplied by the detection score.
+
+With `"simple"`, tracks are predicted by an exponentially smoothed velocity
+($v \leftarrow 0.7\,v_{\text{obs}} + 0.3\,v_{\text{prev}}$) and matched greedily, first by
+IoU with the predicted box and then by centroid distance (at most `max_dist`, 150
+pixels; smaller values are raised to 150).
+
+A new track is **confirmed** after `min_frames` matches (default 20); unconfirmed tracks
+are neither drawn nor counted. When the run ends, the returned tables keep only the
+identities recorded in more than `min_frames` frames. Unmatched tracks are carried by the
+motion model and deleted after `max_lost` inferred frames; with `interpolate_box = TRUE`
+they are also drawn at the predicted position.
+
+Individual components and thresholds are set with `video_tracker_control()`:
+
+```{r}
+#| label: video-trackers
+#| eval: false
+
+# Default: the most complete option
+res <- video_detect_dl("cows.mp4", model = "yolo26n", track = TRUE)
+
+# A specific method
+res_byte <- video_detect_dl("cows.mp4", model = "yolo26n", tracker = "bytetrack")
+
+# Fine control: keep lost tracks longer and allow a centroid-distance stage
+res_ctl <- video_detect_dl(
+  "cows.mp4", model = "yolo26n", tracker = "ocsort_byte",
+  tracker_control = video_tracker_control(max_lost = 60, distance_stage = TRUE)
+)
+res_ctl$tracker_control   # settings actually used, for reporting
+```
+
+**What these trackers are not.** They implement the published association rules inside
+this pipeline; they are not ports of the reference code (the returned boxes, for
+instance, are the detected ones, not the filtered ones), and their identity-level
+accuracy has not yet been compared with the original implementations. None performs
+camera-motion compensation or uses appearance or re-identification embeddings, as
+BoT-SORT and DeepSORT do. The Kalman-based options need box overlap between consecutive
+inferred frames: very small or fast objects may require `distance_stage = TRUE`, a
+smaller `infer_every`, or `"simple"`. Identities may switch after long occlusions, in
+dense groups, or with a moving camera, so automatic counts should be validated against
+manual counts for each application. Report the `tracker` used and any changed setting.
+
+> **Conceptual lineage**
+>
+> - Bewley, A., Ge, Z., Ott, L., Ramos, F., & Upcroft, B. (2016). Simple online and realtime tracking. *ICIP*, 3464–3468.
+> - Wojke, N., Bewley, A., & Paulus, D. (2017). Simple online and realtime tracking with a deep association metric. *ICIP*, 3645–3649.
+> - Cao, J., Pang, J., Weng, X., Khirodkar, R., & Kitani, K. (2023). Observation-centric SORT: rethinking SORT for robust multi-object tracking. *CVPR*, 9686–9696.
+> - Aharon, N., Orfaig, R., & Bobrovsky, B.-Z. (2022). BoT-SORT: robust associations multi-pedestrian tracking. *arXiv:2206.14651*.
+> - Kalman, R. E. (1960). A new approach to linear filtering and prediction problems. *Journal of Basic Engineering*, 82, 35–45.
+> - Kuhn, H. W. (1955). The Hungarian method for the assignment problem. *Naval Research Logistics Quarterly*, 2, 83–97.
+> - Zhang, Y., Sun, P., Jiang, Y., Yu, D., Weng, F., Yuan, Z., Luo, P., Liu, W., & Wang, X. (2022). ByteTrack: multi-object tracking by associating every detection box. *ECCV*, 1–21.
+
+### Tracking in practice {#sec-tracking-usage}
+
+```{r}
+#| label: video-tracking
+#| eval: false
+
+tracked <- video_detect_dl(
+  video                  = "cows.mp4",
+  output                 = "cows_tracked.mp4",
+  model                  = "yolo26m-seg",
+  engine                 = "gpu",
+  track                  = TRUE,       # persistent identities
+  trail                  = TRUE,       # draw motion trajectories
+  mask                   = TRUE,       # instance masks per frame
+  min_frames             = 10,         # confirmation threshold for counting
+  roi                    = c(0.5, 1),
+  roi_orientation        = "vertical",
+  count_line             = 0.5,
+  count_line_orientation = "vertical",
+  telemetry              = "simple",
+  rainbow                = TRUE
+)
+
+print(tracked)
+plot(tracked)
+```
+
+Raising `min_frames` increases precision at the cost of missing genuinely brief
+appearances; the appropriate value depends on frame rate and on how long an object
+remains in view. For a conveyor at 30 fps where items are visible for roughly a second,
+5–10 frames is reasonable. For a gate where animals may cross quickly, a lower value
+is necessary, accepting more spurious identities.
+
+## Counting gates and regions of interest {#sec-counting-gates}
+
+Two independent geometric constructs control counting.
+
+A **region of interest** (`roi`) restricts attention to part of the frame. With
+`roi_mode = "crop"` — the default — only the ROI pixels are passed to the network,
+which both excludes irrelevant detections and *reduces inference cost proportionally*,
+since the network processes a smaller image. With `roi_mode = "filter"`, the full frame
+is processed and detections outside the ROI are discarded afterwards; this is the right
+choice when objects must be tracked as they approach the zone before being counted
+within it.
+
+A **counting line** (`count_line`) is a virtual gate. An object is counted when the
+segment joining its centroid in two consecutive inferred frames intersects the line (or,
+for a track lost at that very frame, when its next predicted step does). For a track
+recovered after being lost, all trackers except `"simple"` test the segment from its last
+observation, so a crossing made while it was hidden is not missed. Only confirmed
+tracks are counted, each identity at most once, so an object loitering on the line is
+not counted repeatedly. The sign of the crossing gives the direction: `"forward"` is left
+to right across a vertical line and top to bottom across a horizontal one.
+`count_direction` restricts the returned `$crossings` and `$total_counted` to one
+direction — essential for a conveyor, where a jostled item may briefly move backwards;
+the on-screen counter shows crossings in both directions. When an ROI is given without a
+counting line, a track is counted when it enters the region.
+
+Both are specified in **relative coordinates** in $[0, 1]$, so the same script applies
+to any frame resolution.
+
+```{r}
+#| label: video-conveyor
+#| eval: false
+
+# Industrial conveyor: unidirectional counting within a monitored band
+flax <- video_detect_dl(
+  video                  = "flax.mp4",
+  output                 = "flax_proc.mp4",
+  model                  = "flax_capsule_det",
+  conf_threshold         = 0.40,
+  track                  = TRUE,
+  trail                  = FALSE,
+  count_line             = 0.50,
+  count_line_orientation = "horizontal",
+  count_direction        = "forward",     # ignore backward jostling
+  roi                    = c(0.1, 0.5),
+  roi_orientation        = "horizontal",
+  roi_mode               = "crop",        # also reduces inference cost
+  roi_label              = "CAPSULES — MONITORED ZONE",
+  min_frames             = 5,
+  hide_counted           = TRUE,          # declutter after counting
+  flash_counted          = TRUE,          # brief visual confirmation
+  text_size_objects      = 2,
+  text_size_telemetry    = 3,
+  text_size_roi          = 3,
+  show_class             = FALSE,
+  telemetry              = "detailed"
+)
+
+flax$total_counted      # objects that crossed the gate
+flax$forward_count      # by direction
+flax$backward_count
+head(flax$crossings)    # one row per crossing event, with time and direction
+```
+
+## Worked example: counting logs in stacks {#sec-video-logs}
+
+The following example uses a custom detector of log ends, trained with the workflow of
+@sec-case-study, on a video (`toras.mp4`, 1920 × 1080 px, 30 fps, 24 s) recorded by a
+camera moving along stacks of logs in a timber yard. Counting log ends by eye in
+stacks of several hundred is slow and error-prone, and it is how timber volume is
+often estimated. As the camera moves, the log ends cross the frame from one side to the
+other, so a vertical counting gate in the centre of the frame counts each log once. The
+example uses the complete set of controls: a region of interest cropped before
+inference (the right half of the frame, where log ends enter), a counting gate, tracking
+with a confirmation threshold, and a rendering that keeps a dense scene legible.
+
+```{r}
+#| label: video-logs
+#| eval: false
+
+# Resolve the trained model from its training results folder
+res <- yolo_results("wood_log_seg_model")
+
+logs <- video_detect_dl(
+  first_plane = TRUE,
+  first_plane_every = 3,
+  video                  = "toras.mp4",
+  output                 = "toras_track_plane.mp4",
+  model                  = res$model_file,
+  conf_threshold         = 0.30,
+  roi                    = c(0.7, 1),     # right half: where the log ends enter
+  roi_orientation        = "vertical",
+  roi_label              = "WOOD LOG DETECTOR",
+  hud_pos                = "top-left",
+  count_line             = 0.7,           # vertical gate at the centre of the frame
+  count_line_orientation = "vertical",
+  track                  = TRUE,          # default tracker: "ocsort_byte"
+  heatmap                = TRUE,
+  heatmap_alpha          = 0.75,
+  min_frames             = 10L,
+  show_box               = FALSE,         # centroids only: far more legible
+  show_point             = TRUE,
+  point_radius           = 10,
+  show_text              = FALSE,
+  show_class             = FALSE,
+  text_size_objects      = 2,
+  text_size_telemetry    = 2.5,
+  text_size_roi          = 2,
+  telemetry              = "detailed",
+  # max_frames = 100,
+  return_data            = TRUE
+)
+
+print(logs)
+logs$total_counted
+plot(logs, type = "cumulative")
+
+
+```
+
+A log is counted only if it is tracked long enough to be confirmed (`min_frames`) and
+its track crosses the gate; a log whose identity switches while it crosses can be
+counted twice, and one that is not detected at the crossing is not counted. The count
+should therefore be validated against a manual count of part of the video (for
+instance, the logs crossing the gate between two frames extracted with
+`frame_to_img()`, compared with the rows of `logs$crossings` in the same interval)
+before it is used for inventory. Very dense stacks also test the detector: with several
+hundred log ends in the region of interest, each end covers only a few tens of pixels at
+the 640 px input of the network, so a model for this use should be trained with images
+of comparable density and scale (@sec-augment).
+
+### Rendering options in one frame {#sec-video-logs-figure}
+
+The same video can be rendered in several ways, each suited to a different purpose. The
+code below writes one annotated video per option and assembles the same frame of each
+into a single figure: (a) detection only, on the whole frame; (b) tracking within the
+cropped region of interest, with the counting gate and the telemetry panel; (c)
+centroids, with identities in colour and counted logs highlighted; and (d) trajectories
+of the tracked logs. Using the same frame in every panel makes the options directly
+comparable. Text labels are switched off (`show_text = FALSE`), because with hundreds of
+objects they hide the objects themselves.
+
+```{r}
+#| label: video-logs-figure
+#| eval: false
+
+res  <- yolo_results("wood_log_model")
+base <- list(video = "toras.mp4", model = res$model_file, conf_threshold = 0.30,
+             show = FALSE, show_text = FALSE, show_class = FALSE,
+             hide_counted = FALSE)            # keep counted logs visible
+gate <- list(roi = c(0.5, 1), roi_orientation = "vertical",
+             roi_label = "WOOD LOG DETECTOR", count_line = 0.5,
+             count_line_orientation = "vertical", track = TRUE, min_frames = 10L)
+
+panels <- list(
+  # (a) detection only, whole frame
+  det    = list(output = "toras_det.mp4", track = FALSE, telemetry = "none"),
+  # (b) region of interest, counting gate and telemetry panel, thin boxes
+  box    = c(gate, list(output = "toras_box.mp4", telemetry = "detailed",
+                        hud_pos = "top-left", text_size_telemetry = 2.5,
+                        text_size_roi = 2)),
+  # (c) centroids coloured by identity; counted logs flash
+  points = c(gate, list(output = "toras_points.mp4", show_box = FALSE,
+                        show_point = TRUE, point_radius = 8,
+                        flash_counted = TRUE, telemetry = "none")),
+  # (d) trajectories of the tracked logs
+  trail  = c(gate, list(output = "toras_trail.mp4", show_box = FALSE,
+                        show_point = TRUE, point_radius = 6, trail = TRUE,
+                        telemetry = "none"))
+)
+runs <- lapply(panels, function(p) do.call(video_detect_dl, c(base, p)))
+
+# The same frame of every annotated video (frame 410: camera close to a dense stack)
+frame <- 410
+imgs  <- lapply(panels, function(p) frame_to_img(p$output, frames = frame))
+
+png("fig_video_logs.png", width = 3840, height = 2160, res = 300)
+image_combine(imgs, ncol = 2, labels = c("(a)", "(b)", "(c)", "(d)"), cex = 1.2)
+dev.off()
+
+# (e) cumulative count over the video, from the run with the counting gate
+png("fig_video_logs_count.png", width = 2400, height = 1200, res = 300)
+plot(runs$points, type = "cumulative")
+dev.off()
+```
+
+Before the figure is made for publication, three choices deserve checking: the frame
+(one where the camera is close to a dense stack shows the problem the method solves),
+the telemetry text size, which must stay legible once the figure is reduced to the page
+width, and the model, since misplaced or missing boxes are visible in a still frame.
+
+## Restricting detection to the first plane {#sec-first-plane}
+
+Relative depth from a single image is also enough to restrict detection to the
+foreground. In many counting tasks the objects of interest form a front surface, such as
+the ends of the logs on the face of a stack, the fruit on the near side of a hedgerow or
+the plants of the first row of a plot, while similar objects farther away remain visible
+and are detected as well. With `first_plane = TRUE`, `image_detect_dl()`,
+`image_segment_dl()` and `video_detect_dl()` run Depth Anything V2 on the
+same image and take the median disparity inside the central half of each box, which
+avoids the background visible at its corners. The rule that separates front from back
+objects rests on a geometric property: for a planar surface, inverse depth is a linear
+function of the image coordinates, and because the V2 disparity is an affine function of
+inverse depth, the disparities of objects lying on a flat face fall on a plane in
+$(u, v)$ even when the face is seen obliquely, whereas objects behind it fall below that
+plane. The detections are split into two groups by an Otsu threshold applied either to
+the raw disparities, which separates stacks at different distances, or to the residuals
+of a plane fitted to all boxes, which separates a tilted face from what lies behind it,
+whichever gives the clearer split. The plane is then refitted to the front group and
+the boxes close to it are kept. The back group is removed only when the two groups are
+well separated (difference of the group means of at least five pooled standard
+deviations by default, adjustable through a numeric value of `first_plane`), so a
+scene with a single surface, even an oblique one, is left untouched. Because the filter
+acts before tracking and counting, objects behind the counted surface never receive an
+identity or cross the counting line. In video, the depth network adds a second model to
+every inferred frame; its input is reduced to 308 px on the longer side, which on test
+frames kept the decision taken at the native 518 px for more than 98% of the boxes, and
+`first_plane_every` reuses one depth map for several frames when the camera
+moves slowly.
+
+### Seeing what the filter sees: `depth_view` {#sec-depth-view}
+
+When the filter removes, or fails to remove, a group of objects, the reason is in the
+depth map. With `depth_view = TRUE`, the frames shown and saved by `video_detect_dl()`
+display the Depth Anything V2 disparity instead of the RGB frame, with the boxes, tracks,
+region of interest and telemetry drawn over it. With `first_plane`, the map is the same
+one the filter used, so the video shows why each object was kept or discarded; without
+`first_plane`, the depth model runs only for the view, and it also works with
+`detect = FALSE` as a quick depth rendering of a video. `depth_alpha` blends the map over
+the RGB frame (`1` shows only the depth) and `depth_palette` takes any palette name of
+`grDevices::hcl.colors()` or a vector of colours ordered from far to near. Colours follow
+the 2nd to 98th percentiles of each map, smoothed over time to avoid flicker. The
+recorded detections are not affected by the view.
+
+```{r}
+#| label: video-depth-view
+#| eval: false
+# Long-running (GPU recommended). Data and model on Zenodo.
+model_det <- get_data("wood_log_det.onnx")
+res <- video_detect_dl(get_data("toras.mp4"),
+                       model = model_det, conf_threshold = 0.8,
+                       first_plane = TRUE, first_plane_every = 2,
+                       depth_view = TRUE, depth_alpha = 0.7,
+                       depth_palette = "Inferno",
+                       roi = c(0.7, 1), count_line = 0.7,
+                       count_line_orientation = "vertical",
+                       track = TRUE, min_frames = 3,
+                       show_box = FALSE, show_point = TRUE,
+                       output = "toras_first_plane_heat.mp4")
+```
+
+Running the depth network on every frame costs about as much as a second detector; the
+speed depends on the hardware, and GPU gains require a supported device. Because the map
+is refreshed every `first_plane_every * infer_every` frames, the view of a fast camera
+can lag behind the boxes; this is also a visual check of whether `first_plane_every` is
+too large for the video.
+
+## Strip mosaics of a moving scene: `video_mosaic()` {#sec-video-mosaic}
+
+A count made from a video needs a reference, and counting objects in a video by hand is
+error-prone because the same object appears in hundreds of frames. `video_mosaic()` turns
+a video recorded with a camera moving parallel to a scene (a stack of logs, a crop row, a
+bench of pots, a conveyor belt) into a single image in which each object appears once.
+The motion between consecutive frames is estimated by phase correlation, and from each
+frame only a thin strip at a fixed line is kept; the strips are placed side by side along
+the direction of motion. Each object enters the mosaic when it passes the line, so the
+central part of the mosaic (the *core*) shows exactly the objects that crossed that line
+during the video, which are the objects that `video_detect_dl()` counts with a
+`count_line` at the same position. The mosaic can then be counted by hand, section by
+section, or detected and reviewed with `image_review_dl()` (@sec-review-dl).
+
+```{r}
+#| label: video-mosaic
+#| eval: false
+# Long-running. The video is on Zenodo.
+mos <- video_mosaic(get_data("toras.mp4"),
+                    line = 0.7,                  # same position as count_line
+                    orientation = "vertical",    # camera moving sideways
+                    section_width = 500,         # sections for manual counting
+                    output = "toras_mos.jpg",
+                    plot = TRUE)
+dim(mos)                    # width x height x 3 (EBImage convention)
+head(attr(mos, "motion"))   # motion between frames, peaks and fallbacks
+attr(mos, "core")           # pixels of the mosaic built from strips at the line
+attr(mos, "sections")       # frames and times of each section, column manual_count
+```
+
+The method assumes a mostly planar scene and a camera translating parallel to it, at a
+constant distance and orientation. Motion along the line (camera shake) is compensated
+when `stabilize = TRUE`. Objects at clearly different distances move at different
+apparent speeds (parallax), so only the dominant plane is reconstructed without
+distortion. With `parallax = TRUE` (default), the background that lies beyond the
+silhouette of that plane, such as sky or distant hills, is rebuilt at full resolution from
+keyframes joined by minimum-error seams, while everything from the silhouette inwards is
+kept as the rigid strips taken at `line`, so counts on the mosaic are not affected.
+`motion_band` restricts the motion estimate to a band of the frame when the background
+pulls the alignment. Motion of more than about 40% of the frame between frames cannot be
+estimated, so the original frame rate (`fps = NULL`) should be used for fast cameras;
+frames with a weak correlation peak reuse the previous estimate and are flagged in the
+`motion` attribute. The worked example in @sec-review-dl-logs builds the reference count
+of Case Study 5 from such a mosaic.
+
+## Article Case Study 5: tracking and counting logs in video {#sec-res-video}
+
+
+Counting the logs in a stack is a routine step of timber trade and forest inventory,
+because the number and the diameters of the logs determine the volume of wood. Done by
+hand, it is slow and error-prone: a single stack holds hundreds of logs of similar
+appearance, and a log counted twice or missed is hard to notice. A video recorded while
+walking along the stack turns this task into the counting of objects that cross a line,
+which is the problem that `video_detect_dl()` addresses
+(@sec-video).
+
+We recorded a stack of logs with a camera moving parallel to it (`toras.mp4`;
+$1920 \times 1080$ px, 719 frames, 24 s at 29.97 frames per second) and processed it with
+two custom YOLO26 models trained on log ends, one for detection and one for instance
+segmentation. The right half of the frame was set as the region of interest and cropped
+before inference, a vertical counting line was placed at the center of the frame, and
+logs were tracked with the default tracker (`"ocsort_byte"`) with a confidence
+threshold of 0.30. The same call, with different drawing options, produced every panel
+of @fig-case-video:
+
+```r
+# custom detector of log ends
+model <- yolo_results("wood_log_model")$model_file
+logs <- video_detect_dl("toras.mp4", model = model,
+          conf_threshold = 0.3, roi = c(0.5, 1),
+          count_line = 0.5, track = TRUE,
+          count_line_orientation = "vertical",
+          show_box = FALSE, show_point = TRUE, # panel (d)
+          output = "toras_points.mp4")
+logs$total_counted              # logs counted
+plot(logs, type = "abundance")  # panel (g)
+```
+
+![Counting logs in a stack from a video with `video_detect_dl()`. Panels
+(a)--(f) show the same frame (410 of 719) of a $1920 \times 1080$ px video recorded
+along the stack, rendered with different options of the same function. (a) Boxes of
+the tracked logs inside the region of interest (right half of the frame), with the
+detailed telemetry panel (frame rate, latency of each stage, number of tracks,
+confidence, flow, objects in the region and objects counted). (b) Detection over the
+whole frame, without region of interest or tracking. (c) Spatial density heatmap of the
+detections, with the centroids of the tracked logs. (d) Centroids colored by
+identity. (e) Instance segmentation masks of the tracked logs, with the telemetry panel,
+which adds the area, perimeter, size, circularity and shape of the objects. (f) Recent
+trajectories of the tracked logs. (g) Number of logs detected in each frame over the
+24 s of the video. Panels (a)--(d), (f) and (g): custom YOLO26 detector of log ends;
+(e): custom instance segmentation model. Vertical counting line at the center of the
+frame; default tracker (`"ocsort_byte"`); NVIDIA GeForce GTX 1650 GPU.](figures/fig10_video_logs/fig_video_logs.jpg){#fig-case-video}
+
+The six renderings show the information that the function extracts from each frame,
+and also what each option is for. Boxes (@fig-case-video, panel a) show every
+detection but crowd a dense stack; centroids colored by identity
+(@fig-case-video, panel d) are easier to read and show whether a log keeps its
+identity between frames; trajectories (@fig-case-video, panel f) show the direction and
+regularity of the apparent motion, and the heatmap (@fig-case-video, panel c) shows
+where the logs accumulate in the region of interest. Masks (@fig-case-video, panel e)
+delimit the cut face of each log, which is the basis for measuring diameters, and the
+telemetry panel then also reports the area, perimeter and shape of the objects. Cropping
+the region of interest (@fig-case-video, panel a versus b) concentrates the network on
+the part of the frame that is counted. Because drawing does not change detection or
+tracking, the four renderings made with the detector and the region of interest
+returned exactly the same result.
+
+With the detector, 1778 logs crossed the counting line, all in the same direction, as
+expected from a camera moving steadily along the stack; with the segmentation model, 1762
+logs were counted, 0.9% fewer. The logs detected inside the region of interest of each frame
+(@fig-case-video, panel g) rose to a maximum of 500 at 6.6 s and averaged 357 per frame; in total, 256,322 detections
+were made over the 719 frames. The tracker created 2253 identities, 475 more than the
+logs counted. The difference probably comes from logs at the borders of the region of interest
+that never reached the line and from tracks that were broken and restarted, for instance
+when a log was hidden by its neighbors. Because an object is counted only when its own
+track crosses the line, these extra identities did not add to the count. The agreement
+between the two models shows consistency, not accuracy; the reference count of the
+stack, below, shows that both counts include logs that are not on the face of the stack.
+
+In the last seconds of the video the camera passes a second stack placed behind the
+first one, whose log ends the detector also finds (@fig-first-plane, panel a). In
+frame 665 (22.2 s), 491 log ends were detected over the whole frame, without a region of
+interest; the disparities of the boxes formed two
+clearly separated groups (@fig-first-plane, panel b,d), and `first_plane = TRUE`
+kept the 172 of the front stack and discarded the 319 of the stack behind it
+(@fig-first-plane, panel c). Over the 4 s from 18 to 22 s of the video, the filter reduced
+the median number of detections per frame from 519.5 to 375.5. In frames 1, 150, 300 and 450
+(0, 5, 10 and 15 s), where the camera sees a single face of the stack, often obliquely, so that the
+disparity of the log ends changes steadily from one side of the frame to the other, all
+detections were kept (27, 509, 709 and 601 boxes), which is the case a fixed depth
+threshold would handle wrongly. The filter has a cost: on the laptop GPU, in a segment
+with about 560 log ends per frame, the depth model lowered processing from 6.8 to 4.3
+frames per second (about 0.09 s per frame), a cost that `first_plane_every`
+reduces by reusing the depth map over a few frames. The default separation of the filter
+was chosen from a few frames of this video.
+
+To obtain a reference count, the frames of the same video were stitched into a single
+panorama of the face of the stack with `video_mosaic()` ($7939 \times 1231$ px),
+and the log ends were detected on it by sliced inference (`image_detect_sahi()`,
+confidence $\geq 0.70$, `first_plane = TRUE`). The 1496 detections were then
+reviewed tile by tile with `image_review_dl()`, which shows each tile with its
+detections and lets the user remove false positives and add missed objects with the
+mouse. The review removed 14 detections and added one log, so the stack had 1483 logs;
+against this reference, the detection on the panorama had a precision of 0.991, a recall
+of 0.999 and an error of $+13$ logs ($+0.9\%$). In the video, with the detector, a
+counting line at 70% of the frame width, `min_frames = 3` and a confidence
+threshold of 0.80, 1763 logs crossed the line without the filter ($+280$ logs,
+$+18.9\%$) and 1484 with `first_plane = TRUE` (depth estimated every second
+inferred frame; $+1$ log, $+0.1\%$). With a threshold of 0.70, the counts were 1800
+($+21.4\%$) and 1500 ($+1.1\%$). The confidence threshold therefore changed the count by
+about 2%, whereas the filter removed the excess of about 19%, which came from the log
+ends of the stack behind crossing the line in the last seconds of the video. The
+counts of 1778 and 1762 logs reported above, obtained without the filter, carry the same
+excess. The reference is
+a corrected automatic count rather than an independent manual count, and a single stack
+was counted, so these errors illustrate the workflow rather than estimate the accuracy of
+the method in general.
+
+![Restricting detection to the first plane with `first_plane = TRUE`.
+In all panels, cyan marks the log ends assigned to the front plane and magenta those
+behind it. (a) Log ends detected by the custom YOLO26 detector in frame 665 (22.2 s) of
+`toras.mp4`, where a second stack is visible behind the first one. (b) Relative
+disparity predicted by Depth Anything V2 (red = near, purple = far), with the same boxes.
+(c) Detections kept by the filter. (d) Median disparity inside the central half of each
+box: the two stacks form two separated groups, and only the front one is kept.](figures/fig10_video_logs/fig_first_plane.jpg){#fig-first-plane}
+
+On the laptop GPU, the whole process, including drawing and H.264 encoding of the
+annotated video, took about 110 ms per frame with the detector (9.1 frames per second), of
+which about 83 ms were inference and 7 ms the tracking of up to 500 logs per frame, and 223 ms per frame with the segmentation model, of which 116 ms were inference and
+72 ms the drawing of the masks. Inference took longer here than in the benchmark of
+Case Study 6 of the article (51--63 ms per frame with the detector), in
+which nothing was drawn or encoded; the H.264 encoder sharing the GPU may explain part of the
+difference, although we did not test it. The 24-s video was therefore processed in about 80 s with
+the detector, roughly three times slower than real time; for live use on modest
+hardware, `infer_every` runs the network on one frame in $k$. Besides the video,
+the function returned tables of every detection, every tracked log, the crossing events
+and the frame-by-frame counts (@fig-case-video, panel g), so that the inventory of the
+stack is available for analysis in R without any further processing.
+
+## Returned object {#sec-video-return}
+
+`video_detect_dl()` returns an object of class `pliman_video_detect`: a list of tidy
+data frames covering every temporal view of the results.
+
+: Principal components of the object returned by `video_detect_dl()`. Components marked † appear only under the corresponding configuration. {#tbl-video-return}
+
+| Component | Content |
+|:---|:---|
+| `$summary` | Run-level summary: frames processed, mean FPS, total detections, duration |
+| `$detections` | One row per detection per frame: frame index, timestamp, identity, box, label, score, and morphometry for segmentation models |
+| `$temporal` | Per-frame counts, for time-series analysis of abundance |
+| `$cumulative` | Cumulative detection and first-appearance counts over time |
+| `$by_class` | Per-class totals, means, and maxima per frame |
+| `$diversity` | Richness and abundance metrics per frame, for ecological applications |
+| `$unique_objects` | One row per tracked identity: first and last frame, duration, trajectory summary |
+| `$frame_dims` | Output frame width and height |
+| `$crossings` † | One row per gate-crossing event, with identity, timestamp, and direction |
+| `$total_counted`, `$forward_count`, `$backward_count` † | Gate counts, overall and by direction |
+| `$keypoints` † | Per-frame keypoint coordinates for pose models |
+| `$heatmap` † | Accumulated spatial occupancy heatmap |
+| `$roi`, `$count_line`, … † | The geometry actually used, for reproducible reporting |
+| `$output` † | Path of the written annotated video |
+
+```{r}
+#| label: video-plots
+#| eval: false
+
+# Diagnostic and analytical views
+plot(tracked, type = "temporal")      # counts per frame over time
+plot(tracked, type = "cumulative")    # cumulative unique objects
+plot(tracked, type = "abundance")     # abundance distribution
+plot(tracked, type = "richness")      # class richness over time
+plot(tracked, type = "class")         # per-class composition
+plot(tracked, type = "trajectories")  # spatial paths of tracked identities
+plot(tracked, type = "heatmap")       # spatial occupancy
+plot(tracked, type = "all")           # full dashboard
+
+# Standard accessors are implemented
+head(tracked); dim(tracked); summary(tracked)
+as.data.frame(tracked) |> str()
+```
+
+## Pose estimation {#sec-pose}
+
+Pose models predict 17 anatomical keypoints per individual, which supports
+gait analysis, posture classification, and behavioural scoring in animal science, as
+well as human-factors work in agricultural ergonomics.
+
+```{r}
+#| label: video-pose
+#| eval: false
+
+# INTERACTIVE: live pose estimation from a webcam
+live_pose <- video_detect_dl(
+  video          = 0,
+  model          = "yolo26n-pose",
+  engine         = "gpu",
+  conf_threshold = 0.50,
+  kpt_threshold  = 0.30,     # per-keypoint confidence threshold
+  skeleton       = TRUE,     # draw the skeleton linking keypoints
+  kpt_radius     = 4,
+  bbox           = TRUE,
+  return_data    = TRUE
+)
+
+head(live_pose$keypoints)
+```
+
+Single images are handled by `image_pose_dl()`, which returns per-keypoint coordinates
+and confidences in long format, convenient for computing joint angles and distances.
+Custom keypoint datasets for non-human targets (e.g., livestock or plant landmarks)
+can be annotated interactively with `yolo_dataset_label_pose()` and inspected with
+`yolo_dataset_pose_preview()`. For live camera capture, `list_cameras(details = TRUE)`
+enumerates connected capture devices and supported resolutions.
+
+## Parameters of `video_detect_dl()` {#sec-video-params}
+
+: Parameters of `video_detect_dl()`, grouped by role. Defaults verified against the function signature. {#tbl-video-params}
+
+| Parameter | Default | Description |
+|:---|:---|:---|
+| **Source and model** | | |
+| `video` | `0` | Path to a video file, camera device index, or stream URL |
+| `model` | `"yolo26n"` | Detection, segmentation, or pose model; name or path |
+| `conf_threshold` | `0.25` | Minimum detection confidence |
+| `iou_threshold` | `0.45` | NMS overlap threshold |
+| `labels`, `classes` | `NULL` | Rename or restrict classes |
+| `imgsz` | `NULL` | Inference resolution |
+| `detect` | `TRUE` | Run inference; `FALSE` passes frames through, useful for re-encoding or ROI preview |
+| `max_det` | `0` | Cap on detections per frame; `0` is unlimited |
+| `filter_nested` | `TRUE` | Remove detections enclosed by larger same-class detections |
+| **Output** | | |
+| `output` | `NULL` | Path of the annotated video to write |
+| `save_video` | `!is.null(output)` | Write the annotated video |
+| `return_data` | `TRUE` | Accumulate and return the tidy temporal tables |
+| `save_crops`, `crops_dir` | `FALSE`, `NULL` | Export a cropped image of every detection, for dataset construction or verification |
+| **Tracking** | | |
+| `track` | `FALSE` | Enable identity tracking |
+| `min_frames` | `20L` | Matches needed before an identity is drawn and counted |
+| `tracker` | `"ocsort_byte"` | `"ocsort_byte"`, `"ocsort"`, `"bytetrack"`, `"sort"`, or `"simple"` (@tbl-trackers) |
+| `tracker_control` | `list()` | Settings built with `video_tracker_control()` |
+| `max_dist`, `min_iou`, `max_lost`, `max_history` (via `...`) | by tracker | Distance gate, IoU gate, frames a lost track is kept, trajectory length (30) |
+| `trail` | `FALSE` | Draw motion trajectories |
+| `interpolate_box`, `interpolate_mask` | `FALSE` | Keep drawing a confirmed track that missed a detection, at its velocity-extrapolated position |
+| **Counting geometry** | | |
+| `count_line` | `NULL` | Relative position of the virtual gate, in $[0,1]$ |
+| `count_line_orientation` | `"vertical"` | Gate orientation |
+| `count_line_label` | `NULL` | On-screen gate label |
+| `count_direction` | `"both"` | Count `"both"`, `"forward"`, or `"backward"` crossings |
+| `roi` | `NULL` | Region of interest bounds, in relative coordinates |
+| `roi_orientation` | `"vertical"` | ROI orientation |
+| `roi_mode` | `"crop"` | `"crop"` restricts inference to the ROI; `"filter"` post-filters detections |
+| `roi_label` | `"ROI / MONITORED ZONE"` | On-screen ROI label |
+| `hide_outside_roi` | `TRUE` | Suppress rendering of detections outside the ROI |
+| `hide_counted`, `flash_counted` | `TRUE`, `TRUE` | Hide an object after counting; flash it briefly at the moment of counting |
+| **Rendering** | | |
+| `bbox`, `show_box` | `TRUE`, `NULL` | Draw bounding boxes |
+| `mask`, `alpha` | `TRUE`, `0.4` | Draw instance masks and their opacity |
+| `show_text`, `show_conf`, `show_class`, `show_id` | `TRUE`/`FALSE` | Label content |
+| `show_point`, `point_radius`, `point_col` | `FALSE`, `4`, `NULL` | Centroid markers |
+| `skeleton`, `kpt_threshold`, `kpt_radius` | `TRUE`, `0.3`, `4` | Pose rendering |
+| `text_size`, `text_size_objects`, `text_size_telemetry`, `text_size_roi` | `1.0`, `NULL` | Global and per-element text scaling |
+| `col`, `rainbow`, `lwd`, `cex`, `pad`, `badge` | — | Colour and styling |
+| `saturation`, `contrast` | `1`, `1` | Colour adjustment applied to rendered frames |
+| `heatmap`, `heatmap_alpha`, `heatmap_decay` | `FALSE`, `0.40`, `0.98` | Accumulated occupancy heatmap overlay with temporal decay |
+| **Display and telemetry** | | |
+| `show` | `NULL` | Display frames; defaults to `TRUE` for cameras in interactive sessions |
+| `show_fps` | `TRUE` | On-screen frame-rate telemetry |
+| `telemetry` | `"detailed"` | Heads-up display verbosity: `"detailed"`, `"simple"`, `"none"` |
+| `hud_pos`, `hud_layout` | `"top-right"`, `"vertical"` | HUD placement and arrangement |
+| `smoot_stat` | `20` | Window length for smoothing displayed statistics |
+| `fullscreen`, `window_size`, `window_scale` | `FALSE`, `NULL`, `1.0` | Native display window geometry |
+| `resolution`, `crop` | `NULL` | Capture resolution and crop applied before inference |
+| `backend` | `c("native", "auto")` | Frame I/O backend |
+| **Temporal and execution** | | |
+| `infer_every` | `1L` | Run inference every *n*-th frame (@sec-video-throughput) |
+| `start_time`, `end_time`, `max_frames`, `fps` | `NULL` | Restrict the processed interval, cap frames, override frame rate |
+| `sahi`, `slice_height`, `slice_width`, `overlap_ratio` | `FALSE`, … | Sliced inference per frame, for small objects |
+| `engine`, `device_id`, `threads` | `c("gpu","cpu")`, `-1`, `0` | Execution configuration |
+| `as_job` | `FALSE` | Dispatch to an RStudio background job |
+| `verbose`, `dir` | `TRUE`, `pliman_model_dir()` | Messaging and weight cache |
+
+## Throughput: what determines frame rate {#sec-video-throughput}
+
+Observed frame rate is governed by the slowest stage of decode → infer → track →
+render → encode. Five levers, in descending order of effect:
+
+**Model capacity.** `yolo26n` is roughly an order of magnitude faster than `yolo26x`.
+For tracking applications the detector need only be good enough for the tracker to
+maintain identity; a nano model with tracking frequently outperforms an extra-large
+model without it, because identity persistence matters more than per-frame precision.
+
+**Inference resolution.** Cost scales roughly with the square of `imgsz`. Reducing
+from 1280 to 640 is approximately a fourfold saving.
+
+**Temporal subsampling.** `infer_every = 2L` roughly halves inference cost. Skipped
+frames reuse the boxes, identities, and masks of the last inferred frame: the tracker is
+not run and boxes are not moved on those frames. Velocities, `max_lost`, `min_frames`
+confirmation, and the crossing test therefore advance per inferred frame. This is the
+single most effective lever when objects move slowly relative to the frame rate; with
+fast motion, boxes visibly lag and identities are lost more often.
+
+**Region of interest.** `roi_mode = "crop"` reduces the pixels processed
+proportionally and is free accuracy-wise when the action genuinely occupies part of the
+frame.
+
+**Rendering and encoding.** Masks and trails cost more than boxes; writing an output
+file costs more than not writing one; and displaying through the R graphics device
+rather than the native window is markedly slower. For maximum throughput on a long
+archive, set `show = FALSE` and `return_data = TRUE`, and process in a background job.
+
+Two accounting cautions when reporting frame rates. The reported FPS includes decode,
+render, and encode, not inference alone — which is the honest figure for a pipeline but
+is not comparable to an inference-only benchmark quoted elsewhere. And with
+`infer_every > 1`, output frame rate exceeds inference rate; both should be stated.
+
+## Frame extraction and single-frame access {#sec-video-split}
+
+```{r}
+#| label: video-split
+#| eval: false
+
+# Extract frames at a fixed rate, for dataset construction
+video_split(
+  video   = "toras3.mp4",
+  dir     = "frames_toras",
+  fps     = 2,                 # two frames per second
+  format  = "jpg",
+  quality = 95,
+  prefix  = "frame_",
+  backend = "native"
+)
+
+# Or a fixed number of evenly spaced frames, as used for 3D reconstruction
+video_split("toras3.mp4", dir = "frames_sfm", n = 250, backend = "native")
+
+# Pull a single frame as an Image object, without writing files
+f <- frame_to_img("toras3.mp4", time = 12.5)
+plot(f)
+```
+
+Extracting frames at a fixed rate is the standard route from video to a training
+dataset. Two cautions: consecutive frames are highly correlated, so a dataset built
+from a high extraction rate contains far less information than its image count
+suggests, and — more seriously — near-duplicate frames distributed across train and
+validation partitions constitute leakage (@sec-audit). Extract sparsely, and run the
+leakage check.
+
+
+## Argument reference {#sec-args-video}
+
+The tables below are generated from the help pages of the installed version of **pliman**, so names, defaults and descriptions match the package that renders the book.
+
+### `video_detect_dl()` {#sec-args-video-detect-dl}
+
+```{r}
+#| label: args-video-detect-dl
+#| echo: false
+arg_table("video_detect_dl")
+```
+
+### `video_tracker_control()` {#sec-args-video-tracker-control}
+
+```{r}
+#| label: args-video-tracker-control
+#| echo: false
+arg_table("video_tracker_control")
+```
+
+### `video_mosaic()` {#sec-args-video-mosaic}
+
+```{r}
+#| label: args-video-mosaic
+#| echo: false
+arg_table("video_mosaic")
+```
+
+### `video_split()` {#sec-args-video-split}
+
+```{r}
+#| label: args-video-split
+#| echo: false
+arg_table("video_split")
+```
+
+### `image_pose_dl()` {#sec-args-image-pose-dl}
+
+```{r}
+#| label: args-image-pose-dl
+#| echo: false
+arg_table("image_pose_dl")
+```

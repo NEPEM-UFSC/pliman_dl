@@ -1,0 +1,602 @@
+# Prompted segmentation {#sec-prompted}
+
+```{r}
+#| include: false
+source("_common.R")
+```
+
+## Overview {#sec-article-prompt}
+
+
+The usual obstacle to applying deep learning to a new crop or problem is not the model
+but the annotated data: drawing polygons around thousands of seeds, lesions or fruits
+is slow and requires specialist time. Foundation models change this by segmenting
+objects they were not specifically trained on, guided by a *prompt*. The Segment
+Anything Model segments the object indicated by a point or a box
+[@kirillov2023sam], and SAM 2 extends this capability to video
+[@ravi2024sam2]. Grounding DINO locates objects described in natural language
+[@liu2023grounding], and its combination with SAM (Grounded-SAM; [@ren2024groundedsam]) turns a text such
+as *"flower"* into instance masks. PerSAM takes one annotated example of the
+target and finds visually similar objects [@zhang2023persam].
+
+All three strategies are available through `image_segment_dl()`: a box or
+point prompt (`model = "sam2.1"`), a text prompt
+(`model = "grounded-sam"`), or exemplar points
+(`model = "persam"`), with several points acting as independent prototypes. In
+agriculture, they allow a researcher to measure an unusual organ, pest or structure
+without training anything, and above all to *bootstrap* a labeled dataset.
+`yolo_dataset_export()` writes the predictions as a YOLO dataset for detection
+or instance segmentation, and `yolo_dataset_review()` lets the user delete
+false positives and add missed objects interactively. For larger collections,
+`yolo_fewshot_fit()` and `yolo_dataset_autolabel()` propagate a few
+clicked examples to a whole folder of images. A specialized detector trained from this
+dataset is then smaller and faster than the foundation model that created the labels
+(right-hand loop of Fig. 1 of the article).
+
+A fourth strategy, SAM 3 (`model = "sam3"`), segments every instance of a concept given
+as a short noun phrase, as exemplar boxes or as clicked points, in one pass. Because its
+main use in **pliman** is labelling, with exemplars drawn and corrected in the review of
+`yolo_dataset_export()`, it is described in @sec-sam3-labelling.
+
+Prompted outputs are proposals, not ground truth. Their quality depends on the wording
+of the prompt, on similarity thresholds and on image conditions, and color or other
+subtle attributes in a text prompt may be ignored; human review is therefore a required
+step before the labels are used for training or inference about treatments (Case
+Study 4 of the article).
+
+
+## Text-prompted zero-shot segmentation {#sec-grounded-sam}
+
+### Architecture {#sec-grounded-sam-arch}
+
+Grounded-SAM composes two foundation models. **Grounding DINO** is an open-set
+detector trained on image–text pairs: given a free-form text prompt, it produces
+boxes whose visual features align with the prompt's token embeddings. Those boxes then
+prompt **SAM 2.1**, which converts each box into a precise pixel mask. Neither stage
+has seen the user's study system, and no training occurs — hence *zero-shot*.
+
+For a researcher encountering a novel symptom, an unfamiliar organ, or a one-off
+measurement need with no annotated data, this is the shortest path from question to
+quantitative mask.
+
+Two thresholds govern the detection stage and are frequently confused.
+`box_threshold` is the minimum confidence for a candidate box to be retained.
+`text_threshold` applies to token alignment: it determines how strongly a box must
+match a specific prompt token to be labelled with it, which matters when a prompt
+contains several concepts ("blue flower, white flower") and detections must be
+attributed to the right one.
+
+```{r}
+#| label: grounded-sam
+
+farm <- image_import("data/farm.jpg")
+
+# Single concept
+image_segment_dl(
+  img    = farm,
+  model  = "grounded-sam",
+  prompt = "man with tablet",
+  bbox   = TRUE,
+  cex    = 1.4,
+  badge  = FALSE,
+  engine = "gpu",
+  filter_nested = FALSE
+)
+
+
+# Raising box_threshold suppresses weakly grounded candidates
+image_segment_dl(
+  img           = farm,
+  model         = "grounded-sam",
+  prompt        = "dogs",
+  bbox          = TRUE,
+  box_threshold = 0.60,
+  cex           = 1.4,
+  engine = "gpu"
+)
+
+# Multi-concept prompt with attribution, retaining one concept for measurement
+flower <- image_import("data/flaxflower.jpg")
+segflax <- 
+  image_segment_dl(
+    img           = flower,
+    model         = "grounded-sam",
+    prompt        = "blue flower, white flower",
+    # classes       = "blue flower",
+    box_threshold = 0.50,
+    col_highlight = c("blue", "white"),
+    alpha         = 0.75,
+    bbox          = TRUE,
+    engine = "gpu"
+  )
+
+image_combine(flower, segflax)
+
+```
+
+### Prompting agronomic scenes: flax flowers and tomato ripeness {#sec-prompt-gallery}
+
+The chunk below applies text and box prompts to two agronomic scenes and exports the
+figure used in the article. `flaxflower.jpg` is a field photograph of flax flowers held
+by a hand; `tomatoes.jpg` is an AI-generated image of a cherry-tomato truss (used for
+demonstration only). It illustrates three points:
+
+1. Plain nouns work well as prompts ("flower", "hand", "tomato fruit"); specialist or
+attribute-laden terms are less reliable (try "flower bud", "petal" or
+"white flower, blue flower" on the flax image).
+2. A box prompt to SAM 2.1 isolates one chosen object, here the white flower.
+3. Attributes such as ripeness are better measured than prompted: the fruits are
+segmented with a plain noun, and ripeness is then computed from the colour inside
+each mask with the NGRDI index, $(G - R)/(G + R)$, negative for red (ripe) and
+positive for green (unripe) fruit.
+
+```{r}
+#| label: fig-prompt-gallery
+
+flax <- image_import("data/flaxflower.jpg")
+tom  <- image_import("data/tomatoes.jpg")  # AI-generated, demonstration only
+
+prompted <- function(img, prompt) {
+  image_segment_dl(img, model = "grounded-sam", prompt = prompt,
+                   type = "highlight", bbox = TRUE, plot = FALSE)
+}
+
+# Flax: plain nouns, then a box prompt on the white flower
+flowers <- prompted(flax, "flower")   # 6 flowers: 2 in the hand, 4 in the background
+hand    <- prompted(flax, "hand")     # the hand that salient models kept (Fig. 2)
+white   <- image_segment_dl(flax,
+                            model = "sam2.1", prompt = c(128, 180, 309, 395),
+                            type = "highlight", plot = FALSE)
+
+# Tomato: segment every fruit, then measure ripeness inside each mask
+fruits <- prompted(tom, "tomato fruit")  # 7 fruits
+lab <- image_data(fruits$labels)         # 0 = background, k = fruit k
+rgb <- image_data(tom, type = "normalized")
+fruit_traits <- data.frame(
+  id    = fruits$results$id,
+  area  = sapply(fruits$results$id, function(k) sum(lab == k)),
+  ngrdi = sapply(fruits$results$id, function(k) {
+    r <- mean(rgb[, , 1][lab == k]); g <- mean(rgb[, , 2][lab == k])
+    (g - r) / (g + r)
+  })
+)
+fruit_traits$ripeness <- ifelse(fruit_traits$ngrdi < 0, "ripe", "unripe")
+fruit_traits
+table(fruit_traits$ripeness)
+
+# Same masks, relabelled by ripeness for plotting
+ripe <- fruits
+ripe$results$label <- fruit_traits$ripeness
+attr(ripe, "results") <- ripe$results
+
+# For comparison: colour named in the prompt
+by_prompt <- prompted(tom, "red tomato, green tomato")
+by_prompt$summary
+
+image_combine(
+  flax,
+  plot(flowers, show_conf = FALSE),
+  plot(hand, show_conf = FALSE),
+  plot(white, bbox = TRUE, show_text = FALSE),
+  tom,
+  plot(fruits, show_conf = FALSE),
+  plot(ripe, rainbow = FALSE, col = c(ripe = "red", unripe = "green3"), show_conf = FALSE),
+  plot(by_prompt, rainbow = FALSE, show_conf = FALSE,
+       col = c("red tomato" = "red", "green tomato" = "green3")),
+  labels = c("a", 'b: "flower"', 'c: "hand"', "d: SAM 2.1, box",
+             "e", 'f: "tomato fruit"', "g: ripeness (NGRDI)", 'h: "red/green tomato"'),
+  ncol = 4, mar = 0.02, cex = 0.55
+)
+
+# Turn the fruit masks into a YOLO instance-segmentation dataset (@sec-dataset-export)
+yolo_dataset_export(tom, model = "grounded-sam", prompt = "tomato fruit",
+                    task = "segment", class_names = "tomato", dir = "tomato_ds")
+# INTERACTIVE: delete false positives and add missed fruits (@sec-review)
+# yolo_dataset_review("tomato_ds")
+```
+
+> **Key references**
+>
+> - Liu, S., Zeng, Z., Ren, T., Li, F., Zhang, H., Yang, J., Jiang, Q., Li, C., Yang, J., Su, H., Zhu, J., & Zhang, L. (2023). Grounding DINO: marrying DINO with grounded pre-training for open-set object detection. *arXiv:2303.05499*.
+> - Kirillov, A., Mintun, E., Ravi, N., Mao, H., Rolland, C., Gustafson, L., Xiao, T., Whitehead, S., Berg, A. C., Lo, W.-Y., Dollár, P., & Girshick, R. (2023). Segment anything. *ICCV*, 4015–4026.
+> - Ravi, N., Gabeur, V., Hu, Y.-T., Hu, R., Ryali, C., Ma, T., Khedr, H., Rädle, R., Rolland, C., Gustafson, L., Mintun, E., Pan, J., Alwala, K. V., Carion, N., Wu, C.-Y., Girshick, R., Dollár, P., & Feichtenhofer, C. (2024). SAM 2: segment anything in images and videos. *arXiv:2408.00714*.
+
+### Practical guidance and limitations {#sec-grounded-sam-limits}
+
+**Prompt vocabulary is the binding constraint.** The text encoder's grounding comes
+from general image–text corpora. Everyday nouns work; specialist morphological and
+pathological terminology generally does not. "Leaf", "fruit", "insect", "flower",
+"cow" are reliable; "stipule", "uredinium", "senesced capsule" are not. When a
+technical term fails, substituting a visually descriptive everyday phrase ("small
+brown spot on leaf") often succeeds where the technical term fails, because it maps
+onto concepts the encoder has actually seen.
+
+**Thresholds are study-specific and must be reported.** Grounding confidence is not
+calibrated across prompts: a `box_threshold` appropriate for "cow" may be far too
+permissive for "weed seedling". The value should be tuned on a small annotated subset
+and reported alongside results.
+
+**Aspect ratio.** The detector consumes a square $800 \times 800$ input produced by
+direct resizing (@sec-article-layers); strongly elongated images are distorted before the
+model sees them. Cropping to a near-square region of interest improves grounding
+accuracy on panoramic captures.
+
+**Cost and device behaviour.** The detector is distributed as an INT8-quantized graph,
+which is efficient on CPU. The SAM 2.1 mask stage is the dominant cost. On GPUs with
+limited VRAM, running the two stages back to back can exhaust device memory; a
+deliberate session eviction between stages (@sec-session-control) resolves this.
+
+**Zero-shot is an exploratory instrument.** For any quantitative claim —
+treatment comparisons, heritability, yield models — the defensible path is to use
+Grounded-SAM to bootstrap annotations (@sec-autolabel), review them (@sec-review),
+train a specialized model, and benchmark it on a held-out split (@sec-model-test). The
+zero-shot result establishes feasibility; the trained model produces the measurement.
+
+## Point- and box-prompted segmentation with SAM 2.1 {#sec-sam-prompt}
+
+When the target is identifiable by position rather than by name, SAM 2.1 can be
+prompted geometrically: a point inside the object, or a box around it. The image is
+encoded once and the lightweight decoder is then queried with the prompt, which makes
+repeated prompting of the same image inexpensive — the encoder output is cached
+(@sec-persam-device).
+
+```{r}
+#| label: sam-prompt
+
+img <- image_import("data/lion.png")
+
+# Prompt with a single point, in image pixel coordinates
+image_segment_dl(img, model = "sam2.1", prompt = "lion", type = "highlight")
+
+
+# Prompt with several points on the same object
+pts <- cbind(x = c(235, 76), y = c(134, 292))
+plot(img)
+points(pts, cex = 3, col = "red", pch = 16)
+
+image_segment_dl(img, model = "sam2.1", prompt = pts, type = "highlight")
+
+
+# Prompt with a box: c(xmin, ymin, xmax, ymax)
+plot(img)
+rect(0, 25, 422, 340, border = "red", lwd = 3)
+
+image_segment_dl(img, model = "sam2.1",
+                 prompt = c(0, 25, 422, 340),
+                 type = "highlight",
+                 bbox = TRUE)
+
+# Collect the prompt interactively instead of typing coordinates
+```
+
+```{r}
+#| label: sam-prompt-interactive
+#| eval: false
+
+# INTERACTIVE: click the object(s), then press <Esc> or right-click to finish
+image_segment_dl(img, model = "sam2.1", pick_object = TRUE, type = "highlight")
+```
+
+The convenience wrappers `image_binary_dl()` and `image_remove_bg_dl()` expose the
+same machinery when the desired output is specifically a binary mask or a background
+cutout, and accept the same prompting forms.
+
+## One-shot exemplar segmentation and counting (PerSAM) {#sec-persam}
+
+### The phenotyping problem it solves {#sec-persam-problem}
+
+Consider the recurring task: a tray holds two hundred seeds, a canopy photograph
+contains four hundred capsules, a microscope field contains eighty spores, a yard
+holds a stack of logs. The objects are visually homogeneous, numerous, and often
+touching. No pre-trained model knows them, text prompting cannot name them precisely,
+and manually annotating enough examples to train a detector would take days.
+
+PerSAM — *Personalize Segment Anything* — inverts the prompting modality. Instead of
+describing the target in words, the researcher **clicks on one or a few examples**.
+The method then finds every visually similar object in the image. One click can yield
+several hundred segmented, measured instances.
+
+> **Key reference**
+>
+> - Zhang, R., Jiang, Z., Guo, Z., Yan, S., Pan, J., Ma, X., Dong, H., Gao, P., & Li, H. (2023). Personalize Segment Anything with one shot. *arXiv:2305.03048*.
+
+### Algorithm {#sec-persam-algorithm}
+
+The implementation proceeds in six stages, all executed in compiled code.
+
+**1 — Encode once.** The image is resized to $1024 \times 1024$ and passed through the
+SAM 2.1 hierarchical vision-transformer encoder, producing a semantic embedding
+$E \in \mathbb{R}^{256 \times 64 \times 64}$ and two high-resolution feature maps at
+strides 4 and 8. This is the dominant cost and it is paid once per image; the result
+is cached so that re-running with different thresholds is nearly free
+(@sec-persam-device).
+
+**2 — Extract visual prototypes.** For each exemplar click, the SAM decoder is
+prompted at that point to obtain the object's mask. Two prototype vectors are then
+computed as mask-weighted averages of the encoder features: a 256-dimensional
+*semantic* prototype from the $64 \times 64$ embedding, and a 32-dimensional
+*high-resolution* prototype from the stride-4 map. Both are $L^2$-normalized. In
+addition, a zero-mean normalized cross-correlation (ZNCC) template is extracted
+directly from the pixels inside the exemplar mask, for use in the high-resolution mode
+described below. The exemplar's mask area is recorded and used downstream to penalize
+candidate masks whose area is implausible relative to the exemplars.
+
+**3 — Build a similarity map.** For every spatial cell $(r,k)$ of the embedding, the
+cosine similarity against every prototype is computed and max-pooled over prototypes:
+
+$$
+S(r,k) \;=\; \max_{p \in \mathcal{P}}
+\frac{\langle \mathbf{e}_{r,k},\, \mathbf{v}_p \rangle}{\lVert \mathbf{e}_{r,k} \rVert \,
+\lVert \mathbf{v}_p \rVert}.
+$$
+
+Max-pooling over a *set* of prototypes, rather than averaging them, is what allows a
+single model to accommodate genuine within-class variation: a mature and an immature
+capsule, a seed seen dorsally and laterally, a log with and without bark. Averaging
+would produce a prototype resembling neither; max-pooling accepts an object that
+matches *any* exemplar.
+
+**4 — Localize candidates.** Local maxima of the similarity map above
+`sim_threshold` become candidate object centres, and are thinned by spatial
+non-maximum suppression so that no two accepted peaks lie closer than `min_dist`
+pixels. Exemplar clicks are always retained as candidates.
+
+**5 — Segment each candidate.** Each surviving peak is used as a point prompt to the
+SAM decoder. Among the three masks the decoder returns per prompt, the selected one
+maximizes a composite score combining the predicted IoU with penalties for masks
+covering an implausible fraction of the frame, masks that do not contain the prompt
+point, masks whose centroid is far from the prompt relative to their own radius, and
+masks whose area greatly exceeds the exemplar area.
+
+**6 — Reconcile.** Instance masks are compared pairwise with an axis-aligned
+bounding-box rejection test followed by exact mask intersection over the overlapping
+sub-grid. Suppression uses both IoU and intersection-over-minimum, and — importantly
+for tightly packed convex objects such as grains or stacked logs — an instance is
+never suppressed on bounding-box overlap alone when the pixel masks are disjoint. Two
+adjacent circular objects have strongly overlapping boxes and non-overlapping masks;
+suppressing one of them would systematically undercount exactly the dense scenes the
+method is designed for.
+
+### Similarity-map resolution {#sec-persam-featres}
+
+`feat_res` selects among three regimes, and it is the single most consequential
+parameter.
+
+: PerSAM similarity-map resolution modes. {#tbl-persam-featres}
+
+| `feat_res` | Mechanism | Speed | Appropriate targets |
+|---:|:---|:---|:---|
+| `64` | Raw transformer embedding grid, bilinearly resampled | Fastest | Large objects spanning many pixels: leaves, fruits, animals, whole plants |
+| `256` | Semantic similarity interpolated onto the stride-4 feature grid | Fast — **default** | General purpose; objects of moderate size; the right starting point for most work |
+| `1024` | Dense stride-1 ZNCC correlation of the exemplar template against the full-resolution image, modulated by semantic similarity | Slow | Small, numerous, touching objects: grains, seeds, spores, micro-lesions |
+
+
+### Usage {#sec-persam-usage}
+
+```{r}
+#| label: persam-interactive
+#| eval: false
+
+# INTERACTIVE: click 1-5 representative objects, then press <Esc>
+spores <- image_import("data/esporo.png")
+
+res <- image_segment_dl(
+  img           = spores,
+  prompt = pts,
+  sim_threshold = 0.5,
+  model         = "persam"
+)
+
+plot(res$similarity_map)                # similarity map
+plot(res$labels)                        # multi-label instance mask
+nrow(res$results)                       # number of objects found
+head(res$results)                       # per-object morphometry
+
+```
+
+
+Exemplar coordinates can equally be supplied programmatically, which makes the whole
+procedure scriptable and reproducible — the preferred form for a published analysis,
+since it records exactly which objects seeded the prototypes:
+
+```{r}
+#| label: persam-scripted
+
+spores <- image_import("data/esporo.png")
+
+# simulate user's click
+exemplars <- cbind(x = c(1023, 987, 624, 412), y = c(712, 268, 601, 1252))
+plot(spores)
+
+points(exemplars, pch = 16, col = "red")
+
+res <- image_segment_dl(
+  img           = spores,
+  model         = "persam",
+  prompt        = exemplars,   # explicit exemplar coordinates
+  sim_threshold = 0.55,
+  plot          = TRUE
+)
+
+```
+
+The returned list additionally contains `$similarity_map`, a normalized `Image` of the
+cosine-similarity field, and `$prototypes`, the extracted prototype vectors. Both are
+diagnostically valuable: the similarity map shows *why* objects were or were not
+found, and the prototypes can be carried to subsequent images so that a visual
+"memory" accumulates across a dataset (@sec-autolabel).
+
+### Parameter tuning {#sec-persam-tuning}
+
+The three parameters that matter interact, and tuning them in the right order saves
+considerable time.
+
+**`sim_threshold` (default `0.5`)** governs the precision–recall trade-off. Too low
+admits background texture as objects; too high misses atypical individuals. Inspect
+`$similarity_map` to choose it: the threshold should fall between the similarity of
+true objects and that of background.
+
+**`min_dist` (default `16`, in pixels)** sets the minimum centre-to-centre separation.
+It must be smaller than the true spacing of adjacent objects or neighbours will be
+merged, and larger than the typical within-object distance between spurious secondary
+peaks or single objects will be split. A good initial value is roughly half the
+expected object diameter in pixels.
+
+**`feat_res`** should be chosen first, from @tbl-persam-featres, since the other two
+behave differently in each regime.
+
+**More exemplars help, up to a point.** Clicking three to five objects spanning the
+genuine variation present — sizes, orientations, maturity stages, illumination —
+materially improves recall over a single click. Prototypes are capped at eight, and a
+farthest-point selection retains the most diverse subset when more are supplied.
+
+### Execution device and performance {#sec-persam-device}
+
+By default (`sam_device = "auto"`), SAM 2.1 placement adapts to the active provider
+and available VRAM: under CUDA/TensorRT (or GPUs with >6 GB VRAM) SAM 2.1 executes
+on the GPU, whereas on DirectML GPUs with <6 GB VRAM it runs on the **CPU provider**
+(overridable via `sam_device = "gpu"` / `"cpu"` or `options(pliman.gsam_sam_device = ...)`).
+This avoids VRAM exhaustion and DirectML kernel instability on constrained cards.
+On CPU, enabling `pliman_onnx_graph_cache(TRUE)` and building the INT8 encoder
+variant (`pliman_build_model_variant("sam2.1-encoder-int8")`, selected via
+`options(pliman.sam_encoder = "int8")`) substantially reduces startup and encoding latency.
+
+The consequences for study design are worth stating plainly. Encoding a
+$1024 \times 1024$ input through the Hiera-Tiny backbone on a typical multi-core CPU
+takes on the order of one to a few seconds, and this cost is paid once per image.
+Decoding is then fast per prompt but scales with the number of candidate peaks, so an
+image with four hundred objects incurs four hundred decoder calls. The `1024`
+similarity mode adds a dense correlation pass whose cost grows with exemplar size.
+Practical implications:
+
+- **Encoder output is cached.** Re-running the same image with different
+`sim_threshold`, `min_dist`, or rendering options reuses the cached embedding and is
+therefore nearly instantaneous. Threshold tuning is cheap; changing the image is not.
+- **Tune on a crop.** When adjusting parameters, work on a representative crop rather
+than a full-resolution frame.
+- **Prefer `feat_res = 256`** unless objects are small and touching.
+- **Batch work belongs in a background job.** For directory-scale exemplar labelling,
+use `as_job = TRUE` (@sec-autolabel) and expect throughput measured in images per
+minute, not per second.
+- **PerSAM is an annotation accelerator, not a production detector.** Its intended role
+is to produce a labelled dataset from a handful of clicks; the trained YOLO model
+that results is then two to three orders of magnitude faster at inference and is
+what should be deployed for routine measurement (@sec-case-study).
+
+
+## Article Case Study 4: prompted segmentation of flowers and fruits {#sec-res-prompt}
+
+
+To show how prompts can answer agronomic questions without training a model, we
+applied the tools of @sec-prompted to two scenes
+(@fig-prompt): the field photograph of flax flowers held by a hand used in
+Case Study 1 (`flaxflower.jpg`, $600 \times 600$ px), and an AI-generated image
+of a cherry-tomato truss with ripe and unripe fruits (`tomatoes.jpg`,
+$1256 \times 1256$ px), which, like the scenes of Case Study 2, serves only to
+demonstrate the software. In the tomato scene, ripeness was not requested in the
+prompt; the fruits were segmented with a plain noun and ripeness was measured from the
+color inside each mask with the normalized green--red difference index,
+$\mathrm{NGRDI} = (G - R)/(G + R)$, which is negative for red and positive for green
+tissue:
+
+```r
+flax <- image_import("data/flaxflower.jpg")
+tom  <- image_import("data/tomatoes.jpg") # AI-generated demo
+
+# Text prompts (Grounded-SAM) and a box prompt (SAM 2.1)
+flowers <- image_segment_dl(flax, model = "grounded-sam",
+                            prompt = "flower", bbox = TRUE)
+hand    <- image_segment_dl(flax, model = "grounded-sam",
+                            prompt = "hand", bbox = TRUE)
+white   <- image_segment_dl(flax, model = "sam2.1",
+                            prompt = c(128, 180, 309, 395))
+
+# Segment every fruit, then measure ripeness inside each mask
+fruits <- image_segment_dl(tom, model = "grounded-sam",
+                           prompt = "tomato fruit", bbox = TRUE)
+lab <- image_data(fruits$labels) # 0 = background, k = fruit k
+rgb <- image_data(tom, type = "normalized")
+ngrdi <- sapply(fruits$results$id, function(k) {
+  r <- mean(rgb[, , 1][lab == k]); g <- mean(rgb[, , 2][lab == k])
+  (g - r) / (g + r)
+})
+ripeness <- ifelse(ngrdi < 0, "ripe", "unripe")
+
+# Write the fruit masks as a YOLO segmentation dataset
+yolo_dataset_export(tom, model = "grounded-sam",
+                    prompt = "tomato fruit", task = "segment",
+                    class_names = "tomato", dir = "tomato_ds")
+yolo_dataset_review("tomato_ds") # interactive correction
+```
+
+In the flax scene, the prompt *"flower"* returned six flowers: the white and
+the blue flower held in the hand and four small, out-of-focus flowers in the
+background (@fig-prompt, panel b). The prompt *"hand"* returned the hand
+(confidence 0.61; @fig-prompt, panel c), precisely the object that the salient
+models of Case Study 1 kept together with the flowers, and a box prompt to SAM 2.1
+isolated the white flower alone (@fig-prompt, panel d). Prompts are therefore a
+practical way to separate an organ from the hand or the canopy around it. Their
+limits appeared as soon as the vocabulary became more specialized: *"flower
+bud"* labeled open flowers as buds and missed the green bud below them,
+*"petal"* and *"leaf"* also covered whole flowers and fingers, and
+*"white flower, blue flower"* labeled both flowers as white. Text prompts
+locate objects named by common nouns; they do not reliably resolve developmental
+stages, organ parts or colors.
+
+In the tomato scene, *"tomato fruit"* returned seven fruits
+(@fig-prompt, panel f), including two that are partly hidden behind others. NGRDI
+computed inside each mask separated them into five ripe fruits (NGRDI between $-0.31$
+and $-0.67$) and two unripe ones ($+0.14$ and $+0.22$), with a wide gap between the two
+groups (@fig-prompt, panel g). Asking for color in the prompt instead
+(*"red tomato, green tomato"*) classified the fruits it found in the same way,
+but found only five of them and missed the partly hidden ones
+(@fig-prompt, panel h). Combining a plain-noun prompt for segmentation with an
+explicit color index for the trait is more complete, and the trait is measured by a
+transparent, reproducible formula rather than inferred by the language model. The same
+masks also give the area of each fruit (from 3 500 to 72 800 px$^2$ here), which,
+with a scale reference, is the basis for size grading.
+
+Taken together, the two scenes show how **pliman** turns a prompt into decisions
+that can be made directly in R. Each call returns one mask and one row per object, so
+counting fruits, separating them by ripeness or by size, or removing the hand from a
+flower image reduces to filtering a data frame, and the results can be passed to the
+same statistical models used for any other trait. Because the masks are ordinary label
+images, any color index of **pliman** can be computed inside them, and the
+threshold that defines a class (here NGRDI $= 0$) is stated explicitly and can be
+adjusted or calibrated against visual scores.
+
+The approach also has limits that users should weigh before relying on it. First,
+the vocabulary is limited: text prompts work for common nouns (*flower*,
+*hand*, *fruit*) but not reliably for organ parts, developmental stages or
+technical terms, and colors or other attributes written in the prompt are often
+ignored or misassigned. Second, confidence scores are not calibrated across prompts,
+so thresholds such as `box_threshold` must be tuned for each target and
+reported. Third, occlusion by stems, leaves or neighboring organs can split an
+object's mask; area and color remain usable, but shape descriptors, which require a
+single outline, are computed from the largest region and should be interpreted with
+care for partly hidden objects [@koirala2019fruit]. Finally, the foundation models
+are large and comparatively slow (about 8 s per prompt here), and their outputs are
+proposals rather than ground truth: for routine or quantitative work, they are best
+used to create and review training labels for a specialized model.
+
+Finally, the fruit masks were written as a YOLO instance segmentation dataset by
+`yolo_dataset_export()`, ready to be corrected with
+`yolo_dataset_review()` and extended to other images. This is the intended use
+of prompt-based segmentation in research: a fast way to obtain first labels for a new
+target, such as fruits of a given cultivar, which are then reviewed and used to train a
+smaller and faster detector (Fig. 1 of the article, right-hand loop).
+
+![Prompt-based segmentation of agronomic scenes. Top: flax flowers held by a
+hand (`flaxflower.jpg`). (a) Original image; (b) text prompt
+*"flower"* to Grounded-SAM (6 flowers); (c) *"hand"*; (d) box
+prompt to SAM 2.1 around the white flower. Bottom: cherry-tomato truss
+(`tomatoes.jpg`; AI-generated image used for demonstration only).
+(e) Original image; (f) *"tomato fruit"* (7 fruits); (g) the same masks
+classified as ripe (red) or unripe (green) from the NGRDI computed inside each mask;
+(h) color named in the prompt, *"red tomato, green tomato"*, which finds
+only 5 fruits.](figures/fig09_prompt/fig_prompt.jpg){#fig-prompt}
+
+
+## Argument reference {#sec-args-prompted}
+
+The prompt-based models are called through `image_segment_dl()` with `model = "grounded-sam"`, `"sam2"` or `"persam"`; its arguments, including `prompt`, `points`, `boxes` and the thresholds of each model, are listed in @sec-args-image-segment-dl. The exemplar-based annotation built on the same models is documented in @sec-args-yolo-fewshot-fit and @sec-args-yolo-dataset-export.

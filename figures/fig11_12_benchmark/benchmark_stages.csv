@@ -1,0 +1,21 @@
+"task","model","device","stack","ms.inference","ms.postprocess","ms.preprocess","ms.rlayer"
+"salient","rmbg-1.4","cpu","pliman (R function)",1603.78205001354,0,33.208350032568,NA
+"salient","rmbg-1.4","cuda","pliman (R function)",183.028800010681,7.69380003213882,24.2712999880314,NA
+"salient","rmbg-1.4","cpu","Python PyTorch",2077.78395,3.3415,26.4282,NA
+"salient","rmbg-1.4","cuda","Python PyTorch",186.1071,2.574,21.13175,NA
+"detect","yolo26n","cpu","Python Ultralytics",70.56005,2.14655,3.59395,NA
+"segment","yolo26n-seg","cpu","Python Ultralytics",90.8423,34.95175,3.75665,NA
+"detect","yolo26x","cpu","Python Ultralytics",1004.2242,2.8317,4.6009,NA
+"segment","yolo26x-seg","cpu","Python Ultralytics",1525.28295,34.17285,4.4043,NA
+"detect","yolo26n","cuda","Python Ultralytics",16.1365,2.3891,1.42505,NA
+"segment","yolo26n-seg","cuda","Python Ultralytics",19.15875,5.541,1.4151,NA
+"detect","yolo26x","cuda","Python Ultralytics",153.43435,2.3389,1.43885,NA
+"segment","yolo26x-seg","cuda","Python Ultralytics",211.0252,6.66355,1.54215,NA
+"detect","yolo26n","cpu","pliman (R function)",46.7521,0.762100011587144,1.1914,3.85564997792244
+"segment","yolo26n-seg","cpu","pliman (R function)",60.75805,2.17650003390312,1.19855,9.08774998784065
+"detect","yolo26x","cpu","pliman (R function)",1013.77215,0.191100003719384,1.3988,0
+"segment","yolo26x-seg","cpu","pliman (R function)",1212.26975,1.7103999997139,1.34085,30.6743500232697
+"detect","yolo26n","cuda","pliman (R function)",12.31455,0.598300008773804,0.7525,3.59399998188019
+"segment","yolo26n-seg","cuda","pliman (R function)",14.6719,1.768000010252,0.72055,7.41005000472069
+"detect","yolo26x","cuda","pliman (R function)",152.4707,0.131750004911424,0.66795,2.60940000414848
+"segment","yolo26x-seg","cuda","pliman (R function)",207.97225,1.16255000224113,0.65365,8.24035003781319

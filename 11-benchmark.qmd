@@ -1,0 +1,560 @@
+# Benchmark against Python {#sec-benchmark}
+
+```{r}
+#| include: false
+source("_common.R")
+```
+
+
+## Article Case Study 6: speed, agreement and effort against Python {#sec-res-benchmark}
+
+
+A frequent concern when deep learning is run outside Python is whether speed or results
+are lost. We therefore compared **pliman** 4.0 with the reference Python
+implementations of the same models, which are the ones most researchers would otherwise
+use: the Ultralytics pipeline for YOLO26 [@jocher2023yolo; @jocher2026yolo26] and the official PyTorch
+model for RMBG-1.4. We measured the time per image, the agreement between the objects
+returned, and the code needed to obtain the same result.
+
+On the **pliman** side, we timed the R function a user
+calls, in a single line of code: `image_binary_dl()` for salient segmentation,
+`image_detect_dl()` for detection and `image_segment_dl()` for
+instance segmentation, which also returns the contours and the 36 shape descriptors of
+each object (@tbl-traits). On the Python side, we timed
+`model.predict()` of Ultralytics with the original `.pt` weights and the
+official RMBG-1.4 PyTorch pipeline. The two sides run the network in different engines
+(ONNX Runtime in **pliman**, PyTorch in Python), so this is a practical comparison
+of the tools as they are used rather than a controlled comparison of inference engines;
+all other differences were removed as described below.
+
+The image was decoded once, outside the timed loop, so that file
+reading was excluded: **pliman** received the `Image` object returned by
+`image_import()`, and Python the array returned by `cv2.imread()` (in the
+BGR channel order that Ultralytics expects). On both sides, the model was loaded once,
+before the warm-up, and kept in memory (the session cache of **pliman** and the
+`YOLO` or PyTorch model object in Python), so that model loading was excluded as
+well. All YOLO models processed a square $640 \times 640$ letterboxed
+input; by default, Ultralytics pads images only to the next multiple of 32 (e.g.,
+$640 \times 384$ for a 16:9 photograph), which reduces the computation by about 40% and
+was therefore disabled (`rect = False`). Instance masks were returned at the
+original image resolution on both sides (`retina_masks = True` in Ultralytics),
+and the same confidence threshold (0.25) was used. RMBG-1.4 received a
+$1024 \times 1024$ input, and its probability map was thresholded at 0.5 on both sides,
+keeping all foreground regions (`min_area = 1` in **pliman**, whose default
+keeps only the largest one). Both sides ran on the CPU, with each library's default
+number of threads, and on the GPU with NVIDIA CUDA, using the same CUDA 12 and cuDNN 9
+libraries (those installed with PyTorch were also loaded by **pliman**'s ONNX
+Runtime).
+
+Each side was timed as a user experiences it. For
+**pliman**, the time is that of the whole R function call, from the call to the
+returned object, read before and after the call from a monotonic C++ clock exposed to R.
+For Python, it is the time of `model.predict()` (YOLO26) or of the three steps of
+the RMBG-1.4 pipeline. These totals are given in @tbl-benchmark and as the
+height of the bars in @fig-stages, and they are the only values that compare
+the two sides directly; their distribution over the 500 iterations is shown in
+@fig-bench-distribution.
+
+To show where the time is spent, each total was then divided into four stages:
+pre-processing, which resizes the image (letterboxing for YOLO26), normalizes it and
+reorders it into the input tensor; inference, the network itself; post-processing,
+everything between the network output and the result; and, for **pliman** only,
+the R layer, which is what the R function does beyond the compiled kernel. YOLO26 is
+end-to-end and needs no non-maximum suppression on either side, so its post-processing
+selects the detections above the confidence threshold, rescales the boxes to the
+original image and, for instance segmentation, builds each mask from the prototypes at
+the original resolution; for RMBG-1.4, it resizes the probability map to the original
+image and thresholds it. The R layer covers input checks, retrieving the model from the
+session cache, converting the `Image` object and building the output objects and,
+for instance segmentation, the contours and 36 shape descriptors of every object.
+
+The stages were obtained differently on each side. Ultralytics reports the
+pre-processing and inference times of every image, and post-processing was taken as the
+rest of the `predict()` time, so it also includes building the `Results`
+object; in the PyTorch pipeline of RMBG-1.4, the three steps were timed one by one. For
+the YOLO26 models in **pliman**, the C++ kernel that `image_detect_dl()` and
+`image_segment_dl()` call was run directly on the same image, with the same
+settings, in a separate loop of 5 warm-up and 500 timed iterations. Time stamps inside
+the kernel (`std::chrono::steady_clock`) gave pre-processing (including the
+session-cache lookup), inference (the ONNX Runtime `Run` call) and, as
+post-processing, the rest of the kernel call. The R layer is the median time of the R
+function minus the median time of the kernel; because the two medians come from separate
+loops, it is an estimate of the median overhead, not a per-iteration measurement, and a
+negative difference was set to zero. For RMBG-1.4 in **pliman**, pre-processing (the
+C++ resize and normalization to $1024 \times 1024$) and inference were timed in a
+separate loop with the same internal calls that `image_binary_dl()` makes, and
+post-processing is the rest of the median total; it includes resizing the probability
+map, thresholding it, and labeling connected regions to apply the area filter, which
+Python does not do.
+
+In @fig-stages, the stage medians of each configuration were
+rescaled proportionally so that they add up to the median total. On the GPU, the copy
+of the input tensor to the device belongs to pre-processing in Ultralytics but to
+inference in **pliman**, where ONNX Runtime performs it inside `Run`. On the
+GPU, therefore, the stages of the two sides are comparable only approximately, whereas
+the totals are directly comparable.
+
+Five models were evaluated: RMBG-1.4 (salient segmentation),
+`yolo26n` and `yolo26x` (detection), and `yolo26n-seg` and
+`yolo26x-seg` (instance segmentation), on the AI-generated rural scene of Case Study 2 at half the resolution used there
+(`farm.jpg`, $960 \times 540$ px, the version distributed with **pliman**),
+which contains 17 objects of seven COCO classes. Each configuration (implementation $\times$ model $\times$ device) ran 5
+untimed warm-up iterations, which absorb model loading and GPU kernel compilation,
+followed by 500 timed iterations. Times were measured with monotonic high-resolution
+clocks (`std::chrono::steady_clock` in **pliman**,
+`time.perf_counter()` in Python), with GPU synchronization before reading the
+clock, and are summarized by the median and interquartile range. For each model and
+device, **pliman** ran first (R function, then kernel); its sessions were then
+released and Python ran in a new process, launched from R with `system2()`, so
+that GPU memory was not shared and only one implementation used the hardware at a time. All runs used a laptop with an Intel Core i7-9750H CPU (6 cores,
+12 threads), 32 GB of RAM and an NVIDIA GeForce GTX 1650 GPU (4 GB), under Windows 11,
+with R 4.5.1, **pliman** 4.0.0, Python 3.12.10, PyTorch 2.6.0 (CUDA 12.4) and
+Ultralytics 8.4.153. The scripts and the complete results are provided in the Supplementary
+Material.
+
+To measure agreement, the objects returned by the two sides were compared for every model
+and device. Objects of the same class were paired one to one by bounding-box
+intersection over union (IoU), from the highest IoU down, and a pair was accepted when
+IoU $\geq 0.5$. Because both sides are deterministic, the agreement was computed on the
+output of the last timed iteration. We report the number of objects found by each side, the number of pairs,
+the objects found by only one side, the mean box IoU of the pairs and, for instance
+segmentation, the mean mask IoU of the pairs. For salient segmentation, which returns one
+foreground mask, the IoU between the two masks is reported. The number of objects per
+class found by each side is given in @sec-bench-python-results.
+
+By the median time per image, **pliman** was faster than the
+reference Python implementations in nine of the ten configurations, and 2% slower in one
+(@tbl-benchmark, @fig-stages). On the CPU, it was faster with all
+five models: `yolo26n-seg` (73 vs. 129 ms per image, 1.75$\times$, although
+**pliman** also returned the contours and 36 shape descriptors of every object),
+RMBG-1.4 (1354 vs. 2115 ms, 1.56$\times$), `yolo26n` (53 vs. 76 ms,
+1.45$\times$), `yolo26x-seg` (1246 vs. 1568 ms, 1.26$\times$) and
+`yolo26x` (888 vs. 1012 ms, 1.14$\times$).
+On the GPU, **pliman** was faster with the nano models (`yolo26n`: 17 vs. 20 ms, 1.15$\times$; `yolo26n-seg`: 25 vs. 26 ms, 1.06$\times$, a small margin
+with overlapping interquartile ranges). The other three configurations differed by 2% or
+less: `yolo26x` (156 vs. 158 ms), `yolo26x-seg` (218 vs. 220 ms) and
+RMBG-1.4 (215 vs. 211 ms), the only one in which the median of **pliman** was higher.
+
+The CPU results of the extra-large models need caution. These are long runs, and the
+speed of the laptop varied between the loops of the same configuration: for
+`yolo26x`, the C++ kernel timed on its own had a median of 1016 ms, 13% more than
+the R function that contains it (888 ms), and its network took practically the same time
+as in Python (1014 vs. 1004 ms). Moreover, in an earlier run of the benchmark on the same
+laptop, the two sides were practically equal with the extra-large models on both devices
+(ratios of 0.98--1.01). We therefore do not consider the CPU advantage with
+`yolo26x` and `yolo26x-seg` established.
+
+@fig-stages shows where the differences come from. ONNX Runtime ran the
+nano networks 1.3--1.5 times faster than PyTorch (`yolo26n`: 47 vs. 71 ms on the
+CPU and 12 vs. 16 ms on the GPU; `yolo26n-seg`: 61 vs. 91 and 15 vs. 19 ms),
+whereas with the extra-large networks on the GPU the two engines were within 2% of each
+other. Pre-processing and post-processing together took 1--3 ms in the compiled kernel
+of **pliman** and 4--39 ms in Python for the YOLO26 models; the largest difference
+was the assembly of full-resolution instance masks on the CPU, which took about 2 ms in
+**pliman** and 34--35 ms in Ultralytics. The R layer took 3--4 ms for detection
+with the nano model and 7--9 ms for instance segmentation, which includes tracing the
+contour and computing the 36 shape descriptors of every object, a result that Ultralytics
+does not return. With the extra-large models on the CPU, this estimate is not informative
+(zero for `yolo26x` and 31 ms for `yolo26x-seg`), because the variation
+between the two loops was larger than the quantity being estimated.
+With `yolo26n-seg` on the GPU, the kernel of **pliman** returned the masks in
+17 ms, against 26 ms for the whole Ultralytics call, and the R layer used 7 ms of this
+margin. With RMBG-1.4 on the GPU, the network took a similar time on both sides (183 vs. 186 ms), while pre-processing (24 vs. 21 ms) and post-processing (8 vs. 3 ms) were
+slower in **pliman**, whose post-processing also labels the connected regions of the
+full-resolution mask to apply the area filter, which the Python pipeline does not do.
+
+The medians describe the typical image, but not the occasional slow ones, which are
+visible in the distribution of the 500 iterations (this book). On the GPU,
+**pliman** had a heavier tail of slow iterations in three configurations, and their
+*mean* times were higher than those of Python: RMBG-1.4 (275 vs. 242 ms),
+`yolo26n-seg` (34 vs. 28 ms) and `yolo26x-seg` (250 vs. 232 ms). In the
+other seven configurations, the means were lower than or equal to those of Python. The
+slow iterations are probably caused by R's garbage collection of the full-resolution
+objects created by every call, although we did not test this explanation. Why these
+results follow from the design of **pliman** is discussed in
+Section 3 of the article.
+
+The two implementations returned essentially the same objects
+(@tbl-agreement), and the results were identical on the CPU and on the GPU.
+With `yolo26n` and `yolo26x-seg`, all 17 objects were paired one to one
+(mean box IoU 0.999 and 0.991; mean mask IoU 0.982 for `yolo26x-seg`); with
+`yolo26x`, **pliman** found one additional object (a sheep); with
+`yolo26n-seg`, one object was labeled as a dog by **pliman** and as a truck
+by Ultralytics, and the other 17 pairs had a mean mask IoU of 0.985; and with RMBG-1.4,
+the masks had an IoU of 0.999.
+Small differences are expected even with the same weights, because the image is resized
+with slightly different interpolation and because the exported ONNX graph and the
+PyTorch model differ slightly in numerical precision. They mainly affect objects whose
+scores are close to the confidence threshold or that fit two classes.
+
+The time per image is only part of the cost of an analysis. In
+**pliman**, one line returns the masks, the contours and a table with one row of
+measurements per object, ready for statistical analysis in R:
+
+```r
+seg <- image_segment_dl(image_import("data/farm.jpg"), model = "yolo26n-seg")
+seg$results   # class, score, box and 36 shape descriptors of each object
+```
+
+In Python, Ultralytics returns the masks and boxes, but the same table requires
+further code with OpenCV or scikit-image (contour extraction, shape descriptors and a
+`pandas` data frame), and the analysis requires a working Python environment with
+PyTorch built for the installed CUDA version; the equivalent Python code is given in
+@sec-bench-python-code. The same holds for counting objects per class, filtering them by
+size, removing background or drawing the results, each of which is an argument or a
+single function in **pliman**. For a researcher whose analysis is in R, removing the
+Python step is therefore the main gain, and in this test it came at little or no cost in
+speed or agreement.
+
+![Time per image of **pliman** 4.0 and of the reference Python implementations of the same models on the same image (`farm.jpg`, 960 × 540 px; AI-generated scene used for demonstration only) and hardware, on the CPU (top) and on the GPU with CUDA (bottom), and where that time is spent. The height of each bar is the median time per image of 500 timed iterations after 5 warm-up iterations (value above the bar, in ms), and the bar is divided into the stages that make it up; each panel has its own scale. **pliman**: `image_binary_dl()`, `image_detect_dl()` or `image_segment_dl()` (including contours and 36 shape descriptors); Python: Ultralytics with the original weights (YOLO26) or the official PyTorch model (RMBG-1.4). the distribution of the 500 iterations is shown in @fig-bench-distribution. Pre-processing: resizing, normalization and transfer of the input tensor; inference: the network; post-processing: selection of detections, rescaling to the original image and mask assembly (YOLO26 needs no non-maximum suppression), or resizing and thresholding of the probability map (RMBG-1.4). For **pliman**, the stages were timed inside the C++ kernel called by the R function (YOLO) or on its internal calls (RMBG-1.4), and the *R layer* is the remaining time, spent building the output objects and, for instance segmentation, the contours and 36 shape descriptors of each object. Stage medians were rescaled to sum to the median total.](figures/fig11_12_benchmark/fig_benchmark_stages.png){#fig-stages}
+
+To extend the comparison from single images to a continuous stream, we also timed the
+processing of a video of stacked logs (`toras.mp4`; $1920 \times 1080$ px,
+29.97 frames per second) with two custom YOLO26 models trained on log ends, one for
+detection and one for instance segmentation, both with a $640 \times 640$ input. In
+**pliman**, the video was processed by `video_detect_dl()` with the ONNX
+models; in Python, frames were read with OpenCV and passed to Ultralytics
+(`model.predict()`, or `model.track()` with ByteTrack) with the original
+`.pt` weights. Each combination of task, device and tracking was run three times
+per side, alternating the two sides, on 100 frames after 30 warm-up frames, taken from the
+beginning of the video, where the camera reaches the stack, and processed over the whole
+frame without a region of interest; with the
+segmentation model, both sides built the masks of every frame, and nothing was drawn,
+encoded or displayed. Each frame was divided into the stages shown in
+@fig-video-benchmark.
+
+In the video, the network took practically the same time on both sides on the CPU (for
+example, 391 vs. 393 ms per frame for detection and 645 vs. 645 ms for instance
+segmentation), and ONNX Runtime was 5--14% slower than PyTorch on the GPU
+(@fig-video-benchmark). The differences in total time therefore came from the
+work around the network. For detection without tracking, the two sides were equivalent
+(396 vs. 405 ms per frame on the CPU and 67 vs. 63 ms on the GPU). With tracking,
+**pliman** was faster on both devices (426 vs. 471 ms on the CPU and 56 vs. 74 ms on the GPU, that is, 17.8 vs. 13.5 frames per second), because its C++ tracker
+took 1.6--2.5 ms per frame against 19--38 ms for the tracker of Ultralytics with the
+detector, for about 200 logs per frame. The largest difference was in instance
+segmentation: building the masks of the logs of each frame took 3--6 ms in
+**pliman** and 130--288 ms in Ultralytics, so **pliman** processed the video
+2.4--2.6 times faster on the GPU (93 vs. 225 ms per frame without tracking and 91 vs. 238 ms with tracking, that is, 10.8--10.9 vs. 4.2--4.4 frames per second) and 1.4--1.5
+times faster on the CPU (654 vs. 913 and 670 vs. 1035 ms). Decoding took less than
+1 ms per frame in **pliman** and 2--4 ms with OpenCV, and the R layer, which builds
+the output tables of every frame, took 1--2 ms. Over the 100 frames, the tracker of
+**pliman** created 244 identities with the detector and 233 with the segmentation
+model, against 350 and 365 in Ultralytics. For a similar number of detections per frame,
+fewer identities suggest fewer broken tracks, but the accuracy of the identities was not
+measured against a ground truth.
+
+![Time per video frame of **pliman** 4.0 and of the reference Python implementation (Ultralytics with PyTorch) for detection and instance segmentation of log ends in a 1920 × 1080 px video, with and without multi-object tracking, on the CPU (top) and on the GPU with CUDA (bottom). The height of each bar is the mean time per frame over 100 frames and three runs (value above the bar, with the corresponding frames per second), and the bar is divided into the stages that make it up: decoding of the frame, pre-processing, inference, post-processing (including the masks of every object for instance segmentation), tracking and, for **pliman**, the R layer that builds the output tables. Trackers: OC-SORT with the low-score second pass of ByteTrack (**pliman**) and ByteTrack (Ultralytics). The panels of each row share the same scale. Hardware: Intel Core i7-9750H CPU and NVIDIA GeForce GTX 1650 GPU (4 GB).](figures/video_benchmark/fig_video_benchmark.png){#fig-video-benchmark}
+
+```{r}
+#| label: tbl-benchmark
+#| tbl-cap: "Time per image (ms; median and interquartile range of 500 iterations) of **pliman** 4.0 and of the reference Python implementations (Ultralytics for YOLO26, PyTorch for RMBG-1.4). Ratio: median Python time divided by median **pliman** time (values above 1 indicate that **pliman** was faster)."
+#| echo: false
+#| eval: !expr exists("fig_path") && file.exists(fig_path("fig11_12_benchmark/benchmark_results.rds"))
+source(fig_path("fig11_12_benchmark/benchmark_pliman_vs_python.R"))
+res <- readRDS(fig_path("fig11_12_benchmark/benchmark_results.rds"))
+knitr::kable(benchmark_time_table(res),
+             col.names = c("Task", "Model", "Device", "pliman (ms)", "Python (ms)", "Ratio"))
+```
+
+```{r}
+#| label: tbl-agreement
+#| tbl-cap: "Agreement between the objects returned by **pliman** 4.0 and by the reference Python implementations. Objects of the same class were paired by bounding-box IoU ≥ 0.5; box and mask IoU are means over the pairs. For RMBG-1.4, mask IoU is the IoU between the two foreground masks."
+#| echo: false
+#| eval: !expr exists("fig_path") && file.exists(fig_path("fig11_12_benchmark/benchmark_results.rds"))
+ag <- read.csv(fig_path("fig11_12_benchmark/benchmark_agreement.csv"))
+ag <- ag[ag$device %in% c("cpu", "cuda") & grepl("Ultralytics|PyTorch", ag$stack), ]
+knitr::kable(ag, digits = 3, row.names = FALSE)
+```
+
+
+## Why an R package can match the reference Python implementation {#sec-why-fast}
+
+
+It is often assumed that deep learning in R must be slower than in Python. The results of
+Case Study 6 show that this need not be so: across ten configurations, the median time of
+**pliman** was lower than that of the reference Python implementations in nine and 2%
+higher in one. In neither language does the interpreter run
+the network: R and Python only orchestrate compiled code. The time per image is the time
+of the network plus a fixed cost for the work around it, and the results follow from how
+**pliman** handles each of these two parts (@sec-engine-chapter).
+
+As for the network, both sides ran the same weights, but with different engines.
+ONNX Runtime optimizes the graph once, when the session is created: it folds constants,
+fuses consecutive operators and chooses memory layouts. It then executes the graph without
+returning to an interpreter between operators. PyTorch, in its default eager mode,
+dispatches each operator from Python. This per-operator cost matters most when the
+operators are many and small, as in the nano models, where ONNX Runtime ran the network
+1.3--1.5 times faster (@fig-stages). In the extra-large models, the time is spent inside the
+convolution kernels, which on both sides come from the same optimized libraries (oneDNN
+or MKL on the CPU, cuDNN on the GPU). The two engines performed alike on the GPU; on
+the CPU, the differences were not consistent between runs.
+
+The fixed cost around the network is where the design of **pliman** differs most.
+All pixel and tensor work runs in compiled code: letterboxing, normalization and
+reordering into the input tensor take a single C++ pass, sessions are reused from a
+cache, and each instance mask is computed only inside the box of its object, with the
+objects processed in parallel with OpenMP.
+Ultralytics, with full-resolution masks, instead interpolates every mask to the size of
+the whole image before cropping it to its box, and converts the data between NumPy and
+PyTorch along the way. On the CPU, this step alone took 34 ms in Ultralytics and 2 ms in
+**pliman**. This fixed cost does not depend on the size of the network, so it matters
+where the network is fast and becomes a negligible fraction of the time with extra-large
+models.
+
+The advantage of **pliman** therefore comes from its architecture: an optimized
+engine and compiled code around it. It is clearest with small models, which are the ones
+used for routine phenotyping on ordinary computers and for video, where the same cost is
+paid on every frame. With large models on the GPU, almost all the time is spent in the
+network, and the two tools are equivalent.
+
+The R layer is the price of returning results ready for analysis. In
+instance segmentation, it includes tracing the contour and computing 36 shape descriptors
+for every object, which Ultralytics does not return. Because these steps run in C++, the
+layer was small in this test (7--9 ms for 17 objects), and with `yolo26n-seg`
+**pliman** returned masks, contours and descriptors in less time than Ultralytics
+took to return the masks, on the CPU (73 vs. 129 ms) and, by a small margin, on the GPU
+(25 vs. 26 ms). The layer is expected to grow with the number of objects and the image
+size, which this benchmark did not vary. The remaining weakness is regularity: every call
+creates full-resolution R objects, and the occasional slow iterations raised the mean time
+above that of Python in three GPU configurations. Reusing these objects between calls is a
+possible remedy.
+
+The comparison has a limited scope. The benchmark used one image, one laptop (with a GPU
+without Tensor Cores, running in FP32) and the default settings of each tool. For each
+model and device, **pliman** always ran before Python, so that changes in the clock
+speed of a warm laptop could favor either side; alternating the order and repeating the
+runs on a desktop computer would remove this limitation. The benchmark compares the tools
+as they are commonly used, not the best each can achieve: Ultralytics models can also
+be exported to ONNX or TensorRT, and **pliman** offers FP16 and TensorRT execution
+(`yolo_export_fp16()`), whose gains depend on hardware support such as Tensor
+Cores.
+Absolute times will differ on other hardware, and the scripts are provided so that the
+comparison can be repeated; `yolo_benchmark()` measures the speed of a model
+directly on the user's own machine.
+
+## Comparison with the reference Python implementations {#sec-bench-python}
+
+This section gives the code, the conditions and the complete results of the comparison
+reported in Case Study 6 of the article. **pliman** was compared with the
+implementations most researchers would otherwise use in Python: the Ultralytics
+pipeline for YOLO26 (original `.pt` weights) and the official PyTorch model for
+RMBG-1.4. On the **pliman** side, the timed call is the one-line R function a user runs:
+`image_binary_dl()`, `image_detect_dl()` or `image_segment_dl()`, the last one also
+returning the contours and the 36 shape descriptors of each object (@sec-morphometry).
+
+The two sides run the network in different engines (ONNX Runtime in **pliman**,
+PyTorch in Python), so the comparison describes the tools as they are used, not the
+engines alone. All other differences were removed:
+
+- **Same input.** The image is decoded once, before timing. YOLO models receive a
+square 640 × 640 letterboxed input on both sides (`rect = False` in Ultralytics,
+whose default pads 16:9 images only to 640 × 384 and therefore does about 40% less
+computation). RMBG-1.4 receives a 1024 × 1024 input.
+- **Same output.** Instance masks at the original image resolution
+(`retina_masks = True` in Ultralytics), the same confidence threshold (0.25), and,
+for RMBG-1.4, the probability map thresholded at 0.5 keeping all foreground regions
+(`min_area = 1` in **pliman**, whose default keeps only the largest one).
+- **Same hardware and libraries.** CPU with each library's default number of threads,
+and NVIDIA CUDA on the GPU, with the CUDA 12 / cuDNN 9 libraries installed with
+PyTorch also loaded by **pliman**'s ONNX Runtime (`pliman_gpu_provider("cuda",
+cuda_path = ...)`).
+- **Same protocol.** 5 untimed warm-up iterations and 500 timed iterations per
+configuration, monotonic high-resolution clocks, GPU synchronization before reading
+the clock, and Python in a separate process after the **pliman** sessions were
+released, so that GPU memory is not shared.
+
+Time is split into pre-processing, inference and post-processing. Ultralytics reports
+these three times for every image. For **pliman**, the same stages are timed inside the
+C++ kernel called by the R function (`run_yolo_cpp()`, YOLO) or on its internal calls
+(RMBG-1.4); the rest of the time of the R function, which builds the output objects
+and, for instance segmentation, the contours and shape descriptors, is reported as the
+*R layer*.
+
+Agreement is assessed on the objects themselves. Objects of the same class are paired
+one to one by bounding-box IoU (greedy, from the highest IoU down; a pair is accepted
+when IoU ≥ 0.5), and the numbers of objects found by each side, the pairs, the objects
+found by only one side, and the mean box and mask IoU of the pairs are reported, as
+well as the number of objects per class. For RMBG-1.4, the IoU of the two foreground
+masks is reported.
+
+### Setting up the Python side {#sec-bench-python-setup}
+
+The Python side needs Python 3.12 with PyTorch built for CUDA 12, Ultralytics, OpenCV,
+and the packages used by the official RMBG-1.4 pipeline. The versions used in the
+paper were:
+
+```bash
+pip install torch==2.6.0 torchvision --index-url https://download.pytorch.org/whl/cu124
+pip install ultralytics==8.4.* opencv-python numpy pillow
+pip install transformers huggingface_hub safetensors   # RMBG-1.4 (official pipeline)
+pip install onnxruntime-gpu==1.20.*                     # optional: "ort" stack only
+```
+
+### Running the benchmark {#sec-bench-python-run}
+
+Two scripts are provided with this book (folder `figures/fig11_12_benchmark/`):
+`benchmark_python.py`, which times one Python configuration and writes the stage times
+and the detected objects (or masks), and `benchmark_pliman_vs_python.R`, which runs
+**pliman**, calls the Python script for each configuration, computes the agreement and
+writes the figures and tables. The full run (500 iterations) takes a few hours on the laptop described
+in the article. Close other R sessions that use the GPU and keep the computer plugged
+in before starting.
+
+```{r}
+#| label: bench-python-run
+#| eval: false
+
+source(fig_path("fig11_12_benchmark/benchmark_pliman_vs_python.R"))
+
+res <- benchmark_pliman_vs_python(
+  tasks   = c("salient", "detect", "segment"),
+  models  = list(salient = "rmbg-1.4",
+                 detect  = c("yolo26n", "yolo26x"),
+                 segment = c("yolo26n-seg", "yolo26x-seg")),
+  devices = c("cpu", "cuda"),        # both sides
+  stacks  = "ultralytics",           # Ultralytics (YOLO) / PyTorch (RMBG-1.4)
+  img_path = system.file("tmp_images", "farm.jpg", package = "pliman"),
+  n = 500, warmup = 5
+)
+
+# CSV files, figures (fig_benchmark.pdf, fig_benchmark_stages.pdf) and LaTeX tables
+save_benchmark_outputs(res, dir = fig_path("fig11_12_benchmark"))
+```
+
+The function also accepts `stacks = c("ultralytics", "ort")`, which adds Python with
+`onnxruntime` running the same `.onnx` files as **pliman**, and `devices = "dml"`, which
+adds DirectML (Windows, any DirectX 12 GPU) for **pliman** only. These configurations
+are stored in the results but are not shown in the figures or tables of the paper.
+
+### Results {#sec-bench-python-results}
+
+```{r}
+#| label: fig-bench-distribution
+#| eval: !expr exists("fig_path") && file.exists(fig_path("fig11_12_benchmark/benchmark_results.rds"))
+#| fig-width: 7.2
+#| fig-height: 4.4
+#| fig-cap: "Distribution of the time per image of **pliman** 4.0 and of the reference Python implementations of the same models on the same image (960 × 540 px) and hardware, on the CPU (top) and on the GPU with CUDA (bottom). Each box summarises 500 timed iterations after 5 warm-up iterations (centre line, median; box, interquartile range; whiskers, 1.5 times the interquartile range). **pliman**: `image_binary_dl()`, `image_detect_dl()` or `image_segment_dl()` (including contours and 36 shape descriptors); Python: Ultralytics with the original weights (YOLO26) or the official PyTorch model (RMBG-1.4). The medians are shown, divided into stages, in @fig-stages."
+
+source(fig_path("fig11_12_benchmark/benchmark_pliman_vs_python.R"))
+res <- readRDS(fig_path("fig11_12_benchmark/benchmark_results.rds"))
+plot_benchmark(res)   # every iteration (also saved as fig_benchmark.pdf)
+```
+
+```{r}
+#| label: bench-python-results
+#| eval: !expr exists("fig_path") && file.exists(fig_path("fig11_12_benchmark/benchmark_results.rds"))
+#| fig-width: 7.2
+#| fig-height: 4.4
+
+source(fig_path("fig11_12_benchmark/benchmark_pliman_vs_python.R"))
+res <- readRDS(fig_path("fig11_12_benchmark/benchmark_results.rds"))
+
+# Share of each stage in the time per image (Figure in the article)
+grid::grid.draw(plot_benchmark_stages(res))
+
+# Median [interquartile range] of the total time; ratio = Python / pliman
+knitr::kable(benchmark_time_table(res),
+             col.names = c("Task", "Model", "Device", "pliman (ms)", "Python (ms)", "Ratio"))
+
+# Median time of each stage (ms)
+st <- benchmark_stage_table(res)
+st <- st[st$device %in% c("cpu", "cuda") & st$stack %in% .shown_stacks, ]
+knitr::kable(st, digits = 1, row.names = FALSE)
+
+# Agreement between the objects returned by the two sides
+ag <- res$agreement[res$agreement$stack %in% .shown_stacks &
+                      res$agreement$device %in% c("cpu", "cuda"), ]
+knitr::kable(ag, digits = 3, row.names = FALSE)
+
+# Objects per class found by each side
+cc <- res$class_counts[res$class_counts$stack %in% .shown_stacks &
+                         res$class_counts$device %in% c("cpu", "cuda"), ]
+knitr::kable(cc, row.names = FALSE)
+
+# Software and hardware
+cat(readLines(fig_path("fig11_12_benchmark/benchmark_info.txt")), sep = "\n")
+```
+
+### The same result in R and in Python {#sec-bench-python-code}
+
+The time per image is only part of the cost of an analysis. In **pliman**, one line
+returns the instance masks, the contours and a table with one row of measurements per
+object:
+
+```{r}
+#| label: bench-one-line
+
+seg <- image_segment_dl(image_import("data/farm.jpg"), model = "yolo26n-seg")
+seg$results          # class, score, box and 36 shape descriptors of each object
+plot(seg, show_box = TRUE)            # masks, contours and labels drawn on the image
+```
+
+With Ultralytics, the masks and boxes are returned, but the table of measurements has to
+be built by the user. The code below computes only five of the 36 descriptors returned
+by **pliman** (area, perimeter, length, width and circularity), for the largest piece of each mask:
+
+```{r}
+#| label: bench-python-setup
+#| include: false
+# Python with ultralytics, opencv-python and pandas; set PLIMANDL_PYTHON to choose one
+py_bin <- Sys.getenv("PLIMANDL_PYTHON",
+                     tryCatch(pliman:::.find_python_exec(), error = function(e) ""))
+# The chunk runs as a separate Python process (no reticulate), as in the benchmark
+has_py <- nzchar(py_bin) && any(grepl("^OK", suppressWarnings(tryCatch(
+  system2(py_bin, c("-c", shQuote("import ultralytics, cv2, pandas; print('OK')")),
+          stdout = TRUE, stderr = FALSE), error = function(e) character()))))
+```
+
+```{python}
+#| label: bench-python-code
+#| eval: !expr has_py
+#| python.reticulate: false
+#| engine.path: !expr py_bin
+from ultralytics import YOLO
+import cv2
+import numpy as np
+import pandas as pd
+
+model = YOLO("yolo26n-seg.pt")
+r = model.predict("data/farm.jpg", retina_masks=True, conf=0.25, verbose=False)[0]
+
+rows = []
+masks = r.masks.data.cpu().numpy().astype(np.uint8)
+for i, (m, cls, score) in enumerate(zip(masks, r.boxes.cls.cpu().numpy(),
+                                          r.boxes.conf.cpu().numpy())):
+    contours, _ = cv2.findContours(m, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_NONE)
+    c = max(contours, key=cv2.contourArea)          # largest piece of the mask
+    area = cv2.contourArea(c)
+    perimeter = cv2.arcLength(c, True)
+    (_, _), (w, h), _ = cv2.minAreaRect(c)
+    rows.append({"id": i + 1, "class": r.names[int(cls)], "score": float(score),
+                 "area": area, "perimeter": perimeter,
+                 "length": max(w, h), "width": min(w, h),
+                 "circularity": 4 * np.pi * area / perimeter ** 2})
+    # ... 31 more descriptors (Fourier, elliptical, radius statistics, ...)
+
+traits = pd.DataFrame(rows)
+annotated = r.plot()                                  # drawing
+print(traits.round(2).to_string(index=False))
+
+import os                                             # save the drawing for the book
+os.makedirs("figures/generated", exist_ok=True)
+cv2.imwrite("figures/generated/python_masks.jpg", annotated)
+```
+
+```{r}
+#| label: fig-python-masks
+#| eval: !expr has_py && file.exists("figures/generated/python_masks.jpg")
+#| echo: false
+#| fig-cap: "Masks, boxes and labels drawn by Ultralytics (`r.plot()`) for the same image and model (`yolo26n-seg`). Compare with the output of `plot(seg)` above: the objects are the same, but in Python the drawing is the only output besides the raw masks, and the table of traits had to be coded by hand."
+knitr::include_graphics("figures/generated/python_masks.jpg")
+```
+
+The difference grows with the analysis: counting objects per class, filtering them by
+size, removing nested detections, slicing large images (SAHI), applying morphological
+operations to the masks or exporting a training dataset are arguments or single
+functions in **pliman**, whereas in Python each requires additional code or packages.
+The Python environment itself (a PyTorch build that matches the installed CUDA
+version) is also a frequent source of installation problems, which **pliman** avoids by
+downloading a self-contained ONNX Runtime library (@sec-onnx-setup).
+

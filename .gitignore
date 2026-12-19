@@ -1,0 +1,23 @@
+# Rendered book (published by GitHub Actions or `quarto publish gh-pages`)
+_book/
+/.quarto/
+*_files/
+*.html
+
+# Large assets live on Zenodo (see data_manifest.csv) and are fetched by get_data()
+*.mp4
+*.avi
+*.mov
+*.onnx
+*.pt
+*.zip
+data/*/proc/
+
+# R
+.Rhistory
+.RData
+.Rproj.user/
+
+# Local backups
+*.bak
+*.before_*

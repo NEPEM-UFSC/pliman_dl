@@ -1,0 +1,23 @@
+Video: toras.mp4 (frames per run: 100; frames 1-2 not timed) | runs per side: 3 (alternating) | warm-up frames: 30
+Model (detect): D:/Downloads/pliman4/wood_log_model/weights/best.onnx
+Model (segment): D:/Downloads/pliman4/wood_log_seg_model/weights/best.onnx
+Plan: detect cuda TRUE NA FALSE
+Plan: segment cuda TRUE NA FALSE
+Plan: detect cuda FALSE NA FALSE
+Plan: segment cuda FALSE NA FALSE
+Plan: detect cpu TRUE 240 FALSE
+Plan: segment cpu TRUE 240 FALSE
+Plan: detect cpu FALSE 240 FALSE
+Plan: segment cpu FALSE 240 FALSE
+Trackers: pliman ocsort_byte | Ultralytics bytetrack.yaml
+Python annotation (writing runs): opencv | writers: pliman native (Media Foundation, H.264), Python cv2.VideoWriter (mp4v)
+CPU: Intel(R) Core(TM) i7-9750H CPU @ 2.60GHz
+GPU: NVIDIA GeForce GTX 1650
+OS: Windows 11 x64 (build 26200)
+R version 4.5.1 (2025-06-13 ucrt) | pliman 4.0.0
+3.12.10
+2.6.0+cu124
+1.20.2
+8.4.153
+5.0.0
+2.5.2

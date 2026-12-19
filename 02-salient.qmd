@@ -1,0 +1,319 @@
+# Salient segmentation {#sec-salient}
+
+```{r}
+#| include: false
+source("_common.R")
+```
+
+## Overview {#sec-article-salient}
+
+
+In classical **pliman** workflows, foreground--background separation is performed by
+`image_binary()` and `image_segment()`, which compute pixel-wise color
+indices (*e.g.*, `GRAY`, `NGRDI`, or single-channel intensities)
+followed by Otsu's global thresholding [@olivotoLightsCameraPliman2022]. Because
+global thresholding operates solely on single-pixel intensity distributions without
+spatial context, it assumes a bimodal histogram and breaks down under the four capture
+artifacts documented in @olivotoLightsCameraPliman2022: low target--background
+chromatic contrast, steep luminosity gradients, over- or under-exposure, and cast shadows.
+
+To overcome these limitations without requiring physical background panels,
+**pliman** 4.0 introduces deep salient object segmentation via
+`image_binary_dl()` and `image_segment_dl()`. Both functions execute
+pre-trained encoder--decoder architectures natively in C++ through the embedded ONNX
+Runtime engine, supporting lightweight and high-accuracy backbones including
+U$^2$-Net / U$^2$-Netp [@qin2020u2net], RMBG-1.4, RMBG-2.0, BEN2, BiRefNet-Lite
+[@zheng2024birefnet], and IS-Net. Internally, the C++ pipeline resizes the input
+image to the model's canonical resolution, applies channel-wise normalization, runs
+single-pass ONNX inference, and rescales the resulting probability map back to the
+original image dimensions via bilinear interpolation and min--max normalization.
+`image_binary_dl()` returns a logical or binary mask compatible with
+**pliman**'s classical morphometric (`analyze_objects()`) and
+phytopathometric (`measure_disease()`) functions, whereas
+`image_segment_dl()` outputs an RGBA cutout or background-replaced image. By
+preserving the exact downstream data structures of **pliman** v1, users can drop
+salient segmentation into existing R scripts to process unstructured field imagery.
+The default backbone is `rmbg-1.4`, and the argument `type` selects the
+output: a translucent overlay for visual verification, a cutout with a transparent or
+replaced background, or a binary mask for downstream morphometry (Case
+Study 1 of the article).
+
+
+## Biological motivation {#sec-salient-motivation}
+
+Isolating a specimen from its background is the first operation in most quantitative
+phenotyping pipelines, and it is the operation on which all downstream measurements
+depend. Whether the target is a detached leaf on a scanner bed, a flower photographed
+against foliage, a seed lot on a tray, a washed root system, or an animal in a pen,
+every morphometric trait — projected area, perimeter, length, width, circularity,
+solidity — and every spectral index computed from the specimen is conditioned on the
+correctness of the foreground mask.
+
+Classical approaches threshold a colour index: excess green, a normalized difference,
+or Otsu's method applied to a single channel. These are fast, interpretable, and
+entirely adequate under controlled illumination against a chromatically distinct
+background. They degrade badly under the conditions that characterize field and
+greenhouse imagery: fluctuating sunlight and cloud cover; specular glare on waxy or
+wet cuticles; shadows cast by the specimen onto the background; soil whose moisture
+varies across the frame; background vegetation sharing the target's colour; and
+reference objects — rulers, colour checkers, labels, coins — that threshold into the
+foreground.
+
+Deep salient-object and dichotomous segmentation models address this by learning
+high-level object-ness jointly with low-level boundary transitions. Rather than asking
+"is this pixel green?", they ask "does this pixel belong to the dominant object?",
+which is robust to illumination and chromatic ambiguity and separates a green leaf
+from a green background. The cost is a learned prior about what constitutes a salient
+object, which must be respected when interpreting results (@sec-salient-morphometry).
+
+> **Key references**
+>
+> - Qin, X., Zhang, Z., Huang, C., Dehghan, M., Zaiane, O. R., & Jagersand, M. (2020). $U^2$-Net: Going deeper with nested U-structure for salient object detection. *Pattern Recognition*, 106, 107404.
+> - Qin, X., Dai, H., Hu, X., Fan, D.-P., Shao, L., & Van Gool, L. (2022). Highly accurate dichotomous image segmentation. *European Conference on Computer Vision (ECCV)*, 38–56.
+> - Zheng, P., Gao, D., Fan, D.-P., Cheng, M.-M., & Shen, J. (2024). Bilateral reference for high-resolution dichotomous image segmentation. *CAAI Artificial Intelligence Research*, 3, 9180029.
+> - BRIA AI (2024). *RMBG-1.4 / RMBG-2.0: open-weight high-precision background matting*. Hugging Face model repository.
+
+## Available architectures {#sec-salient-models}
+
+Sizes and input resolutions below were read from the package model catalogue
+(`pliman_available_models()`), not estimated. Input resolution matters: a 320-pixel
+model resolves a leaf outline adequately but will not resolve trichomes or fine root
+hairs, for which a 1024-pixel model is required.
+
+: Salient-object and dichotomous segmentation models. Sizes are of the ONNX graph as distributed. {#tbl-salient-models}
+
+| Model | Architecture | Size (MB) | Input | Recommended use |
+|:---|:---|---:|:---|:---|
+| `u2netp` | $U^2$-Net Portable | 4.6 | 320² | Real-time CPU screening of large seed or leaf collections; teaching; batch triage where speed outweighs boundary precision |
+| `silueta` | Silueta (distilled) | 44.2 | 320² | Compact salient detector for embedded or resource-constrained deployment |
+| `u2net` | $U^2$-Net full | 176.3 | 320² | General-purpose segmenter; robust default when boundary detail is not critical |
+| `rmbg-1.4` | BRIA RMBG 1.4 | 176.1 | 1024² | High-resolution matting; preserves petal margins, leaf serrations, awns. Strong general default |
+| `isnet-general-use` | IS-Net | 178.6 | 1024² | Intermediate supervision; well suited to fine botanical structures and necrotic lesion borders |
+| `ben2` | BEN2 (Prama LLC) | 212.6 | 1024² | Boundary-aware extraction; crisp edges with minimal fringing |
+| `birefnet-lite` | BiRefNet Lite | 213.6 | 1024² | Bilateral reference guidance; very sharp dichotomous boundaries at moderate cost |
+| `withoutbg` | ConvNeXt-fused U-Net with depth guidance | 433.4 | 448² | Robust to cast shadows and uneven illumination; depth awareness helps when background and target share colour |
+| `rmbg-2.0` | BRIA RMBG 2.0 (BiRefNet) | 976.9 | 1024² | Highest accuracy; semi-transparent and filamentous structures (root hairs, wings, pubescence). Slowest and largest |
+
+## Single-specimen extraction {#sec-salient-single}
+
+`image_segment_dl()` is the unified entry point for all segmentation tasks. For
+salient-object models it returns different object types depending on `type`, which is
+worth stating explicitly because downstream code depends on it:
+
+- `type = "mask"` returns a **binary `Image`** (grayscale, foreground `TRUE`);
+- `type = "segment"` returns an **`Image`** with the background replaced by
+`col_background` (use `"transparent"` and export to PNG to preserve the alpha
+channel);
+- `type = "highlight"` returns an **`Image`** with a semi-transparent colour overlay
+on the foreground, intended for visual verification rather than measurement.
+
+```{r}
+#| label: salient-single
+
+img <- image_import("data/flaxflower.jpg")
+
+```
+
+
+::: {.panel-tabset}
+
+### Overlay
+
+```{r}
+#| label: salient-single-overlay
+
+# Visual verification overlay
+image_segment_dl(img)
+```
+
+### Transparent cut-out
+
+```{r}
+#| label: salient-single-segment
+
+# Transparent cutout, exported with its alpha channel preserved
+seg <- image_segment_dl(
+  img,
+  type           = "segment",
+  col_background = "transparent"
+)
+```
+
+### Binary mask
+
+```{r}
+#| label: salient-single-mask
+
+# Binary mask for morphometry
+msk <- image_segment_dl(img, type = "mask")
+```
+
+:::
+
+
+## Comparing architectures on a study system {#sec-salient-compare}
+
+No single salient model is best across study systems; the sensible procedure is to
+compare two or three candidates on a small, deliberately difficult subset of one's own
+images before committing to a pipeline. The mosaic below makes such a comparison
+directly auditable.
+
+```{r}
+#| label: fig-salient-compare
+#| fig-cap: "Foreground segmentation of six specimens under unstandardized field and greenhouse conditions (*Coffee*, *Cactus*, *Vitis 1*, *Vitis 2*, *Flax flower* and *Soybean*). Rows: original RGB image; classical Otsu thresholding on the `GRAY` index (`image_segment()`); deep salient segmentation with `image_segment_dl()` using `u2netp` and `rmbg-1.4`. This is Fig. 3 of the article."
+
+specimens <- 
+  image_import(c("data/coffee.jpg", "data/cactus.jpeg", "data/vitis1.jpg",
+                 "data/vitis2.jpg", "data/flaxflower.jpg", "data/soybean.jpg"))
+
+seg_trad <-   lapply(specimens, function(im) {
+  image_segment(im, index = "GRAY", plot = FALSE)
+})
+
+candidates <- c("u2netp", "rmbg-1.4")
+
+cutouts <- lapply(candidates, function(m) {
+  lapply(specimens, function(im) {
+    image_segment_dl(im, model = m, type = "segment", plot = FALSE)
+  })
+})
+
+# Row 1: originals; rows 2-4: one row per candidate architecture
+image_combine(
+  c(specimens, seg_trad, unlist(cutouts, recursive = FALSE)),
+  ncol       = length(specimens),
+  col_labels = c("Coffee", "Cactus", "Vitis 1", "Vitis 2", "Flax flower", "Soybean"),
+  row_labels = c("Original", "Thresholding", "U2-Netp", "RMBG-1.4"),
+  strip_bg   = "#2C3E50",
+  strip_col  = "white",
+  strip_cex  = 1,
+  # strip_size = c(0.16, 0.14),
+  verbose    = FALSE,   # oculta os nomes dos arquivos repetidos dentro das fotos
+  mar        = 0
+)
+```
+
+When comparing, attend specifically to: thin or filamentous structures
+(petioles, awns, root hairs); boundaries where target and background share hue;
+regions in cast shadow; internal holes (insect damage, necrotic centres), which are
+either preserved or filled depending on `fill_hull`; and the treatment of reference
+objects placed in frame.
+
+## From mask to measurement {#sec-salient-morphometry}
+
+A binary mask becomes phenotypic data through connected-component labelling followed
+by per-object morphometry. When several specimens appear in one frame — a seed lot, a
+leaf series, a Petri dish — `min_area` discards debris and `filter` suppresses
+speckle before labelling. For workflows that require only a binary foreground mask
+directly, `image_binary_dl()` wraps the same backbones with morphological
+post-processing (`fill_hull`, `filter`, `erode`, `dilate`, `opening`, `closing`,
+`min_area`). To extract spectral colour indexes, Haralick texture features, and
+host–lesion disease severity directly from deep-learning detection or segmentation
+outputs, pass the returned object to `dl_extract_phenotypes()`.
+
+```{r}
+#| label: salient-morphometry
+
+
+msk <- image_segment_dl(
+  img,
+  model     = "rmbg-1.4",
+  type      = "mask"
+)
+
+# Label connected components and extract contours
+lab   <- image_bwlabel(msk)
+conts <- contour(lab)
+plot_polygon(conts[[1]] |> poly_flip_y())
+
+# Per-object morphometry
+traits <- poly_measures(conts)
+head(traits)
+
+```
+
+The traits returned by `poly_measures()` are the same set reported in
+@tbl-morphometry, so morphometry obtained from a deep mask is directly comparable to
+morphometry obtained from a classical threshold. This matters for method transition:
+a group with historical data from index thresholding can quantify the effect of
+switching segmentation method on its own trait distributions rather than assuming
+equivalence.
+
+
+## Article Case Study 1: classical vs. deep salient segmentation {#sec-res-salient}
+
+
+The six scenes are those of @fig-salient-compare, produced by the code of @sec-salient-compare.
+
+To evaluate how deep salient segmentation resolves the capture limitations of classical
+thresholding, we compared `image_segment()` using the `GRAY` color index
+and Otsu thresholding against `image_segment_dl()` with `u2netp` and
+`rmbg-1.4` across six unstandardized agricultural and botanical scenes
+(@fig-salient-compare): *Coffee* (a chlorotic leaf held over cluttered
+soil and foliage), *Cactus* (a potted specimen against a bright balcony with
+background plants and railings), *Vitis 1* (a grapevine leaf on a blue panel with
+harsh cast shadows and direct sunlight), *Vitis 2* (a grapevine leaf against an
+overexposed sunlit background), *Flax flower* (white and blue blossoms held by a
+soil-stained hand against dense green grass), and *Soybean* (a diseased
+trifoliate leaf held directly over a conspecific green soybean canopy). Each scene was
+processed with the same three calls, shown here for *Flax flower*;
+`image_segment_dl()` uses `rmbg-1.4` by default:
+
+```r
+img <- image_import("data/flaxflower.jpg")
+
+# Classical: GRAY index + Otsu threshold
+image_segment(img, index = "GRAY")
+
+# Visual verification overlay (default: model = "rmbg-1.4")
+image_segment_dl(img)
+
+# Lightweight alternative
+image_segment_dl(img, model = "u2netp")
+```
+
+Classical `GRAY`-index thresholding failed across all six scenes
+(@fig-salient-compare, second row). In *Coffee*, *Cactus*,
+*Flax flower*, and *Soybean*, background clutter sharing luminance values
+with the target was retained as foreground, while bright sunlit or chlorotic regions
+within the specimens were eroded. In *Vitis 1*, the blue backdrop was classified
+as foreground while the sunlit leaf lamina was lost; in *Soybean*, the
+trifoliate leaf was almost completely inverted relative to the surrounding canopy,
+rendering downstream leaf-area or disease-severity quantification impossible.
+
+By contrast, deep salient models decoupled target identity from raw pixel luminance
+(@fig-salient-compare, third and fourth rows). The lightweight `u2netp`
+model cleanly suppressed complex backgrounds, cast shadows, and glare in *Coffee*,
+*Cactus*, *Vitis 1*, and *Vitis 2*, although it missed the
+secondary blue blossom in *Flax flower* and retained only the central terminal
+leaflet in *Soybean*. `rmbg-1.4` achieved the most consistent foreground
+recovery across all six scenarios: it preserved fine leaf margins in *Coffee*,
+recovered both the white and blue blossoms in *Flax flower* against dense grass,
+and isolated the entire diseased trifoliate *Soybean* leaf from the conspecific
+canopy, leaving only a minor residual shadow artifact along the lower margin of
+*Vitis 1*. Note that when the operator's hand is in physical contact with the
+specimen (*Cactus*, *Flax flower*, *Soybean*), salient models
+treat the held foreground assembly as the primary object; isolating specific organs
+from hands or overlapping canopies is addressed by prompt-based and instance-level
+models in Case Studies 3 and 4 of the article.
+
+
+## Argument reference {#sec-args-salient}
+
+The tables below are generated from the help pages of the installed version of **pliman**, so names, defaults and descriptions match the package that renders the book.
+
+### `image_binary_dl()` {#sec-args-image-binary-dl}
+
+```{r}
+#| label: args-image-binary-dl
+#| echo: false
+arg_table("image_binary_dl")
+```
+
+### `image_remove_bg_dl()` {#sec-args-image-remove-bg-dl}
+
+```{r}
+#| label: args-image-remove-bg-dl
+#| echo: false
+arg_table("image_remove_bg_dl")
+```

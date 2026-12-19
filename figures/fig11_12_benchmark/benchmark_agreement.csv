@@ -1,0 +1,11 @@
+"task","model","device","stack","n_pliman","n_python","matched","only_pliman","only_python","box_iou","mask_iou"
+"salient","rmbg-1.4","cpu","Python PyTorch",1,1,1,0,0,NA,0.998634044433731
+"detect","yolo26n","cpu","Python Ultralytics",17,17,17,0,0,0.999240030254646,NA
+"detect","yolo26x","cpu","Python Ultralytics",18,17,17,1,0,0.979057982084892,NA
+"segment","yolo26n-seg","cpu","Python Ultralytics",18,18,17,1,1,0.997429660981588,0.984680820509597
+"segment","yolo26x-seg","cpu","Python Ultralytics",17,17,17,0,0,0.991388074319175,0.982178313089515
+"salient","rmbg-1.4","cuda","Python PyTorch",1,1,1,0,0,NA,0.998634044433731
+"detect","yolo26n","cuda","Python Ultralytics",17,17,17,0,0,0.99923991690615,NA
+"detect","yolo26x","cuda","Python Ultralytics",18,17,17,1,0,0.979057939602856,NA
+"segment","yolo26n-seg","cuda","Python Ultralytics",18,18,17,1,1,0.997425676903174,0.984680820509597
+"segment","yolo26x-seg","cuda","Python Ultralytics",17,17,17,0,0,0.991388051503793,0.982178313089515

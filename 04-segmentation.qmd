@@ -1,0 +1,835 @@
+# Segmentation {#sec-segmentation}
+
+```{r}
+#| include: false
+source("_common.R")
+```
+
+Segmentation partitions an image into biologically meaningful pixel sets. Where
+detection yields a box, segmentation yields geometry — and geometry is what
+phenotyping measures. Projected area, perimeter, length, width, circularity,
+solidity, and eccentricity are all defined on the mask, not the box; and spectral
+indices computed over a mask reflect target tissue only, excluding the soil, shadow,
+and neighbouring vegetation that a box inevitably includes.
+
+`image_segment_dl()` is the entry point for instance, semantic and prompted
+segmentation. The mode is selected by the `model` argument, and the prompting
+mechanism — none, text, point, box, or visual exemplar — follows from the model chosen;
+prompted models are described in @sec-prompted. Panoptic segmentation has its own
+function, `image_panoptic_dl()` (@sec-panoptic).
+
+## Overview {#sec-article-instance}
+
+Object detection reports *where* each target is; instance segmentation also
+delineates *which pixels* belong to it, producing one mask per individual even
+when neighbors belong to the same class. This distinction matters in agriculture,
+where many traits are properties of the individual organ or animal rather than of the
+scene: the size and shape of seeds and grains, the area of single leaves, fruit
+dimensions for grading, or the body outline of livestock. Counting and sizing fruit in
+the field is also the basis of image-based yield estimation, where occlusion between
+neighboring fruits remains a central difficulty [@koirala2019fruit; @kamilaris2018deep].
+
+**pliman** offers two complementary routes (Fig. 2 of the article, panel 3). YOLO26
+segmentation models (`yolo26*-seg`) predict, for each detected object, a set of
+coefficients that are combined with shared prototype masks; this assembly, the
+bilinear up-sampling and the contour extraction run in C++ (steps 4--6 of
+Fig. 1 of the article). For dense, roughly convex objects, StarDist represents
+each instance as a star-convex polygon with radial distances, which can separate
+touching objects [@schmidt2018stardist]. The distributed StarDist weights were
+trained on microscopy images of nuclei, so applications to grains or seeds should be
+validated against manual counts and usually require a model trained on the target
+material. Large images are handled by `image_segment_sahi()`, which segments
+overlapping tiles and merges the polygons of objects cut by tile borders.
+
+What distinguishes this module within **pliman** is that masks are converted
+directly into phenotypic traits. Every instance is returned with area, perimeter,
+length, width, circularity and related shape descriptors, and its contour can be
+passed to elliptical Fourier analysis [@kuhl1982elliptic; @claude2008morphometrics]
+for studies of genetic variation in organ shape. Values are in pixels and must be
+converted to physical units using the image resolution or a reference object
+(Case Study 3 of the article). Because masks are not always the shape that should be
+measured, five binary morphological operations can be applied to each instance mask
+before traits are computed, through the arguments `filter` (median filter, to
+remove isolated pixels and smooth jagged outlines), `erode` and `dilate`
+(to shrink or grow the boundary), `opening` (to remove small spurs and islands)
+and `closing` (to fill gaps, for example reconnecting an organ split by a stem
+crossing it). Each operation is applied to one instance at a time, so neighboring
+objects are never merged. As these operations change the measurements, the radii used
+should be reported; their effect on the measured traits is shown in Case
+Study 3 of the article.
+
+
+### Semantic segmentation in agronomy {#sec-article-semantic}
+
+
+Semantic segmentation assigns a class to every pixel without distinguishing
+individuals. It suits targets that are better described by the area they occupy than
+by their number: canopy and soil cover, crop--weed discrimination, healthy versus
+symptomatic leaf tissue, residue cover, water or bare soil in aerial images. Real-time
+crop and weed segmentation, for instance, is a prerequisite for site-specific weed
+control by field robots [@milioto2018weed], and quantifying diseased tissue as a
+proportion of leaf area underlies automated severity assessment
+[@bock2020severity; @olivoto2022phyto]. Compared with the color-index and
+thresholding approaches of earlier **pliman** versions
+[@olivotoLightsCameraPliman2022], a trained network uses spatial context and
+texture, so that a green weed and a green crop need not be separated by color alone.
+
+Models whose names carry the suffix `-sem` are executed by
+`image_segment_dl()`. The function returns a pixel-wise class map
+(`semantic_map`), from which cover fractions follow directly, and groups
+connected pixels of each class into regions with their own contours and shape
+descriptors. An important limitation is that the generic pre-trained YOLO26 semantic
+weights use the classes of the urban Cityscapes dataset
+[@cordts2016cityscapes]. Their *vegetation* and *terrain* classes
+are of limited agronomic value; crop, weed or symptom classes require a model trained
+on labeled agricultural images, exported to ONNX and placed in the model directory,
+after which it is used exactly like the built-in ones (Case Study 3 of the article).
+
+## Instance segmentation {#sec-instance}
+
+### Prototype mask decoding {#sec-instance-prototypes}
+
+YOLO segmentation heads do not predict a mask per object directly, which would be
+prohibitively expensive. They predict a bank of $k = 32$ spatial *prototype* channels
+for the whole image, $P \in \mathbb{R}^{k \times h \times w}$, together with $k$ mixing
+coefficients $c_i$ per detected instance. The mask of instance $i$ is their linear
+combination passed through a logistic function and cropped to the instance's box:
+
+$$
+M_i \;=\; \sigma\!\left(\sum_{j=1}^{k} c_{ij}\, P_j\right) \;\odot\; \mathbb{1}_{B_i},
+\qquad \sigma(z) = \frac{1}{1 + e^{-z}} .
+$$
+
+This factorization is why instance segmentation costs little more than detection. In
+**pliman** the combination is evaluated in compiled code only inside each accepted
+box, and the result is upsampled to the original resolution with continuous bilinear
+interpolation, so masks have sub-pixel boundaries rather than the blocky edges
+produced by nearest-neighbour upsampling of a $160 \times 160$ prototype grid. Instances
+are decoded in parallel, with overlapping pixels assigned to the higher-scoring
+instance.
+
+> **Key references**
+>
+> - Bolya, D., Zhou, C., Xiao, F., & Lee, Y. J. (2019). YOLACT: real-time instance segmentation. *ICCV*, 9157–9166.
+> - He, K., Gkioxari, G., Dollár, P., & Girshick, R. (2017). Mask R-CNN. *ICCV*, 2961–2969.
+
+### Usage and returned object {#sec-instance-usage}
+
+For instance-segmentation models, `image_segment_dl()` returns a **list** of class
+`image_segment_dl`, not a data frame. Its components are the practical interface to
+the results.
+
+```{r}
+#| label: segment-instance
+
+farm <- image_import("data/farm.jpg")
+
+farm_seg <- image_segment_dl(
+  img       = farm,
+  model     = "yolo26x-seg",
+  type      = "highlight",   # translucent masks over the original image
+  alpha     = 0.50,
+  bbox      = TRUE,
+  cex       = 2,
+  show_conf = TRUE,
+  plot = FALSE
+)
+image_combine(farm, farm_seg, ncol = 1, mar = 0)
+
+
+# Multi-label instance mask: integer matrix, 0 = background, k = instance k
+plot(farm_seg$labels)
+
+# Per-instance geometry and morphometry
+head(farm_seg$results)
+
+# Overlay measured area at each instance centroid
+plot(farm)
+text(farm_seg$results$cx, farm_seg$results$cy,
+     round(farm_seg$results$area),
+     col = "white",
+     cex = 0.8)
+```
+
+: Components of the list returned by `image_segment_dl()` for instance-segmentation models. The same information is additionally attached as attributes, for compatibility with code written against the detection interface. {#tbl-segment-return}
+
+| Component | Type | Content |
+|:---|:---|:---|
+| `$boxes` | data frame | One row per instance: box, label, score, centroid, and the full morphometric trait set |
+| `$results` | data frame | Alias of `$boxes`; the name to prefer when the emphasis is on measurement rather than detection |
+| `$features` | data frame | Morphometry keyed by `id` with centroid columns named `x`, `y` — the convenient form for merging with experimental metadata |
+| `$labels` | `Image` | Multi-label instance mask; integer, `0` background, `k` for instance `k` |
+| `$mask` | logical matrix | Union of all instance masks (foreground / background) |
+| `$contours` | list of matrices | Polygon boundary of each instance, in image coordinates |
+| `$counts` | data frame | Per-class counts |
+| `$summary` | character | Human-readable count summary |
+| `$keypoints`, `$raw_keypoints` | list / matrix | Populated for pose models only |
+| `$heatmap`, `$feature_energy`, `$feature_map`, `$embeddings` | — | Present only with `return_features = TRUE` (@sec-embeddings) |
+
+
+### Morphometric traits {#sec-morphometry}
+
+Every instance-segmentation call computes the trait set below from the instance mask.
+These are the same descriptors produced by the classical morphometry functions in
+**pliman**, which makes deep and threshold-based segmentation directly comparable on
+the same specimens.
+
+: Morphometric traits returned per instance. Linear traits are in pixels unless a physical scale is supplied; areas are in squared pixels. {#tbl-morphometry}
+
+| Trait | Definition |
+|:---|:---|
+| `area` | Number of mask pixels |
+| `area_ch` | Area of the convex hull |
+| `perimeter` | Boundary length |
+| `radius_mean`, `radius_min`, `radius_max`, `radius_sd` | Moments of the centroid-to-boundary radius distribution |
+| `radius_ratio` | `radius_max / radius_min`; departure from circularity |
+| `diam_mean`, `diam_min`, `diam_max` | Diameters derived from the radius distribution |
+| `caliper` | Maximum calliper (Feret) diameter |
+| `length`, `width` | Extents along the major and minor principal axes |
+| `maj_axis`, `min_axis`, `theta` | Principal axis lengths and orientation of the fitted ellipse |
+| `solidity` | `area / area_ch`; low values indicate concavities, lobing, or damage |
+| `convexity` | Ratio of convex-hull perimeter to object perimeter |
+| `elongation` | `1 - width / length` |
+| `circularity` | $\text{perimeter}^2/\text{area}$; $4\pi \approx 12.6$ for a perfect disc, larger for irregular outlines |
+| `circularity_norm` | $4\pi\,\text{area}/\text{perimeter}^2$; 1 for a perfect disc, smaller for irregular outlines |
+| `circularity_haralick` | Haralick circularity: mean / standard deviation of the centroid-to-boundary radius |
+| `eccentricity` | Eccentricity of the fitted ellipse |
+
+
+### Parameters of `image_segment_dl()` {#sec-segment-params}
+
+: Parameters of `image_segment_dl()`. Which parameters are active depends on the model family; the right-hand column indicates applicability. {#tbl-segment-params}
+
+| Parameter | Default | Applies to | Description |
+|:---|:---|:---|:---|
+| `img` | *required* | all | `Image`, array, file path, or a list of these (processed element-wise) |
+| `type` | `c("highlight", "segment", "mask")` | all | Visual output mode: translucent overlay, background replacement, or binary mask |
+| `col_background` | `"white"` | `type = "segment"` | Replacement background; `"transparent"` preserves alpha when exported to PNG |
+| `col_highlight` | `"salmon"` | `type = "highlight"` | Overlay colour |
+| `mask_color` | `NULL` | `type = "mask"` | Explicit mask colour |
+| `alpha` | `0.7` | `type = "highlight"` | Overlay opacity |
+| `border` | `NA` | instance | Contour border colour; `NA` disables |
+| `lwd` | `1` | instance | Contour border width |
+| `bbox` | `FALSE` | instance, prompted | Draw bounding boxes around instances |
+| `mask` | `TRUE` | instance, prompted | Compute and render pixel masks. Setting `FALSE` skips mask post-processing entirely and is substantially faster when only boxes and counts are needed |
+| `cex`, `pad`, `badge_pad` | `1.0`, `0`, `1.0` | all | Label scale, box padding, badge padding |
+| `show_text`, `show_conf`, `show_class`, `show_id` | `TRUE`, `TRUE`, `TRUE`, `FALSE` | all | Label content toggles |
+| `show_point`, `point_size`, `point_pch`, `point_col` | `FALSE`, `1`, `16`, `NULL` | all | Centroid marker rendering |
+| `show_box` | `NULL` | all | Explicit override of box drawing; `NULL` follows `bbox` |
+| `badge` | `TRUE` | all | Filled background behind label text |
+| `rainbow` | `TRUE` | all | Distinct colour per instance or class; automatically set to `FALSE` when `col_highlight` or `mask_color` is explicitly provided unless `rainbow = TRUE` is passed |
+| `model` | `"rmbg-1.4"` | — | Selects the segmentation mode and backbone |
+| `threshold` | `0.5` | all | Probability threshold binarizing the mask |
+| `box_threshold` | `0.25` | Grounded-SAM, YOLO-seg | Detection confidence threshold |
+| `text_threshold` | `0.25` | Grounded-SAM | Token-similarity threshold for prompt matching (@sec-grounded-sam) |
+| `iou_threshold` | `0.5` | instance, prompted | NMS / mask-overlap suppression threshold |
+| `exemplar` | `FALSE` | PerSAM | Force one-shot exemplar mode (implied by `model = "persam"`) |
+| `sim_threshold` | `0.5` | PerSAM | Cosine-similarity threshold for exemplar matching (@sec-persam) |
+| `min_dist` | `16` | PerSAM | Minimum separation, in pixels, between detected object centres |
+| `feat_res` | `256` | PerSAM | Similarity-map resolution: `64`, `256`, or `1024` (@sec-persam-featres) |
+| `max_objects` | `NULL` | PerSAM | Cap on instances returned; `NULL` is unlimited |
+| `superres_map` | `FALSE` | PerSAM | Apply neural super-resolution to the similarity map before peak detection |
+| `prompt` | `NULL` | prompted | Text string (Grounded-SAM), or point / box coordinates (SAM 2.1), or exemplar coordinates (PerSAM) |
+| `pick_object` | `FALSE` | prompted | Collect prompt coordinates interactively by clicking |
+| `classes` | `NULL` | all | Retain only these classes |
+| `filter_nested` | `TRUE` | Grounded-SAM | Remove container boxes enclosing smaller same-class detections |
+| `fill_hull` | `TRUE` | all | Fill internal holes in masks. Set `FALSE` when holes are the phenotype (@sec-salient-morphometry) |
+| `filter`, `erode`, `dilate`, `opening`, `closing` | `0` | all | Morphological post-processing radii, in pixels |
+| `min_area` | `0` | all | Discard mask components below this pixel area |
+| `invert` | `FALSE` | all | Swap foreground and background |
+| `show_mask` | `FALSE` | all | Display the intermediate probability map, useful for diagnosing threshold choice |
+| `return_features` | `FALSE` | all | Compute embeddings, activation heatmaps, and prototype energy maps |
+| `feature_model` | `c("yolo", "clip-vit-b32", "dinov2")` | all | Embedding backbone |
+| `plot_features` | `FALSE` | all | Display the activation heatmap |
+| `threads`, `engine`, `sam_device`, `device_id` | `0`, `c("gpu","cpu")`, `c("auto","gpu","cpu")`, `-1` | all | Execution configuration; `sam_device` controls SAM 2.1 device placement (@sec-execution-providers) |
+| `imgsz` | `NULL` | YOLO-based | Inference resolution |
+| `verbose`, `plot`, `dir` | `TRUE`, `TRUE`, `pliman_model_dir()` | all | Messaging, rendering, weight cache |
+
+A note on efficiency that matters at scale: when only counts and boxes are required,
+`mask = FALSE` skips mask decoding, morphometry, and contour extraction. On
+high-resolution images with many instances this is the difference between a pipeline
+that is dominated by post-processing and one that is dominated by inference.
+
+
+### Morphological post-processing of masks {#sec-morph-ops}
+
+Masks predicted by a network are not always the shape that should be measured: a
+boundary can be placed slightly inside or outside the object, a halo of background can
+surround it, outlines can be jagged, and an occluding object can split a mask in two.
+`image_segment_dl()` (and the other segmentation functions) can apply five binary
+morphological operations to each instance mask before contours and traits are
+computed. All take a radius in pixels and are disabled with `0` (the default).
+
+: Morphological operations available in `image_segment_dl()`. They are applied to each instance mask separately, so neighbouring objects are never merged. {#tbl-morph-ops}
+
+| Argument | Operation | Typical use |
+|:---|:---|:---|
+| `filter` | Binary median filter | Remove isolated pixels and smooth jagged outlines without changing size |
+| `erode` | Erosion: the mask shrinks by the radius | Remove a halo of background; separate objects joined by thin bridges |
+| `dilate` | Dilation: the mask grows by the radius | Recover a boundary that the model placed slightly inside the object |
+| `opening` | Erosion followed by dilation | Remove small spurs and islands while keeping the overall size |
+| `closing` | Dilation followed by erosion | Fill small gaps and holes; reconnect parts of an object split by a thin occluder |
+
+The chunk below applies each operation to the instance segmentation of `farm.jpg`
+(@sec-instance-vs-semantic; AI-generated, demonstration only), with the same model and
+threshold and the same radius (10 px) for every operation, and follows three objects of the article's Table 2: the cow in the
+foreground (object 15), a dog (object 6) and the parked car (object 1).
+
+```{r}
+#| label: fig-morph-ops
+
+farm <- image_import("data/farm.jpg")
+
+seg_farm <- function(...) {
+  image_segment_dl(farm, model = "yolo26x-seg", box_threshold = 0.30,
+                   type = "highlight", plot = FALSE, return_features = FALSE, ...)
+}
+morph <- list(
+  none    = seg_farm(),
+  filter  = seg_farm(filter  = 10),
+  erode   = seg_farm(erode   = 10),
+  dilate  = seg_farm(dilate  = 10),
+  opening = seg_farm(opening = 10),
+  closing = seg_farm(closing = 10)
+)
+
+# Traits of three objects under each operation, and the total masked area
+pick <- function(r, id, trait) r$results[r$results$id == id, trait]
+data.frame(
+  operation  = names(morph),
+  cow_area   = sapply(morph, pick, id = 15, trait = "area"),
+  dog_area   = sapply(morph, pick, id = 6,  trait = "area"),
+  dog_solid  = sapply(morph, pick, id = 6,  trait = "solidity"),
+  dog_circ   = sapply(morph, pick, id = 6,  trait = "circularity_norm"),
+  car_area   = sapply(morph, pick, id = 1,  trait = "area"),
+  total_area = sapply(morph, function(r) sum(image_data(r$labels) > 0))
+)
+
+image_combine(
+  plot(morph$none,    show_text = FALSE),
+  plot(morph$filter,  show_text = FALSE),
+  plot(morph$erode,   show_text = FALSE),
+  plot(morph$dilate,  show_text = FALSE),
+  plot(morph$opening, show_text = FALSE),
+  plot(morph$closing, show_text = FALSE),
+  labels = c("a: none", "b: filter = 10", "c: erode = 10", "d: dilate = 10",
+             "e: opening = 10", "f: closing = 10"),
+  ncol = 3, mar = 0.02, cex = 0.6
+)
+```
+
+![Effect of the morphological operations on the instance masks of `farm.jpg`. (a) Original masks; (b) median filter; (c) erosion; (d) dilation; (e) opening; (f) closing; radius of 10 px in all cases.](figures/supplementary/fig_S_morphology.jpg){#fig-morph-ops-result}
+
+| Operation (radius 10 px) | Cow 15 area (px²) | Dog 6 area (px²) | Dog 6 solidity | Dog 6 `circularity_norm` | Car 1 area (px²) | Total area (px²) |
+|:---|---:|---:|---:|---:|---:|---:|
+| none | 81 001 | 16 070 | 0.58 | 0.18 | 67 133 | 432 221 |
+| `filter` | 81 297 (+0.4%) | 16 309 (+1.5%) | 0.60 | 0.22 | 67 154 (+0.0%) | 433 754 (+0.4%) |
+| `erode` | 60 429 (−25%) | 6 968 (−57%) | 0.64 | 0.30 | 56 646 (−16%) | 295 443 (−32%) |
+| `dilate` | 97 617 (+21%) | 25 073 (+56%) | 0.79 | 0.35 | 72 083 (+7%) | 531 483 (+23%) |
+| `opening` | 80 579 (−0.5%) | 12 413 (−23%) | 0.78 | 0.41 | 66 660 (−0.7%) | 420 074 (−2.8%) |
+| `closing` | 82 791 (+2.2%) | 17 549 (+9%) | 0.61 | 0.24 | 68 217 (+1.6%) | 449 855 (+4.1%) |
+
+Three lessons follow from using the same radius everywhere.
+
+1. **The median filter is the only near-neutral operation.** It changed areas by less
+than 2% and only smoothed the outlines.
+2. **The effect of a radius depends on the size and shape of the object.** A 10-px
+erosion removed 16% of the car, 25% of the cow and 57% of the dog, and dilation
+added 7%, 21% and 56%, respectively: a strip of fixed width is a larger share of a
+small or slender object. A radius is not "small" or "large" in itself, only
+relative to the objects measured.
+3. **Opening can change shape while barely changing the total area.** Opening reduced
+the total masked area by only 2.8%, and the car and cow by less than 1%, yet it
+removed 23% of the dog: its legs and tail are thinner than twice the radius, so
+opening deleted them. The dog's solidity rose from 0.58 to 0.78 and its normalised
+circularity from 0.18 to 0.41, i.e. the dog became a compact blob. Erosion and
+dilation also raised solidity (0.64 and 0.79), by removing thin parts or filling
+the gaps between the legs. Shape descriptors are therefore far more sensitive to
+post-processing than areas.
+
+Operations and radii must be chosen with the thinnest structure of interest in mind
+(for example, a radius smaller than half the width of a petiole, awn or leg that must
+be preserved), applied identically to all images that are compared, and reported with
+the results. Erosion and dilation should be used only to correct a known bias of the
+boundary, never as a default.
+
+### Batch segmentation of a folder {#sec-segment-batch}
+
+An experiment produces one photograph per plot, pot or plant, and the analysis needs one
+table with a row per object and a column that links it to the experimental unit.
+`image_segment_dl_batch()` (alias `image_segment_batch()`) runs `image_segment_dl()` over
+a folder, a file-name pattern, a vector of paths or a list of images and returns that
+table. Every argument of `image_segment_dl()` is accepted through `...`, so the model and
+thresholds are set once; with `measure = TRUE` (default) the traits of every object are
+extracted and, with `pixel_size`, converted into physical units. The model is loaded once
+and its session reused for every image.
+
+```{r}
+#| label: segment-batch
+#| eval: false
+res <- image_segment_dl_batch("plots/",                 # folder of photographs
+                              pattern = "\.jpg$",
+                              model = "yolo26n-seg",
+                              pixel_size = 0.01,         # cm per pixel
+                              save_image = TRUE,         # annotated copies in ./proc
+                              parallel = TRUE,           # worker processes (mirai)
+                              as_job = TRUE)             # RStudio background job
+res$phenotypes   # one row per object, column img naming its photograph
+res$summary      # objects, total and mean area per image
+
+# Join with the design table by image name and fit a model
+design <- read.csv("design.csv")   # columns img, block, treatment
+dat <- merge(res$phenotypes, design, by = "img")
+summary(aov(area_scaled ~ block + treatment, data = dat))   # area in cm2
+```
+
+With `parallel = TRUE`, each worker loads its own copy of the model. On the CPU, the ONNX
+threads are divided among the workers; on the GPU, the number of workers is capped by
+`getOption("pliman.gpu_workers", 2)`, because each worker holds the model in video memory,
+and the gain depends on the hardware. Passing file paths rather than images sends only
+the paths to the workers; `pliman_daemons()` keeps persistent workers, so the models stay
+loaded across calls. `sahi = TRUE` applies sliced inference to every image, and
+`keep_images = FALSE` (default) avoids keeping every image in memory. The detection
+counterparts are `image_detect_dl_batch()` and `image_detect_sahi_batch()`
+(@sec-detection).
+
+## Semantic segmentation {#sec-semantic}
+
+Semantic segmentation assigns a class to every pixel without separating individuals.
+It answers "how much of this scene is canopy, soil, residue, shadow, sky?" rather than
+"how many plants are there?" — the appropriate framing for ground-cover estimation,
+residue cover assessment, and scene parsing of field photographs.
+
+```{r}
+#| label: segment-semantic
+
+road <- image_import("data/roadimg.png")
+plot(road)
+sem <- image_segment_dl(
+  img   = road,
+  model = "yolo26x-sem"
+)
+
+# Dense per-pixel class map and the regions derived from it
+attr(sem, "labels")
+```
+
+The `-sem` models are available in all five capacities (`yolo26n-sem` through
+`yolo26x-sem`). Their class vocabulary derives from urban scene-parsing corpora, which
+suits infrastructure and vehicle classes but not agricultural surfaces; for
+quantitative ground-cover work in a specific cropping system, fine-tuning on a modest
+annotated set is normally required, and the classical index-based classification
+functions in **pliman** remain competitive and more interpretable for two-class
+canopy/soil discrimination.
+
+### Instance versus semantic segmentation on the same scene {#sec-instance-vs-semantic}
+
+The two modes answer different questions about the same image. Instance segmentation
+returns one mask and one row of traits per individual; semantic segmentation returns
+the proportion of the image occupied by each class. The chunk below runs both on the
+AI-generated `farm.jpg` scene (used for demonstration only) and exports the figure
+used in the article.
+
+```{r}
+#| label: fig-instance-semantic
+
+farm <- image_import("data/farm.jpg")
+
+# Instance segmentation: one mask and one row of traits per object
+farm_seg <- image_segment_dl(
+  img           = farm,
+  model         = "yolo26x-seg",
+  box_threshold = 0.30,
+  plot          = FALSE
+)
+farm_seg$counts
+traits <- farm_seg$results[, c("id", "label", "score", "area", "perimeter",
+                               "length", "width", "circularity", "solidity")]
+traits[traits$label %in% c("cow", "horse", "dog"), ]
+
+labels <- farm_seg$labels
+
+plot(labels)
+# Full table of descriptors for all objects
+write.csv(farm_seg$results, fig_path("fig08_segmentation/table_farm_traits.csv"), row.names = FALSE)
+# Semantic segmentation: one class per pixel
+farm_sem <- image_segment_dl(
+  img   = farm,
+  model = "yolo26x-sem",
+  plot  = FALSE
+)
+# Share of the image covered by each class, in %
+cover <- table(as.vector(farm_sem$semantic_map))
+names(cover) <- pliman:::.cityscapes_classes[as.integer(names(cover)) + 1]
+sort(round(100 * prop.table(cover), 1), decreasing = TRUE)
+
+# (a) instances, numbered as in `traits`; (b) one colour per semantic class
+image_combine(
+  plot(farm_seg, show_id = TRUE, show_class = FALSE, show_conf = FALSE, cex = 0.25),
+  plot(labels),
+  plot(farm_sem, rainbow = FALSE, show_text = FALSE, alpha = 0.6),
+  ncol = 1, 
+  mar = 0.02,
+  cex = 1.2,
+  tag_levels = "a"
+)
+```
+
+The semantic model labels the cows, dogs and horse as `person`, because the urban
+vocabulary it was trained on has no animal classes. This is the practical meaning of
+the vocabulary limitation described above: the class map is only as useful as the
+classes the model knows.
+
+## Panoptic segmentation {#sec-panoptic}
+
+
+Instance and semantic segmentation answer complementary questions. The first
+separates individuals but ignores everything that is not an object of interest; the
+second covers every pixel but merges touching individuals of the same class.
+Panoptic segmentation unifies them [@kirillov2019panoptic]: every pixel receives
+a class and, if it belongs to a countable object (a *thing*, such as an animal,
+a fruit or a plant), also the identity of that object; amorphous regions
+(*stuff*, such as soil, grass, sky or water) receive a class only. A single
+result therefore supports both counting and cover estimation, which is the situation
+of many agronomic scenes: animals on a pasture together with the cover of grass and
+bare soil, weeds counted individually within a crop canopy, or fruits counted on a
+tree whose foliage, trunk and background are measured as areas.
+
+**pliman** 4.0 implements panoptic segmentation in `image_panoptic_dl()`,
+using Mask2Former [@cheng2022mask2former], a transformer that predicts a fixed
+set of *queries*, each with a class and a mask, and treats things and stuff in
+the same way. The default model has a Swin-T backbone [@liu2021swin] and was
+trained on COCO-Panoptic [@lin2014coco], with 133 classes (80 things and 53
+stuff). The ONNX graph contains only the network, which returns class and mask logits
+for each query; the panoptic merge runs in C++ and follows the reference
+post-processing: queries whose class probability exceeds a threshold are kept, each
+pixel is assigned to the query with the largest product of class probability and mask
+probability, segments that lose most of their own mask to other queries are discarded,
+and stuff segments of the same class are fused. The result contains a segment id
+map (pixel value = segment), a semantic class map, a table with one row per segment
+(class, thing or stuff, score, area, bounding box and centroid), the cover of each
+class and the share of pixels left unassigned (*void*). Because the segment
+ids are a label image, any pixel-level measurement, such as a color index, can be
+summarized per object or per stuff region with the same code as for instance masks.
+
+The COCO vocabulary includes animals, vehicles, people, grass, trees, dirt and sky,
+which makes it suitable for livestock and landscape scenes, but not crop- or
+symptom-specific classes. Other Mask2Former and MaskFormer checkpoints, for example
+models fine-tuned on agricultural classes, can be converted with the script
+distributed with the package (`inst/python/export_panoptic_onnx.py`); Python
+is needed only for this one-time conversion, and the exported file is then used like
+the built-in model. The network runs at $1024 \times 1024$ px and is slower than the
+YOLO models: on the computer of Case Study 6 of the article, a warm call took about
+2 s on the GPU and 14 s on the CPU. If the GPU is reset by the operating system during
+inference (for example, when its memory is exhausted), **pliman** repeats the call
+on the CPU instead of failing (Case Study 3 of the article).
+
+
+### Usage and returned object {#sec-panoptic-usage}
+
+```{r}
+#| label: panoptic-farm
+#| fig-cap: "Panoptic segmentation of the farm scene: every pixel has a class, and the animals (things) also have an identity."
+farm <- image_import("data/farm.jpg")
+pan <- image_panoptic_dl(farm, model = "mask2former-swin-t",
+                         score_threshold = 0.8, plot = TRUE)
+pan$counts                    # instances per thing class
+pan$coverage                  # area and percentage of the image per class
+head(pan$segments)            # one row per segment
+```
+
+The result is a list of class `image_panoptic_dl`. `panoptic` is an integer image with
+the segment id of each pixel (0 = void) and `semantic` an integer image with the class of
+each pixel (coded as `class_id + 1`); both follow the EBImage convention
+(`dim()[1]` is the width), so they can be passed to the measurement functions of
+**pliman** as label images. `segments` has one row per segment, with `label`,
+`is_thing`, `score`, `area`, `area_pct`, the bounding box and the centroid; `counts`
+tallies the thing instances and `coverage` the area of every class.
+
+```{r}
+#| label: panoptic-options
+# Keep only some classes (others become void) and color by instance
+pan2 <- image_panoptic_dl(farm,
+                          classes = c("cow", "horse", "sheep", "grass-merged", "dirt-merged"),
+                          type = "instance", min_area = 200,
+                          palette = c("grass-merged" = "forestgreen"))
+
+# A color index summarized per segment, using the segment id map as labels
+gli <- image_index(farm, index = "GLI", plot = FALSE)[[1]]
+tapply(as.vector(gli), as.vector(pan$panoptic), mean)
+```
+
+The thresholds behave like those of the reference implementation. A lower
+`score_threshold` (for example `0.5`) recovers more objects at the cost of more false
+positives; `overlap_threshold` controls how much of its own mask a query must keep after
+the pixel competition to become a segment; `fuse_stuff = FALSE` keeps the stuff segments
+of one class separate. The model needs about 2.9 GB of video memory at 1024 px; before it
+is loaded on the GPU, the cached GPU sessions of other models are released, and if it
+still does not fit it runs on the CPU. The estimate can be changed with
+`options(pliman.panoptic_vram_mb = ...)`. Speed gains on the GPU depend on compatible
+hardware.
+
+## Dense star-convex objects (StarDist) {#sec-stardist}
+
+Densely packed, touching, approximately convex objects — cell nuclei, spores, pollen
+grains, seeds in contact — defeat box-based detectors, because boxes of neighbouring
+objects overlap almost completely and NMS cannot separate them. StarDist represents
+each object as a **star-convex polygon**: for every pixel it predicts an object
+probability and the radial distances to the object boundary along a fixed set of rays.
+Instances are then recovered by non-maximum suppression over polygons rather than
+boxes, which separates touching convex objects reliably.
+
+```{r}
+#| label: stardist
+
+cells <- image_import("data/stardist.jpg")
+plot(cells)
+
+cells_seg <- image_segment_dl(
+  img            = cells,
+  model          = "stardist",
+  threshold      = 0.50,   # object probability threshold
+  iou_threshold  = 0.30,   # polygon NMS threshold
+  bbox           = FALSE,
+  plot = FALSE
+)
+
+image_combine(cells, cells_seg, cells_seg$labels, nrow = 1)
+
+nrow(cells_seg$results)
+
+hist(cells_seg$results$area,
+     breaks = 30,
+     main = "Object area distribution", xlab = "Area (pixels)")
+```
+
+> **Key references**
+>
+> - Schmidt, U., Weigert, M., Broaddus, C., & Myers, G. (2018). Cell detection with star-convex polygons. *MICCAI*, 265–273.
+> - Weigert, M., Schmidt, U., Haase, R., Sugawara, K., & Myers, G. (2020). Star-convex polyhedra for 3D object detection and segmentation in microscopy. *WACV*, 3666–3673.
+
+The distributed weights were trained on the Data Science Bowl 2018 nuclei corpus. They
+transfer well to other round, high-contrast, densely packed objects, but the
+star-convexity assumption is a real constraint: strongly concave or branched objects
+(pollen tetrads, germinating spores with hyphae, interlocking seeds) are not
+representable as star-convex polygons and will be truncated. For such targets,
+exemplar matching (@sec-persam) or a fine-tuned instance model is preferable.
+
+## Choosing a segmentation method {#sec-choosing-segmenter}
+
+The decision is driven by three questions: do individual objects need to be separated;
+is labelled training data available; and can the target be named in everyday language.
+
+: Selecting a segmentation approach. {#tbl-choosing}
+
+| Situation | Recommended approach | Section |
+|:---|:---|:---|
+| One dominant specimen; traits of the whole | Salient / dichotomous model (`rmbg-1.4`, `isnet-general-use`) | @sec-salient |
+| Several objects, COCO-like categories | `yolo26*-seg` instance segmentation | @sec-instance |
+| Several objects, custom category, labelled data available | Fine-tuned `yolo26*-seg` | @sec-case-study |
+| Several objects, custom category, **no** labelled data, nameable in plain language | Grounded-SAM with a text prompt | @sec-grounded-sam |
+| Many homogeneous objects, **no** labelled data, not nameable | PerSAM exemplar clicks | @sec-persam |
+| Dense, touching, convex objects (nuclei, spores, grains) | StarDist, or PerSAM at `feat_res = 1024` | @sec-stardist |
+| One specific object identified by location | SAM 2.1 point or box prompt | @sec-sam-prompt |
+| Per-pixel class fractions, individuals irrelevant | `yolo26*-sem`, or classical index classification | @sec-semantic |
+| Small objects in high-resolution imagery | Any detector or segmenter under sliced inference | @sec-sahi |
+| Routine, high-throughput production measurement | Fine-tuned model, benchmarked on a held-out split | @sec-case-study |
+
+The last row is the one most often skipped and the most important for published work.
+Zero-shot and few-shot methods are superb instruments for *reaching* a labelled
+dataset quickly. A quantitative claim should rest on a model whose error has been
+measured against ground truth on data it never saw — which is the subject of
+@sec-case-study.
+
+
+## Article Case Study 3: instance, semantic and panoptic segmentation {#sec-res-seg}
+
+
+To contrast the three segmentation modes described in
+@sec-instance to @sec-panoptic, they were applied to the
+AI-generated rural scene used in Case Study 2 (`farm.jpg`). Instance
+segmentation used `yolo26x-seg` with `box_threshold = 0.30`, semantic
+segmentation used `yolo26x-sem`, and panoptic segmentation used
+`mask2former-swin-t` with its default thresholds:
+
+```r
+farm <- image_import("data/farm.jpg") # synthetic demo scene
+
+# Instance segmentation: one mask and one row of traits per object
+farm_seg <- image_segment_dl(farm, model = "yolo26x-seg",
+                             box_threshold = 0.30, plot = FALSE)
+farm_seg$counts     # objects per class
+farm_seg$labels     # label image: pixel value = object id
+farm_seg$results    # 36 columns: position, size and shape
+shape <- efourier(farm_seg$contours) # elliptical Fourier
+
+# Semantic segmentation: one class per pixel
+farm_sem <- image_segment_dl(farm, model = "yolo26x-sem",
+                             plot = FALSE)
+cover <- table(as.vector(farm_sem$semantic_map))
+round(100 * prop.table(cover), 1) # % of image per class id
+
+# Panoptic segmentation: one mask per thing + stuff regions
+farm_pan <- image_panoptic_dl(farm, plot = FALSE)
+farm_pan$segments   # one row per thing or stuff segment
+farm_pan$coverage   # % of image per class
+
+image_combine(
+  plot(farm_seg, show_id = TRUE, show_class = FALSE,
+       show_conf = FALSE),
+  plot(farm_seg$labels),
+  plot(farm_sem, rainbow = FALSE, show_text = FALSE),
+  ncol = 1, tag_levels = "a"
+)
+```
+
+Instance segmentation returned 17 objects (4 cars, 5 people, 3 cows, 2 dogs, 1 truck,
+1 horse and 1 airplane), each numbered in the overlay (@fig-segmentation, panel a).
+The result has two complementary representations. The label image
+(@fig-segmentation, panel b) stores, for every pixel, the number of the object it
+belongs to (0 for background), so that any pixel-level measurement, such as a color
+index or a spectral band, can be summarized per object with standard R code. The
+results table has one row per object and 36 columns, grouped into identification and
+position, size, and shape descriptors (@tbl-traits).
+
+::: {#tbl-traits}
+| Group | Columns | Cow (15) | Dog (6) |
+|:---|:---|---:|---:|
+| Identity, position | `id`, `label`, `score`, box limits, centroid (`cx`, `cy`) |  |  |
+| Size | `area` | 81 001 | 16 070 |
+|  | `perimeter` | 2 226 | 1 073 |
+|  | `length`, `width` | 493, 342 | 211, 178 |
+|  | also `area_ch`, `caliper`, radii, diameters, ellipse axes |  |  |
+| Shape | `solidity` (area / convex-hull area) | 0.73 | 0.58 |
+|  | `elongation` (1 $-$ width / length) | 0.31 | 0.15 |
+|  | `circularity_norm` ($4\pi A/P^2$) | 0.21 | 0.18 |
+|  | `eccentricity` | 0.71 | 0.60 |
+|  | also `convexity`, `radius_ratio`, orientation (`theta`) |  |  |
+
+: Per-object descriptors returned by `image_segment_dl()` for
+instance segmentation (36 columns), with the values of two objects of
+@fig-segmentation, panel a. Sizes are in pixels; the full table for all 17 objects
+is returned by the code of this case study.
+:::
+
+These descriptors separate individuals that a count alone would treat as equal. The cow
+in the foreground (object 15) covered five times the area of a dog (object 6), and
+the dogs had a lower solidity (0.68 and 0.58) than compact objects such as the cars
+(0.89--0.96), because legs and tails leave concavities in their outlines. In a real
+study, the same columns describe the size and shape of leaves, fruits or animals and
+can be analyzed directly, for example by aggregating them per class with
+`aggregate()` or relating them to treatments in a mixed model; their contours
+can also be passed to elliptical Fourier analysis. The masks also expose the errors of
+the model: the distant sheep near the fence was segmented but labeled as a cow
+(object 16), so labels must be checked before traits are aggregated by class. As in
+Case Study 2, these values describe software behavior on a synthetic image and are
+given in pixels; on real images, a reference object or the image resolution converts
+them to physical units.
+
+Because traits are computed from the masks, any post-processing of the masks changes
+them. In **pliman**, applying such post-processing, and checking its effect, only
+requires an extra argument in the same call, with the radius in pixels, for example
+`image_segment_dl(farm, model = "yolo26x-seg", erode = 10)`. Five operations
+are available, each applied to one object at a time: `filter` (median filter)
+removes isolated pixels and smooths jagged outlines, and is a safe default for noisy
+masks; `erode` shrinks the mask, which removes a halo of background around the
+object or separates objects joined by a thin bridge; `dilate` grows it, which
+recovers a boundary placed slightly inside the object; `opening` (erosion
+followed by dilation) removes thin protrusions and small islands, such as a stray
+piece of background attached to a fruit; and `closing` (dilation followed by
+erosion) fills small gaps and holes, for example reconnecting a leaf crossed by a
+stem. To illustrate their effect, we re-ran the segmentation of
+@fig-segmentation with each operation, all with a radius of 10 px
+(this book). The median filter changed areas
+by less than 2% and only smoothed the outlines. Erosion and dilation changed the total
+masked area by $-32$% and $+23$%, and their effect depended on object size and shape:
+erosion removed 16% of the car (object 1), 25% of the cow (object 15) and 57% of the
+dog (object 6), because a strip of fixed width is a larger share of a small or slender
+object. Opening was the most instructive case: it reduced the total area by only
+2.8%, and the car and the cow by less than 1%, yet it removed 23% of the dog,
+whose legs and tail are thinner than twice the radius. The dog became a compact blob,
+with solidity rising from 0.58 to 0.78 and normalized circularity from 0.18 to 0.41.
+Shape descriptors are therefore much more sensitive to mask post-processing than
+areas, and a radius is small or large only relative to the thinnest structure of
+interest, such as a petiole, an awn or a leg. Post-processing is thus a methodological
+choice rather than a cosmetic one: the operation and radius should be chosen for the
+target organ, applied identically to all images that are compared, and reported with
+the results.
+
+Semantic segmentation assigned every pixel to one of 13 classes
+(@fig-segmentation, panel c). Terrain occupied 41.6% of the image, sky 24.3%,
+vegetation (trees and shrubs) 10.7%, cars 3.7%, the truck 2.4% and the road 2.0%.
+The class *person* accounted for 13.3% of the image, but that area includes
+the cows, dogs and horse: the pre-trained weights follow the urban Cityscapes
+vocabulary [@cordts2016cityscapes], which has no animal classes, so animals are
+mapped to the nearest known class. The example therefore illustrates both the
+usefulness of a per-pixel class map, from which cover fractions follow directly, and
+the reason why agricultural cover estimates require a model trained on agricultural
+classes (@sec-semantic).
+
+Panoptic segmentation combined both views in a single pass (Fig. 2 of the article,
+panel 6). It returned 20 segments: 15 things (5 people, 4 cars, 2 cows, 2 dogs,
+1 truck and 1 airplane) and 5 stuff regions. Grass covered 41.2% of the image, sky
+24.5%, trees 10.0%, the road 2.5% and the dirt track 1.6%, while 1.3% of the
+pixels were left unassigned. The cover of the dominant classes agreed with the
+semantic map (41.6% terrain and 24.3% sky), but the COCO vocabulary has animal
+classes, so cows (4.7% of the image) and dogs (1.5%) were no longer merged into
+*person*, and each animal kept its own mask. The same result thus provides a
+count per class, an area per object and the cover of the background classes, which in
+a real pasture would correspond to stocking, animal size and forage cover. Its errors
+differ from those of the YOLO models: at the default score threshold (0.8), the horse
+and the distant sheep were not retained and their pixels were absorbed by the grass
+region; lowering the threshold to 0.5 recovered both, but labeled them as cows.
+Thresholds therefore trade missed objects for wrong labels, and, as for the other
+models, labels must be checked before they are aggregated. The CPU and GPU runs
+produced the same segments, with areas differing by at most two pixels. During these
+tests the GPU (4 GB of memory) was reset by Windows when the panoptic model was run
+after the YOLO26x models in the same R session; `image_panoptic_dl()`
+detected the reset, repeated the call on the CPU with a warning and returned the same
+result.
+
+![Instance and semantic segmentation of the AI-generated rural scene
+(`farm.jpg`; synthetic image used for demonstration only). (a) Instance
+segmentation with `yolo26x-seg`: 17 objects, numbered as in the table of
+descriptors (@tbl-traits). (b) Label image of the same result: each
+object is a region of pixels with its own value, 0 being the background.
+(c) Semantic segmentation with `yolo26x-sem`: one color per class (e.g., sky,
+vegetation, terrain, road, car); animals are assigned to the class *person*
+because the urban training vocabulary has no animal classes.](figures/fig08_segmentation/fig_segmentation.jpg){#fig-segmentation}
+
+
+## Argument reference {#sec-args-segmentation}
+
+The tables below are generated from the help pages of the installed version of **pliman**, so names, defaults and descriptions match the package that renders the book.
+
+### `image_segment_dl()` {#sec-args-image-segment-dl}
+
+```{r}
+#| label: args-image-segment-dl
+#| echo: false
+arg_table("image_segment_dl")
+```
+
+### `image_segment_sahi()` {#sec-args-image-segment-sahi}
+
+```{r}
+#| label: args-image-segment-sahi
+#| echo: false
+arg_table("image_segment_sahi")
+```
+
+### `image_segment_dl_batch()` {#sec-args-image-segment-dl-batch}
+
+```{r}
+#| label: args-image-segment-dl-batch
+#| echo: false
+arg_table("image_segment_dl_batch")
+```
+
+### `image_panoptic_dl()` {#sec-args-image-panoptic-dl}
+
+```{r}
+#| label: args-image-panoptic-dl
+#| echo: false
+arg_table("image_panoptic_dl")
+```

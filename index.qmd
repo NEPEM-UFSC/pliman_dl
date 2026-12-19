@@ -1,0 +1,135 @@
+# Preface {.unnumbered}
+
+```{r}
+#| include: false
+source("_common.R")
+```
+
+This book is the supplementary material of the article *From pixels to statistics in
+one language: native deep learning in R with pliman 4.0* (Olivoto and Machado,
+submitted to *Computers and Electronics in Agriculture*). The article states what
+**pliman** 4.0 does and shows the evidence; this book documents how. It describes every
+deep-learning function cited in the article, with its arguments, the object it returns,
+a reproducible example and the reasoning behind its defaults, and it holds the
+methodological detail that the article summarizes: the benchmark protocol, the tracking
+algorithms, the counting experiments and the life cycle of custom datasets.
+
+## How to cite {#sec-cite .unnumbered}
+
+Please cite the article and, when you use a procedure documented here, this book:
+
+> Olivoto, T., & Machado, M. L. (2026). *Native deep learning in R with pliman 4.0:
+> supplementary book* (Version 1.0). Zenodo. https://doi.org/10.5281/zenodo.XXXXXXX
+
+Each release of the book is archived on Zenodo with its own DOI, so the version cited in
+the article remains available after later updates.
+
+## Where the article points {#sec-map .unnumbered}
+
+| Article | Book |
+|:---|:---|
+| Section 2.1, one verb per question (Fig. 1, Table 1) | @sec-article-tasks |
+| Section 2.2, one call instead of a pipeline (Fig. 2) | @sec-segmentation, @sec-bench-python |
+| Section 2.3, the layered R/C++ engine | @sec-engine-chapter |
+| Section 2.4, what the modules add to the networks | @sec-salient, @sec-detection, @sec-segmentation, @sec-prompted |
+| Section 2.5, video, tracking and depth-aware detection | @sec-video, @sec-first-plane, @sec-auxiliary |
+| Case Study 1, salient segmentation | @sec-salient |
+| Case Study 2, detection, oriented boxes, custom models, SAHI | @sec-detection, @sec-case-study |
+| Case Study 3, instance, semantic and panoptic segmentation | @sec-segmentation |
+| Case Study 4, prompt-based segmentation | @sec-prompted |
+| Case Study 5, video counting and the first-plane filter | @sec-video, @sec-first-plane, @sec-video-mosaic, @sec-review-dl |
+| Case Study 6, comparison with Python | @sec-benchmark |
+| Case Study 7, dataset life cycle and labeling effort | @sec-fewshot, @sec-sam3-labelling, @sec-case-study |
+
+## Data {#sec-data .unnumbered}
+
+Small example images are distributed with the book in the folder `data/`. Videos,
+annotated datasets and trained models are too large for a code repository; they are
+deposited on Zenodo (https://doi.org/10.5281/zenodo.XXXXXXX) and listed, with their
+checksums, in `data_manifest.csv`. The helper `get_data()`, defined in `_common.R` and
+used throughout the book, returns the local path of a file and downloads it on first
+use. To work from a local copy, set the environment variable `PLIMANDL_DATA` to the
+folder that holds the files. The helper `arg_table()` builds the argument tables of the
+book from the help pages of the installed **pliman**, so that they always match the
+version in use.
+
+```{r}
+#| eval: false
+# install.packages("pak"); pak::pak("NEPEM-UFSC/pliman")
+library(pliman)
+source("_common.R")            # get_data(), arg_table(), fig_path()
+video <- get_data("toras.mp4") # downloaded from Zenodo on first use
+```
+
+## How to read this book {#sec-howto .unnumbered}
+
+### Purpose and intended audience {#sec-purpose .unnumbered}
+
+This book accompanies the article and serves two distinct readerships.
+For **reviewers and methodologists**, it provides the algorithmic detail, exact
+parameterization, and honest statements of scope needed to evaluate the claims made
+in the paper. For **practising researchers** — plant scientists, agronomists,
+breeders, plant pathologists, entomologists, animal scientists, and ecologists — it
+is a self-contained operational manual: every workflow is presented with its
+biological rationale, a runnable code block, the structure of the object it returns,
+and guidance on how to choose parameters for a new study system.
+
+Readers interested only in applying a specific technique may navigate directly to the
+relevant section; each is written to stand alone. Readers evaluating the framework as
+a whole should begin with @sec-design, which describes the execution model that the
+remainder of the document depends on.
+
+### Code conventions {#sec-conventions .unnumbered}
+
+Code blocks in this book fall into three categories, identified by an
+annotation in the preceding text:
+
+| Category | Rendering behaviour | Reason |
+|:---|:---|:---|
+| **Executed** | Runs when the document is rendered; output shown | Fast, deterministic, depends only on bundled or cached assets |
+| **Long-running** | Shown but not executed (`eval: false`) | Requires model training, large downloads, video encoding, or GPU time exceeding reasonable render budgets |
+| **Interactive** | Shown but not executed (`eval: false`) | Requires mouse input in a graphics device (`graphics::locator()`), a connected camera, or a console menu; cannot execute in a non-interactive render |
+
+Interactive chunks are the core of the human-in-the-loop annotation workflow
+(@sec-fewshot) and are documented with the exact sequence of clicks and keystrokes
+required, so that the procedure can be followed and audited even though it cannot be
+captured in a static render.
+
+### Reproducing the examples {#sec-repro-setup .unnumbered}
+
+The examples use a working directory containing the example images and videos
+referenced throughout. Model weights are downloaded on first use into a persistent
+per-user cache (@sec-model-cache) and are therefore fetched once, not once per
+session. Timings reported in this document were obtained on the hardware listed in
+@sec-hardware-baseline; absolute values will differ across machines, but the relative
+ordering of methods is generally stable.
+
+```{r}
+#| label: library-load
+#| eval: false
+
+library(pliman)
+
+# All relative paths below resolve against this directory
+# (working directory is set by _common.R)
+```
+
+A note on rendering: the setup chunk above detects whether **pliman** is installed. If
+it is not, chunks that would call it are skipped while their code remains displayed,
+so this book can be rendered and read in full without installing anything. The
+`sessionInfo()` output in @sec-session-info records which configuration actually
+produced the rendered copy.
+
+### A note on terminology {#sec-terminology .unnumbered}
+
+Throughout this book, **detection** means predicting an axis-aligned or
+oriented bounding box per object; **instance segmentation** means predicting a
+distinct pixel mask per object; **semantic segmentation** means assigning a class to
+every pixel without separating individuals; and **salient-object segmentation** (or
+background removal) means separating a single dominant foreground from its
+background. **Zero-shot** denotes inference on categories never seen during training,
+guided by a text prompt. **One-shot** and **few-shot** denote inference guided by one
+or a handful of user-supplied visual examples. These distinctions matter because they
+determine which function and which model family apply to a given phenotyping question
+(@sec-choosing-segmenter).
+

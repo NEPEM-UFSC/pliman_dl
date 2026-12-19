@@ -1,0 +1,1248 @@
+# Building datasets {#sec-fewshot}
+
+```{r}
+#| include: false
+source("_common.R")
+```
+
+
+## Article Case Study 7: the YOLO dataset life cycle {#sec-res-dataset}
+
+
+Pretrained models recognize the 80 everyday classes of COCO, but most agricultural
+questions concern objects that no public model knows: a pest at a given instar, a seed
+defect, a disease symptom, the pods of a cultivar. Answering them requires a custom
+detector or segmenter, and the main cost of a custom model is not its training but its
+dataset [@kamilaris2018deep]. Labeling, checking and enriching thousands of objects
+usually involves several tools: an annotation program, scripts that convert between
+formats, an augmentation library and a training framework, each with its own
+conventions, file formats and installation. Every hand-off between them is a place where
+labels are lost, coordinates are flipped or a validation image leaks into the training
+set, and the steps are rarely recorded in a form that another group can rerun.
+**pliman** 4.0 covers the whole life cycle of a YOLO dataset inside R, with more than
+50 functions that share a single argument style and read and write the standard
+Ultralytics layout (`images/`, `labels/`, `data.yaml`). Three
+properties follow from this design. First, the whole life cycle is one R script, so the
+dataset behind a published model can be rebuilt from the raw images by anyone who runs
+it. Second, no step locks the dataset in: every intermediate dataset can be opened by any
+other YOLO tool, and any YOLO dataset, wherever it was made, enters the life cycle at
+any stratum. Third, the steps that read every label of a dataset (statistics, audit,
+splitting, balancing, tiling, duplicate search) run in compiled C++ code with parallel
+threads; a dataset of 2,199 images and 319,230 annotated objects, for example, is
+summarized by `yolo_dataset_stats()` in less than a second. Long steps can run as
+RStudio background jobs (`as_job = TRUE`), leaving the R session free.
+
+@fig-dataset-pipeline organizes these functions as a hierarchy of five
+dataset states linked by a central path: raw images, a labeled dataset, a clean dataset,
+a training-ready dataset and, finally, a trained model. Each state sits on the boundary
+between two strata, as the output of one and the input of the next; around it, the
+operations of its stratum are grouped by kind, and their arrows converge on it. Each node
+gives the main **pliman** function that performs it (in typewriter font); for the
+label sources grouped under `yolo_dataset_export()`, the node gives the value of
+its `model` argument (e.g., `model = "persam"` or
+`model = "grounded-sam"`), and `model = NULL` selects the color-index
+segmentation; where a function has a shorter alias (e.g., `yolo_anonymize()` for
+`yolo_dataset_anonymize()`), the figure gives the alias. The strata are
+described below in the same order. Two features of the
+figure deserve attention before the details. The thick golden rail on the right is a
+shortcut: `yolo_train_workflow()` goes from a folder of unlabeled images to a
+trained model in a single call, labeling four sampled images with PerSAM from one
+clicked example, cropping, augmenting and tiling them, training a YOLO model and
+exporting it to ONNX. The resulting model is a first draft: it pre-labels the rest of the
+folder, which then enters the full life cycle at the review step, where correcting labels
+is much faster than drawing them. The second feature is that the life cycle is not linear. Four feedback loops connect distant strata: the images on which
+the model fails are sent back to the review to be relabeled; the classes with the
+lowest accuracy guide class balancing and augmentation; the trained model pre-labels new
+images (active learning); and the deployed model, used in the field, produces the next
+batch of images. Two methods that look alike are also related: the tiles used for
+training are cut in the same way as the slices of sliced inference at prediction time,
+so that a model trained on tiles sees objects at the scale it will meet when deployed.
+
+In the first stratum (sources), a dataset can start from unlabeled images (one image, a list or a
+whole folder), whether field or laboratory photographs read with `image_import()`,
+crops of a drone orthomosaic (`mosaic_crop()`) or frames sampled from a video
+(`video_to_frames()`), or from existing annotations: CSV tables, COCO and Pascal VOC files are
+converted with `yolo_dataset_convert()`, exports of the Ultralytics platform are
+imported with `yolo_dataset_from_ndjson()`, folders of images grouped by class
+become a classification dataset with `yolo_dataset_classify()`, and archives
+are opened with `yolo_dataset_unzip()`.
+
+In the second stratum (annotation), labeling is where most time is spent, and **pliman** offers
+several levels of automation behind a single function, `yolo_dataset_export()`.
+Boxes can be drawn by hand (two clicks per box, without any model); objects on a uniform
+background can be labeled by the color-index segmentation of
+`analyze_objects()`, which has been used in **pliman** since its first
+version [@olivotoLightsCameraPliman2022]; and the foundation models of
+Section 3 of the article label objects from a single clicked example (PerSAM), from a
+text prompt (Grounded-SAM), from exemplar boxes or a short concept that SAM 3 extends to
+every instance on the image (@sec-sam3-labelling), or as the salient foreground. Once a first model exists, it
+labels new images itself (pseudo-labeling), with sliced inference for small objects.
+For object types that recur across many images, `yolo_fewshot_fit()` learns a
+prototype from three to five clicked examples, and `yolo_dataset_autolabel()`
+applies it to a whole folder, writing labels, splits and preview images in one pass.
+Keypoints for pose models are labeled with `yolo_dataset_label_pose()`, which
+draws the bounding box from the clicked points, and an existing detection dataset is
+upgraded to instance segmentation by `yolo_dataset_to_segment()`, which uses
+each box as a prompt for SAM 2.1. Whatever the source, the labels are checked in
+`yolo_dataset_review()`: the user clicks false positives to remove them, draws
+missed objects, relabels an image or appends detections from a model or a text prompt,
+in batch, until `<Esc>`. Every label file is backed up before it is changed, and
+`yolo_dataset_undo()` reverts the last operation.
+
+The third stratum (curation and checking) deals with errors, which are silent in a
+dataset: training runs, but the model learns them. `yolo_dataset_describe()`, `yolo_dataset_stats()` and
+`yolo_dataset_preview()` show the number of images per split, objects per class,
+box sizes and object density. `yolo_dataset_audit()` finds orphan or corrupt
+files, coordinates outside the image, malformed or empty labels and file-name collisions,
+and repairs them with `repair = TRUE`. `yolo_dataset_dedup()` computes
+64-bit perceptual hashes in compiled code to find near-identical images, which are
+common in field campaigns (consecutive frames, overlapping drone photographs); when such
+images fall in both the training and the validation or test sets, they inflate the
+reported mAP, and the function moves them to quarantine. Images that show people or
+vehicles can be anonymized before a dataset is shared, by blurring faces, workers and
+license plates while the object labels remain untouched (`yolo_dataset_anonymize()`).
+Finally, classes can be kept or dropped (`yolo_dataset_filter()`), datasets from
+different seasons or projects joined with a map between their class names
+(`yolo_dataset_merge()`), splits redrawn with multi-label stratification so that
+every class is represented in each split (`yolo_dataset_split()`), and images
+resized with their labels (`yolo_dataset_resize()`).
+
+The fourth stratum (enrichment) addresses the fact that agricultural datasets are often
+small and unbalanced, and that their objects are often small in large images. `yolo_dataset_tiling()` cuts large
+images, such as drone orthomosaics, into overlapping tiles and clips boxes and polygons
+to each tile, in the same way that sliced inference (Section 3 of the article)
+does at prediction time. `yolo_dataset_balance()` raises rare classes by
+pasting their objects onto other images, with random scale and rotation, luminance
+matching and soft edges (`yolo_dataset_copypaste()`), or by over- or
+undersampling. `yolo_dataset_augment()` applies offline geometric and
+photometric transformations (flips, rotation, perspective, brightness, contrast, noise,
+blur, cutout, mosaic, relocation of objects towards the image borders and scrambling) to
+the training split only, recomputing every box and polygon. Negative images, which
+contain none of the target objects and are recommended to reduce false positives, are
+added from real backgrounds (`yolo_dataset_add_background()`), generated as one
+of 20 synthetic scenes such as crop rows, soil, straw or a laboratory bench
+(`yolo_background_synth()`), or obtained by scrambling tiles of the dataset's own
+images (`yolo_dataset_scramble()`). Each of these steps writes files with a
+recognisable suffix and has a matching `*_clean()` or `*_undo()` function,
+so that the dataset can always be returned to its original state. Before training,
+`yolo_dataset_report()` writes an interactive HTML report with a health score,
+class balance and the results of the integrity checks, which can accompany the dataset
+when it is published.
+
+In the fifth stratum (training, evaluation and deployment), training is the only step that is not done by
+**pliman** itself, and its speed depends almost entirely on the GPU. We recommend
+training in Google Colab, which provides free, time-limited GPU sessions:
+`yolo_dataset_zip()` packs the dataset into a single archive to upload, and the
+results downloaded after training are read back with `yolo_results()`. When a
+powerful local GPU is available, `yolo_train()` trains from R, installing
+Ultralytics on demand, with early stopping, checkpoints and, in RStudio, execution as a
+background job; if a session is interrupted, `yolo_checkpoint_recover()` finds
+the last checkpoint and rescues its weights. On a CPU or a small GPU, training a YOLO
+model can take many hours, and Colab is then the faster option. `yolo_export()`
+converts the trained weights to ONNX and stores them in the **pliman** model folder,
+optionally in half precision (`yolo_export_fp16()`) or as a TensorRT engine
+(`yolo_export_engine()`), whose speed-up depends on GPUs with native support
+(e.g., Tensor Cores); `yolo_benchmark()` measures the actual gain on the user's
+own hardware. The model is then evaluated on the test split with `yolo_model_test()`
+(precision, recall, mAP and counting error), its errors are broken down into the TIDE
+categories [@bolya2020tide] with `yolo_error_analysis()`, and
+`yolo_explain()` shows which image regions drive each detection. From that point,
+the model is used by name in every function of Section 3 of the article
+(e.g., `image_detect_dl(img, model = "pods")`), including batch, sliced and
+video inference (`video_detect_dl()`), and it can be shared with the community
+through the **pliman** model zoo (`pliman_model_share()`), from which
+other users load it by name. It can also label the next batch of images with
+`model = "best.onnx"` in `yolo_dataset_export()`, closing the
+active-learning loop: each cycle starts from better labels and needs fewer corrections,
+so the effort per labeled object falls as the dataset grows.
+
+Seen as a whole, the life cycle in @fig-dataset-pipeline replaces a chain of
+separate programs with one environment in which the same object, a folder in the
+Ultralytics layout, passes from function to function. The user never leaves R, never
+writes conversion code between tools, and can undo any step; the analyst who will later
+measure, count or map the detected objects (Section 3 of the article)
+works in the same session and with the same images that were used
+to build the model.
+
+The code below illustrates the life cycle for a hypothetical dataset of soybean pods; the
+calls for strata 3 and 4 are optional and can be run in any order.
+
+```r
+# Shortcut: one call, from unlabelled photos to a draft model
+yolo_train_workflow("photos/", class_names = "pod",
+                    task = "segment", output_name = "pods_v0")
+
+# 2. Label from a text prompt, then review in batch
+yolo_dataset_export("photos/", model = "grounded-sam",
+                    prompt = "soybean pod", class_names = "pod",
+                    task = "segment", dir = "pods")
+yolo_dataset_review("pods")    # remove, add or relabel
+
+# 3. Curate and check
+yolo_dataset_audit("pods", repair = TRUE)
+yolo_dataset_dedup("pods", action = "quarantine")
+
+# 4. Enrich the training split
+yolo_dataset_augment("pods", copies = 2, flip_h = TRUE,
+                     brightness = TRUE)
+yolo_dataset_scramble("pods", n = 30)   # negative images
+yolo_dataset_report("pods")             # HTML report
+
+# 5. Train (Colab or local GPU), evaluate and use
+yolo_dataset_zip("pods")                # upload to Colab
+# yolo_train("pods", model = "yolo26n-seg", epochs = 100)
+yolo_export("best.pt", output_name = "pods")
+yolo_model_test("pods", data = "pods", split = "test")
+image_segment_dl(image_import("field.jpg"), model = "pods")
+```
+
+![The YOLO dataset life cycle in **pliman** 4.0, from raw images to a
+deployed model, in five strata (colored lanes). Filled nodes are the dataset states on
+the central path; each sits on the boundary between two strata, as the output of one
+and the input of the next. Open nodes are operations, grouped by kind where dashed
+outlines are shown, and each gives the **pliman** function that performs it
+(typewriter font; for the label sources framed by `yolo_dataset_export()`, the
+value of its `model` argument). The golden rail is the one-call shortcut
+`yolo_train_workflow()`; dashed arrows are feedback loops between strata, and
+the dotted arrow relates tiling during training to sliced inference (SAHI) during
+deployment. All intermediate datasets use the standard Ultralytics layout.](figures/fig13_dataset_pipeline/Figure_dataset_pipeline.png){#fig-dataset-pipeline}
+
+## Annotation as the binding constraint {#sec-annotation-problem}
+
+For most research groups, the obstacle to deploying a custom detector is not model
+architecture, compute, or statistical expertise. It is the cost of labelling. A dataset
+of 300 canopy photographs with 150 capsules each contains 45 000 objects. At a
+generous two seconds per box, that is 25 hours of concentrated clicking — and it must
+be repeated for every new species, organ, growth stage, or imaging setup. In practice
+this cost is why many promising phenotyping applications are never attempted, and why
+those that are attempted often rely on datasets too small to generalize.
+
+The conventional response is to outsource annotation to a commercial platform, which
+introduces cost, data-governance constraints, and a dependency on an external service
+that may not outlive the project. **pliman** instead reduces the labelling cost
+directly, by combining foundation-model priors with a human-in-the-loop review
+protocol, and keeps the entire process inside R and on the researcher's own machine.
+
+The design principle is explicit: **the human supplies judgement; the machine supplies
+labour.** The researcher decides what counts as an object and verifies every output;
+the machine proposes boxes and polygons. This retains the scientific accountability of
+manual annotation while removing most of its mechanical burden, and — because every
+proposal is reviewed — it does not inherit the foundation models' errors silently.
+
+## Interactive prototype fitting {#sec-fewshot-fit}
+
+`yolo_fewshot_fit()` builds a reusable *visual prototype model* from clicks on a small
+number of reference images. The resulting object stores the prototype vectors, not the
+images, and can be applied to new images, saved, and shared.
+
+```{r}
+#| label: fewshot-fit
+#| eval: false
+
+# INTERACTIVE
+#
+#  1. Each reference image opens in the plot window.
+#  2. Click 2-5 representative instances, then press <Esc> (or right-click).
+#  3. The engine segments all matching objects and displays the overlay.
+#  4. The console offers a review menu:
+#       <Enter>   accept the detections and continue to the next image
+#       r         remove false positives  (click each one to delete, <Esc> when done)
+#       a         add missed boxes        (click two opposite corners per box, <Esc> when done)
+#       t <value> set a new confidence threshold and re-run this image
+#       s         resample exemplar points for this image
+#       q         abort
+#
+#  Steps 3-4 repeat until accepted, so corrections accumulate within one image
+#  before moving on.
+
+model_logs <- yolo_fewshot_fit(
+  img            = "logs_fs",          # directory, vector of paths, or Image list
+  label          = "log",
+  task           = "segment",       # "segment" for polygons, "detect" for boxes
+  method         = "sam",           # SAM 2.1 exemplar matching
+  conf_threshold = 0.55,
+  rainbow        = TRUE,
+  engine         = "gpu"
+)
+
+print(model_logs)
+plot(model_logs, rainbow = TRUE)
+```
+
+
+: Parameters of `yolo_fewshot_fit()`. {#tbl-fewshot-fit}
+
+| Parameter | Default | Description |
+|:---|:---|:---|
+| `img` | *required* | Directory, vector of image paths, or list of `Image` objects used as references |
+| `points` | `NULL` | Exemplar coordinates supplied programmatically, bypassing interaction |
+| `sample` | `NULL` | Number of images to sample from `img` when the reference set is large |
+| `label` | `"object"` | Class name assigned to all instances |
+| `task` | `c("segment", "detect")` | Produce polygons or bounding boxes |
+| `conf_threshold` | `0.5` | Similarity threshold for accepting a match |
+| `radius` | `NULL` | Expected object radius in pixels; when supplied, constrains candidate scale |
+| `min_dist` | `12` | Minimum separation between object centres, in pixels |
+| `min_area`, `max_area` | `NULL` | Area bounds filtering implausible instances |
+| `max_objects` | `NULL` | Cap on instances per image |
+| `method` | `c("sam", "persam", "adaptive")` | `"sam"` / `"persam"` use SAM 2.1 exemplar matching; `"adaptive"` uses classical adaptive morphology, which is fast and effective on high-contrast backgrounds |
+| `engine`, `device_id` | `c("gpu","cpu")`, `-1` | Execution configuration (see @sec-persam-device for the SAM device policy) |
+| `rainbow`, `show_class`, `show_conf`, `badge` | `TRUE` | Overlay rendering during review |
+| `interactive` | `base::interactive()` | Enable the click-and-review loop; `FALSE` requires `points` |
+| `plot`, `verbose` | `TRUE` | Rendering and messaging |
+
+The `"adaptive"` method deserves emphasis because it is often overlooked: for seeds on
+a scanner, leaves on a light box, or grains on a contrasting tray, classical adaptive
+morphology is both faster than SAM and more accurate, since the segmentation problem
+is genuinely easy and a foundation model adds only latency.
+
+## Assisted dataset export {#sec-dataset-export}
+
+`yolo_dataset_export()` is the primary route from raw images to a standards-compliant
+YOLO dataset. It orchestrates annotation — by exemplar clicks (`model = "persam"`),
+by a text prompt (`model = "grounded-sam"`), by exemplar boxes, points or a concept
+(`model = "sam3"`, @sec-sam3-labelling), by an existing model, by classical
+contour extraction (`model = NULL`), or by **pure manual 2-click bounding-box
+drawing** (`model = "manual"`, or `"box"` / `"boxes"` / `"draw"`, requiring zero AI
+models or GPU) — then writes the `images/`, `labels/`, and `data.yaml` structure with
+train/validation/test partitions, and optionally exports visual review overlays.
+
+```{r}
+#| label: dataset-export
+#| eval: false
+
+# INTERACTIVE few-shot bootstrap from 10 unannotated field photographs
+
+dataset_capsules <- yolo_dataset_export(
+  img           = "logs_ds",
+  class_names   = "log",
+  task          = "detect",            # or "segment" for polygons
+  model         = "persam",            # exemplar-driven annotation
+  split_ratio   = c(0.70, 0.20, 0.10), # train / validation / test
+  sim_threshold = 0.65,
+  show_labels   = FALSE,
+  as_job        = FALSE
+)
+```
+
+: Principal parameters of `yolo_dataset_export()`. The function additionally accepts the full sliced-inference parameter set (`sahi`, `slice_height`, `slice_width`, `overlap_*`, `match_metric`, `match_threshold`, `full_image_inference`) with the semantics documented in @tbl-sahi-params. {#tbl-dataset-export}
+
+| Parameter | Default | Description |
+|:---|:---|:---|
+| `img` | *required* | Directory, vector of image paths, or `Image` list to annotate |
+| `model` | `NULL` | Annotation engine: `"manual"` (or `"box"`/`"draw"`, 2-click manual boxes with zero AI models), `"persam"`, `"grounded-sam"`, `"sam3"` or `"efficientsam3"` (@sec-sam3-labelling), a path to custom weights, or `NULL` for classical contour extraction |
+| `annotations` | `"auto"` | Source of annotations when importing existing labels |
+| `dir` | `NULL` | Output dataset directory |
+| `task` | `c("detect", "segment")` | Write boxes or polygons |
+| `class_names` | `"object"` | Class name(s); length determines the number of annotation passes per image |
+| `class_id` | `NULL` | Explicit class indices, when appending to an existing schema |
+| `prompt` | `NULL` | Text prompt (Grounded-SAM, SAM 3), exemplar coordinates (PerSAM, SAM 3) or exemplar boxes (SAM 3). Supplying it disables interaction |
+| `prompt_mode` | `c("first", "each")` | Prompt only on the first image and reuse the accumulated prototypes, or prompt on every image |
+| `interactive` | *auto* | Enable the click-and-review loop; defaults to `TRUE` when `prompt` is absent, a model is given, and the session is interactive |
+| `sim_threshold` | `0.5` | Exemplar similarity threshold |
+| `min_dist` | `20` | Minimum object separation, in pixels |
+| `box_threshold`, `text_threshold` | `0.25` | Grounded-SAM detection and token thresholds |
+| `iou_threshold` | `0.5` | Overlap suppression threshold |
+| `feat_res` | `256` | PerSAM similarity resolution (@tbl-persam-featres) |
+| `max_objects` | `NULL` | Cap on instances per image |
+| `revise_tiles` | `FALSE` | PerSAM and SAM 3: label each image part by part, for many small objects (@sec-revise-tiles). `TRUE` chooses the number of parts; `2` is a 2 × 2 grid and `c(3, 2)` is 3 columns by 2 rows |
+| `split_ratio` | `c(0.7, 0.2, 0.1)` | Train / validation / test proportions |
+| `n_points` | `40L` | Vertices retained per polygon when `task = "segment"` |
+| `min_area` | `15` | Discard annotations below this pixel area |
+| `filter_edge` | `FALSE` | Drop implausible objects touching the frame border (narrow slivers, truncated fragments) |
+| `crop_to_objects`, `crop_margin` | `FALSE`, `0.05` | Crop each image to the annotated region, with a relative margin |
+| `box_margin` | `0.05` | Relative padding applied to exported boxes |
+| `lower_size`, `upper_size`, `size_mode` | `NULL`, `NULL`, `"relative"` | Area filters on exported annotations |
+| `review` | `TRUE` | Export visual overlay images; an integer exports that many |
+| `show_bbox`, `show_polygon`, `show_points`, `show_labels`, `show_conf` | `TRUE` / `FALSE` | Overlay content during interaction and in review exports |
+| `show_similarity`, `superres_map` | `FALSE` | Display the PerSAM similarity map; apply super-resolution to it |
+| `move`, `overwrite` | `TRUE`, `TRUE` | Move rather than copy source images; overwrite an existing dataset |
+| `engine`, `sam_device`, `device_id`, `rainbow`, `badge`, `verbose` | — | Execution (`sam_device = c("auto", "gpu", "cpu")`) and rendering configuration |
+| `sahi_if`, `sahi_metric`, `sahi_if_empty` | `NULL`, `"mean"`, `TRUE` | Conditional SAHI: trigger sliced inference only when full-image confidence or empty-frame check warrants it |
+
+There is no `train_prop` argument; partitioning is controlled exclusively by
+`split_ratio`, which takes two or three proportions.
+
+## Concept labelling with SAM 3 {#sec-sam3-labelling}
+
+SAM 3 (Segment Anything with Concepts; @carion2025sam3) segments *every* instance of a concept in
+one pass, where SAM 2.1 segments the single object under a prompt. The concept is given
+by a short English noun phrase (`"capsule"`, `"yellow leaf"`), by exemplar boxes drawn
+around one to five typical objects, or by both; negative exemplars mark objects to
+exclude. This makes SAM 3 a natural annotation engine: the user shows two capsules, and
+the model proposes all the others. In **pliman** it is selected with `model = "sam3"` in
+`yolo_dataset_export()`, `image_segment_dl()` and `image_detect_dl()`, and runs natively
+through ONNX Runtime with three graphs (vision encoder, text encoder, and a decoder that
+contains the geometry encoder for exemplars), plus a small click decoder that turns a
+click into the object's box. A distilled version, `model = "efficientsam3"` (TinyViT
+image encoder and MobileCLIP text encoder, about 400 MB), accepts the same prompts and
+is about ten times faster, at a lower recall on small or camouflaged objects.
+
+### Interactive workflow
+
+With `model = "sam3"` and no `prompt`, an interactive session goes through three steps
+on each image:
+
+1. **Exemplars.** Draw a box around one to five typical objects (two opposite corners
+   per box) and press `<Esc>`. With `double_click = TRUE`, two clicks on the same spot
+   (closer than 2% of the larger image side) mark an object with a point instead; the
+   SAM 3 click decoder turns the point into the object's box, and boxes and points can
+   be mixed. A point needs no precise corners, but its box comes from the decoder (box
+   IoU 0.81 with the reference on flax capsules; it may include a strong shadow), so a
+   box is preferable when the object's extent is ambiguous. `<Esc>` with no exemplar
+   uses the class name as the text prompt.
+2. **Proposals.** SAM 3 segments every instance of the concept on the image.
+3. **Review.** `<Enter>` accepts; `r` removes false positives, which become *negative*
+   exemplars; `e` adds missed objects with one click each (outlined by the click decoder
+   from the image features already in memory); `a` adds boxes drawn by hand, which
+   become positive exemplars. After `r`, `e` or `a` the image is re-segmented, so one
+   correction also fixes similar instances elsewhere on the image. `t 0.40` changes the
+   score threshold (kept for the next images), `s` starts the image over, `skip`
+   discards it and `q` finishes with the images already done.
+
+```{r}
+#| label: sam3-export
+#| eval: false
+
+# INTERACTIVE: draw (or double-click) 1-5 exemplars per image, then review
+ds <- yolo_dataset_export(
+  img            = "capsules_raw/",
+  model          = "sam3",
+  task           = "segment",        # or "detect"
+  class_names    = "capsule",
+  engine         = "gpu",
+  dir            = "ds_capsules_sam3",
+  move           = FALSE,            # keep the source folder untouched
+  annotation_log = TRUE,             # time and corrections of every image
+  double_click   = TRUE              # exemplars by double-click (passed in ...)
+)
+
+# Without interaction: a text concept per class, or exemplar boxes on the first image
+yolo_dataset_export("capsules_raw/", model = "sam3", prompt = "capsule",
+                    class_names = "capsule", interactive = FALSE,
+                    dir = "ds_capsules_text")
+```
+
+The same prompts work outside the dataset functions. `image_segment_dl()` accepts
+several concepts separated by commas (one pass each; when two concepts claim the same
+object, the higher-scoring instance is kept), and exemplar boxes as a data frame:
+
+```{r}
+#| label: sam3-segment
+#| eval: false
+
+farm <- image_import(get_data("farm.jpg"))
+seg  <- image_segment_dl(farm, model = "sam3", prompt = "airplane, car, person")
+overlay_mask(seg, add = FALSE, alpha = 0.5)
+
+# Exemplar boxes c(xmin, ymin, xmax, ymax), drawn or double-clicked interactively
+image_segment_dl(farm, model = "sam3", double_click = TRUE)
+```
+
+### Speeding up the review
+
+The vision encoder is the slow part of SAM 3 (about 12 to 20 s per image on a 4 GB GTX
+1650 and about a minute on a CPU, which also needs about 6 GB of free RAM), and four
+mechanisms keep it out of the user's way:
+
+* **Cached features.** The vision features of the last images and the text features are
+  cached, so a re-segmentation in the review runs only the decoder (about 1 to 2 s).
+* **Click decoder.** Clicks (`e`, double-clicked exemplars, points in `prompt`) are
+  decoded from the cached features in about 0.05 s on the GPU, without loading SAM 2.1
+  or encoding the image a second time. SAM 2.1 is used only when the click decoder file
+  is missing (`options(pliman.sam3_force_sam2 = TRUE)` forces it).
+* **Background encoding.** With image files, a background R session (package
+  **callr**) encodes the next two images while the current one is reviewed. After the
+  first image, which also loads the model (about 35 s), proposals appear in 2 to 4 s
+  when the review lasts longer than the encoder. The background session waits while the
+  interactive one runs the decoder or a click, because sharing the GPU slowed the
+  decoder from 1.7 to 3.4 s. `options(pliman.sam3_prefetch = 0)` turns it off. It uses
+  CUDA or the CPU, not DirectML.
+* **Exemplar memory.** Crops of the exemplars and of the accepted instances
+  (`memory_size`, in `...`, or `options(pliman.sam3_memory)`) can be shown to SAM 3 on a
+  strip next to each new image, so with `prompt_mode = "first"` only the first image
+  needs exemplars. It is off by default in interactive sessions, because the strip
+  shrinks the image seen by the encoder and lowers the scores; without interaction, or with
+  `revise_tiles` (@sec-revise-tiles), it defaults to three crops.
+
+: Precision sets of SAM 3, selected with `options(pliman.sam3_precision)`. Times: twelve flax photos with complex backgrounds (377 labelled capsules), two exemplar boxes each, Intel i7-9750H and NVIDIA GTX 1650 (4 GB, no Tensor Cores); seconds per photo for the vision encoder and decoder. {#tbl-sam3-precision}
+
+| Set | Files | Device | s / photo | Precision / recall | Notes |
+|:---|:---|:---|---:|:---|:---|
+| `"fp32"` | 3.4 GB | CUDA | 12.3 | 0.878 / 0.973 | Fastest on GPUs without Tensor Cores |
+| `"fp16"` | 1.7 GB | CUDA | 17.3 | 0.874 / 0.971 | Default on the GPU; gains need Tensor Cores |
+| `"int8"` | 1.2 GB | CPU | 22.4 | 0.886 / 0.966 | Default on the CPU (`"auto"`); always runs on the CPU |
+| `"fp32"` | 3.4 GB | CPU | 31.7 | 0.878 / 0.973 | |
+| `"fp16"` | 1.7 GB | CPU | 48.8 | 0.878 / 0.973 | Slowest on the CPU (casting around fp16 kernels) |
+
+Speed-ups from fp16 depend on GPUs with native half-precision support (e.g., Tensor
+Cores); on older GPUs the casting can make fp16 slower than fp32, as on the GTX 1650
+above. SAM 3 uses CUDA with the CUDA build of ONNX Runtime
+(`onnx_install(engine = "cuda")`) and the CUDA 12 / cuDNN 9 libraries; on Windows the
+libraries shipped with PyTorch are found automatically. DirectML is used for SAM 3 only
+after `pliman_gpu_provider("dml")`, because DirectML runs reset the driver on the GTX
+1650. A GPU run that fails or returns an empty output is repeated on the CPU with a
+warning.
+
+### Labelling effort on complex backgrounds
+
+@fig-sam3-backgrounds shows SAM 3 on four flax photographs with backgrounds on which
+colour-based segmentation fails (grass, soil, soil with weeds and granite), with the
+same two capsules given as boxes or as points, for detection and for segmentation. Of
+the 122 reference capsules, SAM 3 missed one, and 11 of its 132 proposals were false
+positives (precision 0.92, recall 0.99), with the same result for boxes and points.
+Combining the machine time with a model of human time fitted to the effort logs of 65
+photographs labelled with PerSAM (4.6 s per photo, 1.4 s per click and 3.0 s per
+correction; R² = 0.92), labelling took an estimated 0.69 to 0.74 s per capsule, against
+3.24 s per box drawn by hand (effort log of four photos, 80 boxes). Without encoding the
+next photo in the background, SAM 3 would take 1.11 to 1.19 s per capsule. These times
+are estimates for a reviewer who corrects every error, and they depend on the GPU.
+
+The annotation log (`annotation_log = TRUE`) records these quantities for every image:
+besides the total time (`seconds`) and the machine time (`infer_sec`), the interactive
+SAM 3 mode splits the time into drawing the exemplars (`draw_sec`), waiting for the
+background encoder (`wait_sec`), decoder and clicks (`decode_sec`) and the review, and
+records the background encode of each image (`encode_sec`, `encode_start`,
+`encode_end`), which overlaps the review of the previous one.
+
+![SAM 3 (fp32, CUDA) labelling flax capsules on four complex backgrounds, with two
+exemplars per photo given as boxes or as points, for detection and segmentation.
+Teal: true positives (IoU ≥ 0.5 with the reference); red: false positives; yellow
+squares: missed capsules; orange: exemplars. Below each panel: proposals, errors and
+estimated labelling time. Scripts in `figures/fig_sam3_backgrounds/`.](figures/fig_sam3_backgrounds/fig_sam3_backgrounds.png){#fig-sam3-backgrounds}
+
+### Labelling part by part {#sec-revise-tiles}
+
+SAM 3 and SAM 2.1 (PerSAM) see an image of about 1000 × 1000 pixels, whatever the size
+of the photo. An object of 24 pixels on a photo of 1920 × 1920 is therefore reduced to
+about 13 pixels, and most of such objects are missed. With `revise_tiles = TRUE`, each
+photo is cut into overlapping parts that go through the labelling loop as if they were
+photos, each at the full input size of the model:
+
+```{r}
+#| label: export-revise-tiles
+#| eval: false
+
+# INTERACTIVE: exemplars on the first part, then a review of each part
+yolo_dataset_export(
+  img          = "capsules_raw/",
+  model        = "sam3",             # or "efficientsam3", "persam"
+  class_names  = "capsule",
+  dir          = "ds_capsules_parts",
+  move         = FALSE,
+  revise_tiles = TRUE                # or 2, or c(3, 2): columns, rows
+)
+```
+
+* **Number of parts.** With `TRUE`, the first photo is cut into two parts along its
+  longer side (2 × 2 for most photos); the following ones use one to three parts per
+  side, according to the size of the objects already accepted. A number fixes the grid,
+  up to four parts per side.
+* **Exemplars.** The exemplars are marked on the first part only. The other parts
+  receive them from the exemplar memory, as crops with a margin of background. Scores
+  are lower on those parts, so the default `box_threshold` is 0.3 there; `t` changes it
+  during the review.
+* **Review.** Each part is shown enlarged, with the same commands as a whole photo, and
+  `<Enter>` goes to the next part. With SAM 3, the next parts are encoded in the
+  background during the review. The dashed yellow line marks the limits of the part
+  (@fig-revise-tiles): what lies outside it is a margin shared with the neighbouring
+  parts, shown so that objects on the limit appear whole. An object belongs to the part
+  that contains its centre.
+* **Dataset.** The dataset stores the whole photos, with one label file each. An object
+  found in two parts is written once, and `max_objects` and the size filters apply to
+  the whole photo.
+* **Stopping.** After `q` in the middle of a photo, the labels made so far are saved
+  with a warning. The photo must then be completed with `yolo_dataset_review()`, because
+  an object without a label is learned as background.
+
+@tbl-revise-tiles shows the effect on one photo of flax capsules about 24 pixels wide on
+a wooden board. It is a single photo, so the values illustrate the effect and are not an
+estimate of accuracy. With PerSAM, the parts helped only together with a lower
+`sim_threshold`. The number of proposals exceeds the number of labels because the
+reference is incomplete: in the two parts inspected from the SAM 3 run, the additional
+proposals were capsules without a label. They are therefore not counted as errors here.
+
+: Reference labels found by `yolo_dataset_export()` on one 1920 × 1920 photo with 164 labelled capsules, from three exemplars and with every proposal accepted, without corrections. {#tbl-revise-tiles}
+
+| Model | Parts | `sim_threshold` | Proposals | Labels found |
+|:---|:---|---:|---:|---:|
+| `"persam"` | whole photo | 0.70 | 30 | 22 / 164 |
+| `"persam"` | whole photo | 0.50 | 147 | 96 / 164 |
+| `"persam"` | 2 × 2 | 0.70 | 33 | 26 / 164 |
+| `"persam"` | 2 × 2 | 0.50 | 229 | 139 / 164 |
+| `"persam"` | 3 × 3 | 0.50 | 299 | 159 / 164 |
+| `"sam3"` | 2 × 2 | — | 259 | 134 / 164 |
+
+The time grows with the number of parts: on a 4 GB GTX 1650, the photo above took about
+two minutes in four parts with SAM 3, and the first part appeared after about 30 s. These
+times depend on the GPU. Objects larger than about half a part are cut, so the argument
+should stay `FALSE` (the default) for large objects. `revise_tiles` changes only how the
+photos are labelled; to cut the images of the dataset for training, use
+`yolo_dataset_tiling()` (@sec-tiling). For YOLO models, the equivalent is sliced
+inference (`sahi = TRUE`).
+
+### Licence and limitations
+
+The SAM 3 weights (about 1.7 GB in fp16) are downloaded on first use and are distributed
+by Meta under the SAM License (commercial use allowed, with exclusions), not under the
+licence of **pliman**. Concepts must be short English noun phrases; attributes such as
+colour or maturity in the text are followed less reliably than the noun, and exemplars
+are then the better prompt. Exemplars refer to the image on which they were drawn, so
+without the exemplar memory each new image needs its own exemplars or a text concept.
+As with every foundation model in this chapter, the proposals are reviewed before they
+become training labels.
+
+## Batch label propagation {#sec-autolabel}
+
+Once prototypes are calibrated — or a baseline model exists — `yolo_dataset_autolabel()`
+propagates annotations across a large pool of unannotated images without further
+interaction.
+
+```{r}
+#| label: autolabel
+#| eval: false
+
+ds_propagated <- yolo_dataset_autolabel(
+  input_dir      = "flax_unannotated_pool",
+  output_dir     = "dataset_capsules",
+  model          = "models_capsulas/flax_capsules.onnx",  # or a fewshot prototype
+  classes        = "capsula",
+  task           = "detect",
+  sahi           = TRUE,                 # sliced inference for dense small objects
+  conf_threshold = 0.40,
+  split_ratio    = c(0.70, 0.20, 0.10),
+  review         = 50,                   # export 50 overlays for quality control
+  seed           = 42,
+  as_job         = TRUE                  # non-blocking RStudio background job
+)
+```
+
+: Parameters of `yolo_dataset_autolabel()`. {#tbl-autolabel}
+
+| Parameter | Default | Description |
+|:---|:---|:---|
+| `input_dir` | *required* | Directory of unannotated images |
+| `model` | *required* | Weights path, registered model name, or a `yolo_fewshot_fit()` prototype object |
+| `output_dir` | `NULL` | Destination dataset directory |
+| `task` | `c("detect", "segment")` | Annotation geometry |
+| `classes` | `NULL` | Class names to retain and write |
+| `conf_threshold` | `NULL` | Confidence threshold; `NULL` uses the model's or method's default |
+| `max_objects` | `NULL` | Cap per image |
+| `split_ratio` | `c(0.7, 0.2, 0.1)` | Train / validation / test proportions |
+| `sahi` | `FALSE` | Sliced inference on every image (@sec-sahi) |
+| `crop_to_objects`, `crop_margin` | `FALSE`, `0.05` | Crop to annotated regions |
+| `lower_size`, `upper_size`, `size_mode` | `NULL`, `NULL`, `"relative"` | Area filters |
+| `move` | `FALSE` | Move rather than copy source images |
+| `review` | `TRUE` | Export overlay images for inspection; an integer exports that many |
+| `seed` | `42` | Seed governing the partition assignment, for reproducible splits |
+| `engine`, `device_id` | `"gpu"`, `-1` | Execution configuration |
+| `as_job` | `FALSE` | Dispatch to an RStudio background job |
+| `rainbow`, `show_*`, `badge`, `verbose` | — | Overlay rendering configuration |
+
+Note that there is no `max_images` argument; to annotate a subset, pass a subsetted
+vector of paths or pre-sample the directory. As with `yolo_dataset_export()`,
+partitioning uses `split_ratio`.
+
+**Automated propagation is never the last step.** The `review` argument exists because
+propagated labels must be inspected before training. A systematic bias in the
+propagation — a growth stage consistently missed, a background texture consistently
+detected — will be learned faithfully by the trained model and will then be invisible
+in its validation metrics, because validation data inherits the same bias. Reviewing a
+random sample of overlays is the only defence, and it is cheap relative to the cost of
+discovering the problem after publication.
+
+## Interactive review and surgical correction {#sec-review}
+
+Two functions support correcting a dataset in place. `yolo_dataset_review()` is the
+batch-oriented reviewer: it steps through images, overlays existing annotations, and
+accepts continuous editing actions — adding and removing boxes or polygons in sequence
+until `<Esc>`, `<Enter>`, or a right-click ends the image — so that several corrections
+accumulate without returning to a menu between each one. It can also re-annotate an
+image from scratch with a model or exemplar clicks, and it keeps a backup of the
+original labels.
+
+```{r}
+#| label: dataset-review
+#| eval: false
+
+# INTERACTIVE: step through a split, correcting annotations in place
+yolo_dataset_review(
+  dir          = "dataset_capsules",
+  task         = "detect",
+  mode         = "edit",        # "edit", "replace", or "append"
+  show_indices = FALSE,
+  show_labels  = FALSE,
+  backup       = TRUE           # original label files preserved before editing
+)
+
+# Re-annotate one specific image with exemplar matching
+yolo_dataset_review(
+  dir           = "dataset_capsules",
+  image         = "canopy_014",
+  model         = "persam",
+  mode          = "replace",
+  sim_threshold = 0.60
+)
+
+# Delete specific annotations by index, non-interactively
+yolo_dataset_review(
+  dir         = "dataset_capsules",
+  image       = "canopy_014",
+  remove      = c(3, 7, 12),
+  interactive = FALSE
+)
+```
+
+With `model = "sam3"`, the reviewer also looks for objects that have no label. The labels
+already in each photo are the exemplars, so no click or prompt is needed, and the objects
+found are added to the existing labels for the user to check:
+
+```{r}
+#| label: dataset-review-sam3
+#| eval: false
+
+# INTERACTIVE: find the objects without a label, one part of the photo at a time
+yolo_dataset_review(
+  dir          = "dataset_capsules",
+  model        = "sam3",
+  revise_tiles = TRUE,
+  rainbow      = FALSE
+)
+```
+
+![One part of a photo during `yolo_dataset_review()` with `model = "sam3"` and
+`revise_tiles = TRUE`. Thin cyan boxes: labels already in the file. Thicker boxes in warm
+colours: objects added in the session (29 on the whole photo, which had 104 labels).
+Dashed yellow line: limits of the part; the area outside it belongs to the neighbouring
+parts. Script in `figures/fig_revise_tiles/`.](figures/fig_revise_tiles/fig_revise_tiles.png){#fig-revise-tiles width=80%}
+
+The labels already in the file are drawn with a thin cyan line. The objects added in the
+session, whether found by SAM 3, clicked or drawn, have a slightly thicker line
+(@fig-revise-tiles), in one warm colour per object (`rainbow = TRUE`, the default) or all
+in magenta (`rainbow = FALSE`). The number of parts in which SAM 3 analyses each photo is
+set by `sam3_tiles` (`"auto"` by default, from the size of the labelled objects). With
+`revise_tiles = TRUE`, the user also reviews the photo part by part: the first part is
+shown as soon as it is ready, and the others are encoded meanwhile. `revise_tiles`
+accepts the number of parts here as well. Besides `r` and `a`, the SAM 3 mode has `e`
+(click on objects without a label), `x` (search again), `f` (fit the boxes to the
+objects), `t` (score threshold), `z` (zoom), `u` (undo) and `p` (previous part). A photo
+interrupted before the last part is saved and shown again when the review is resumed.
+
+`yolo_dataset_edit()` provides finer-grained editing of a single image's annotations,
+and `yolo_dataset_preview()` renders a grid of annotated images for rapid visual
+auditing without modifying anything.
+
+```{r}
+#| label: dataset-preview
+#| eval: false
+
+# Audit a random sample of four annotated training images
+yolo_dataset_preview("dataset_capsules", split = "train", n = 4,
+                     show_labels = FALSE, lwd = 2)
+
+# Inspect specific images, reproducibly
+yolo_dataset_preview("dataset_capsules", images = c("canopy_003", "canopy_014"),
+                     random = FALSE)
+```
+
+
+To work on a single image of a dataset in R, for example to test a model on it or to
+measure its annotated objects, `yolo_dataset_image()` returns it as an `image` object
+with its annotations in pixels. The image is chosen at random, by index or by name, with
+the same rules as `yolo_dataset_preview()`, so the index shown in the preview titles can
+be used here and in `yolo_dataset_review()`.
+
+```{r}
+#| label: dataset-image
+#| eval: false
+img <- yolo_dataset_image("dataset_capsules", split = "val", seed = 1, plot = TRUE)
+attr(img, "annotations")   # id, class, box (xmin..ymax) and centre, in pixels
+attr(img, "contours")      # polygons, for segmentation datasets
+attr(img, "file")          # image path; attr(img, "label_file") for the .txt
+
+# Compare the annotations with the predictions of a trained model
+det <- image_detect_dl(img, model = "flax_capsules.onnx", plot = FALSE)
+c(annotated = nrow(attr(img, "annotations")), detected = nrow(det))
+
+# Three original images (augmented, background and scrambled images left out)
+imgs <- yolo_dataset_image("dataset_capsules", n = 3, only_original = TRUE)
+```
+
+With one image the function returns an `image` object; with several, a named list of
+them (`simplify = FALSE` always returns a list). `n = Inf` takes the whole split and
+`resize` rescales the images and their annotations. For pose datasets the keypoints are
+in `attr(img, "keypoints")`. `yolo_train_img()`, `yolo_val_img()` and `yolo_test_img()`
+are shortcuts with the split fixed, which take the first images unless `random = TRUE`.
+
+## High-resolution tiling {#sec-tiling}
+
+For the reasons given in @sec-sahi-problem, a $4000 \times 3000$ canopy photograph
+should not be resized to $640 \times 640$ for *training* either: the objects the model
+must learn would be reduced below its effective receptive field.
+`yolo_dataset_tiling()` subdivides images into overlapping tiles and recomputes every
+annotation, discarding or retaining boxes according to how much of each object remains
+visible.
+
+```{r}
+#| label: dataset-tiling
+#| eval: false
+
+tiled_ds <- yolo_dataset_tiling(
+  data           = "dataset_capsules",
+  out_dir        = "dataset_capsules_tiled",
+  tile_size      = 640L,
+  overlap        = 0.20,
+  min_area_ratio = 0.20,          # keep boxes retaining >= 20% of their area
+  assign_by      = "center_or_overlap",
+  min_box_size   = 4,
+  include_empty  = TRUE,          # retain object-free tiles as negatives
+  split_ratio    = c(0.70, 0.20, 0.10),
+  pad            = TRUE,
+  seed           = 42
+)
+
+yolo_dataset_preview("dataset_capsules_tiled", n = 4, lwd = 2)
+```
+
+: Parameters of `yolo_dataset_tiling()`. {#tbl-tiling}
+
+| Parameter | Default | Description |
+|:---|:---|:---|
+| `data` | `NULL` | Source dataset directory |
+| `out_dir` | `NULL` | Destination for the tiled dataset |
+| `path` | `NULL` | Base path for relative inputs |
+| `n`, `prop` | `NULL` | Tile a subset: a count or a proportion of source images |
+| `tile_size` | `640L` | Tile edge length in pixels |
+| `overlap` | `0.2` | Fractional overlap between adjacent tiles |
+| `n_tiles` | `NULL` | Target tile count, as an alternative to `tile_size` |
+| `min_area_ratio` | `0.5` | Minimum fraction of an object's area that must fall inside a tile for the annotation to be kept |
+| `assign_by` | `"center_or_overlap"` | Assignment rule for boxes spanning tiles: centre containment, sufficient overlap, or both |
+| `min_box_size` | `4` | Discard boxes smaller than this, in pixels, after clipping |
+| `include_empty` | `TRUE` | Retain tiles containing no objects, as implicit negatives |
+| `max_bg_ratio` | `NULL` | Cap the proportion of object-free tiles retained |
+| `split_ratio` | `c(0.7, 0.2, 0.1)` | Partition proportions for the tiled dataset |
+| `pad`, `bg_col` | `TRUE`, `"black"` | Pad edge tiles to full size, with this fill colour |
+| `class_names` | `NULL` | Override class names in the generated `data.yaml` |
+| `seed` | `42` | Seed for reproducible partitioning |
+| `verbose`, `progress` | `TRUE` | Messaging and progress reporting |
+
+Setting `min_area_ratio` is a judgement about what the model should learn. A low value
+(0.2) teaches the model to detect partially visible objects, which is desirable when
+inference will also be tiled, since objects truncated at tile boundaries must still be
+found. A high value (0.8) keeps only nearly complete objects, which produces cleaner
+targets but a model that may fail on truncated instances. Tiling the training data and
+tiling at inference should use consistent conventions.
+
+## Integrity auditing {#sec-audit}
+
+Before training, verify the dataset. `yolo_dataset_audit()` checks that every image has
+a label file and vice versa; that all normalized coordinates lie in $[0,1]$; that no
+box has zero area; that class indices are consistent with `data.yaml`; and — critically
+— that the same or near-duplicate images do not appear in more than one partition.
+
+```{r}
+#| label: dataset-audit
+#| eval: false
+
+audit <- yolo_dataset_audit(
+  data           = "dataset_capsules_tiled",
+  repair         = TRUE,   # clamp out-of-range coordinates, drop degenerate boxes
+  check_leakage  = TRUE,   # detect near-duplicate images across splits
+  leak_threshold = 4L
+)
+
+print(audit)
+plot(audit)
+```
+
+The leakage check deserves attention because tiling makes leakage easy to create
+accidentally: overlapping tiles derived from the same source photograph are
+near-duplicates, and if they are distributed independently across train and validation
+partitions, the validation score measures memorization rather than generalization and
+will be optimistically biased — sometimes severely. Any reported validation or test
+metric should be accompanied by a statement that a leakage check was performed.
+
+## Hardening against false positives {#sec-background}
+
+A detector trained only on positive images learns "find the thing most like a capsule
+in this image", not "find capsules". Presented with a photograph containing none, it
+will confidently detect soil clods, straw fragments, or leaf litter. The remedy is
+**negative examples**: images with empty label files, which teach the model that some
+images legitimately contain nothing.
+
+Two complementary functions supply them. `yolo_dataset_add_background()` injects real
+photographs of non-target scenes — the most valuable negatives, because they come from
+the true imaging distribution. `yolo_dataset_synth_background()` generates procedural
+textures, which is useful when real negatives are scarce.
+
+```{r}
+#| label: dataset-background
+#| eval: false
+
+# Real negatives from non-target scenes in the same imaging setup
+yolo_dataset_add_background(
+  dir        = "dataset_capsules_tiled",
+  source     = "background_patches",
+  n          = 25,
+  train_prop = 0.8,
+  prefix     = "bg_"
+)
+
+# Procedurally synthesized agricultural textures
+yolo_dataset_synth_background(
+  dir     = "dataset_capsules_tiled",
+  pattern = c("soil", "straw", "leaf_litter", "mulch_film", "gravel"),
+  colors  = c("agriculture", "soil", "straw", "leaf_litter"),
+  n       = 30,
+  width   = 640L,
+  height  = 640L,
+  noise   = 0.01,
+  vignette = 0.1,
+  preview = TRUE
+)
+```
+
+The `pattern` vocabulary includes `"random"`, `"crop_rows"`, `"soil"`, `"straw"`,
+`"pasture"`, `"forest"`, `"mountain"`, `"sea"`, `"sky"`, `"wood"`, `"lab"`,
+`"leaf_litter"`, `"mulch_film"`, `"gravel"`, and further terms; `colors` accepts
+analogous palette names including `"agriculture"`, `"crop"`, `"germitest"`, and
+`"earth"`. `preview = TRUE` renders the generated textures so that implausible ones can
+be rejected before they enter the dataset.
+
+A third source needs neither photographs nor textures: `yolo_dataset_scramble()`
+(alias `yolo_dataset_shuffle()`) builds negatives from the dataset's own images. Each
+image is cut into a grid of tiles, the tiles are shuffled and, optionally, rotated,
+flipped and shuffled pixel by pixel inside each tile. The result keeps the sensor noise,
+compression, white balance and colour distribution of the real images but no coherent
+object contour, so the model learns that the colours and textures of the scene alone
+must not produce a detection. Three modes trade realism for destruction: `"grid"`
+(jigsaw shuffle of the whole grid), `"block_swap"` (only a fraction `swap_prob` of the
+tiles is swapped, keeping part of the background continuous) and `"pixel"` (a global
+pixel shuffle). The files are named `<prefix><uuid>` so repeated calls never overwrite
+earlier ones, and `yolo_dataset_scramble_undo()` removes them.
+
+```{r}
+#| label: dataset-scramble
+#| eval: false
+yolo_dataset_scramble("dataset_capsules_tiled",
+                      prop = 0.05,            # 5% of the images (or n = 30)
+                      grid = c(8, 8), mode = "grid",
+                      shuffle_pixels = TRUE, rotate_tiles = TRUE, flip_tiles = TRUE,
+                      train_prop = 0.8, seed = 42)
+
+yolo_dataset_scramble_undo("dataset_capsules_tiled")   # remove them again
+```
+
+A tile grid that is too coarse can leave whole objects inside one tile; with the default
+`shuffle_pixels = TRUE` they are destroyed anyway, but with `shuffle_pixels = FALSE` the
+grid must be fine enough that no tile holds a complete object, otherwise the scrambled
+image contains an unlabeled object and teaches the model to miss it.
+
+As a working guideline, 5–15 % negatives is usually sufficient; a much higher share
+suppresses recall. Prefer real negatives from the actual imaging setup, and use
+synthetic textures to supplement rather than replace them.
+
+## Augmentation {#sec-augment}
+
+Augmentation builds invariance to nuisance variation — illumination, orientation,
+sensor noise, partial occlusion — without collecting more data. `yolo_dataset_augment()`
+performs it **offline**: augmented images are written to disk, which makes the training
+set explicit, inspectable, and identical across training runs and across machines.
+This is a deliberate choice over online augmentation, and it is what justifies
+disabling the training framework's own augmentation (@sec-train-cloud).
+
+```{r}
+#| label: dataset-augment
+#| eval: false
+
+yolo_dataset_augment(
+  data        = "dataset_capsules_tiled",
+  total_imgs  = 1200,              # expand to this many training images
+  rotate      = TRUE,
+  rotate_range = c(-45, 45),
+  perspective = TRUE,
+  brightness  = TRUE,
+  brightness_range = c(0.6, 1.2),
+  contrast    = TRUE,
+  noise       = TRUE,
+  noise_sd    = c(0.05, 0.10),
+  blur        = TRUE,
+  blur_sigma  = c(1, 3),
+  cutout      = TRUE,
+  cutout_target = "object",
+  mosaic      = TRUE,
+  mosaic_prob = 0.5,
+  max_ops     = c(1, 3),           # operators combined per output image
+  quality     = 90,
+  seed        = 42,
+  as_job      = TRUE
+)
+```
+
+: Augmentation operators. All geometric operators recompute annotation coordinates; all are disabled by default except `rotate`. {#tbl-augment}
+
+| Operator | Controls | Phenotyping rationale |
+|:---|:---|:---|
+| Rotation | `rotate`, `rotate_range` | Camera orientation varies between operators and sessions |
+| Horizontal / vertical flip | `flip_h`, `flip_v` | Valid when the target has no biological handedness; **not** valid for directional traits such as leaf insertion angle or gravitropic response |
+| Perspective | `perspective`, `perspective_x/y/z`, `perspective_scale` | Oblique hand-held capture and varying camera height |
+| Brightness | `brightness`, `brightness_range` | Sun, cloud, and shade variation |
+| Contrast | `contrast`, `contrast_range` | Haze, exposure differences, sensor response |
+| Noise | `noise`, `noise_sd` | High-ISO capture under low light |
+| Blur | `blur`, `blur_sigma` | Motion blur and partial defocus |
+| Cutout | `cutout`, `cutout_target`, `cutout_pos`, `cutout_n`, `cutout_size`, `cutout_fill` | Occlusion by leaves, stems, or equipment |
+| Mosaic | `mosaic`, `mosaic_prob`, `mosaic_overlap`, `mosaic_crop`, `mosaic_blend`, `mosaic_min_area` | Composites several images, increasing object density and context diversity per sample |
+| Background scramble | `scramble_background`, `scramble_prop`, `scramble_grid`, `scramble_mode` | Decorrelates target from background texture, reducing reliance on background cues |
+| Permutation | `permute`, `permute_prob`, `permute_pos`, `permute_fill`, `permute_margin` | Relocates annotated objects within the frame, breaking spurious position–class associations |
+
+`max_ops` sets how many operators are composed per output image; combining one to three
+is usually a better trade-off than applying all of them, which produces images far
+outside the real imaging distribution and can reduce accuracy on genuine data. Two
+cautions: flips must be justified biologically, and aggressive blur destroys exactly
+the fine boundaries that fine-structure phenotyping depends on.
+
+`yolo_dataset_permute()` exposes the permutation operator independently, which is
+useful for generating controlled positional variation from a small source set.
+
+## Converting detection datasets to segmentation {#sec-detect-to-segment}
+
+A dataset annotated with boxes can be upgraded to polygons automatically: each box
+prompts SAM 2.1, and the resulting mask is traced into a polygon. This converts an
+afternoon of box-drawing into a segmentation dataset without re-annotation.
+
+```{r}
+#| label: detect-to-segment
+#| eval: false
+
+yolo_dataset_detect_to_segment(
+  data       = "dataset_cows_det",
+  out_dir    = "dataset_cows_seg",
+  threshold  = 0.5,
+  n_points   = 40L,
+  min_area   = 15,
+  fill_hull  = TRUE,
+  box_margin = 0.05,
+  batch_size = 64L,
+  engine     = "cpu",     # see the SAM device policy, @sec-persam-device
+  resume     = FALSE,
+  as_job     = TRUE
+)
+
+yolo_dataset_preview("dataset_cows_seg", n = 4)
+```
+
+The `resume = TRUE` option makes long conversions restartable, which matters because
+the operation is CPU-bound and a large dataset may take hours. As always, the
+converted polygons should be reviewed on a sample (@sec-review) before training: SAM
+occasionally segments the wrong object inside a loose box, and `box_margin` trades
+truncated masks against the risk of capturing a neighbour.
+
+## Class balance, reporting, and packaging {#sec-dataset-report}
+
+```{r}
+#| label: dataset-report
+#| eval: false
+
+# Diagnose and correct class imbalance
+yolo_dataset_balance(
+  data         = "dataset_capsules_tiled",
+  strategy     = "copypaste",   # or "oversample" / "undersample"
+  target_count = NULL,
+  clean        = TRUE,
+  seed         = 42
+)
+
+# Comprehensive interactive HTML audit of the finished dataset
+yolo_dataset_report(
+  data        = "dataset_capsules_tiled",
+  output_file = "dataset_capsules_report.html",
+  max_samples_per_category = 10
+)
+
+# Package for cloud training or archival deposition
+yolo_dataset_zip("dataset_capsules_tiled",
+                 dest_file = "dataset_capsules.zip")
+```
+
+`yolo_dataset_report()` produces a self-contained HTML document covering partition
+sizes, per-class counts and balance, object-size distributions, objects per image,
+spatial distribution of annotations within the frame, and sample overlays. Two uses
+are worth highlighting. First, as a **pre-training diagnostic**: a strongly skewed
+object-size distribution predicts that tiling is needed, and a spatial distribution
+concentrated in the frame centre predicts poor performance on objects near edges.
+Second, as a **deposited supplementary artefact**: the report documents the training
+data of a published model compactly and verifiably, and we recommend archiving it with
+the dataset.
+
+`yolo_dataset_zip()` produces an archive with the directory layout and `data.yaml`
+paths that cloud training environments expect (@sec-train-cloud), and is also the
+appropriate form for depositing a dataset in a repository such as Zenodo.
+
+## Additional dataset utilities: deduplication, copy-paste, pose and anonymization {#sec-dataset-utilities}
+
+Beyond the core curation pipeline, **pliman** provides a complete set of dataset-lifecycle utilities:
+
+- **Deduplication and leakage prevention**: `yolo_dataset_dedup()` detects near-duplicate images via perceptual hashing and checks cross-split leakage (`train` vs. `val`/`test`), with `"report"`, `"quarantine"`, or `"remove"` actions.
+- **Dataset algebra and inspection**: `yolo_dataset_merge()` combines multiple datasets with automated class-ID remapping; `yolo_dataset_split()` partitions datasets with optional stratification; `yolo_dataset_filter()`, `yolo_dataset_resize()`, and `yolo_dataset_describe()` subset classes, resize images/labels consistently, and summarize label statistics; `yolo_dataset_from_ndjson()` imports Ultralytics NDJSON exports.
+- **Copy-paste augmentation**: `yolo_dataset_copypaste()` extracts annotated foreground instances and composites them onto target frames with optional rotation, scaling, edge blending, and luminance matching (`match_luminance = TRUE`) to expand underrepresented classes.
+- **Privacy and compliance anonymization**: `yolo_dataset_anonymize()` automatically detects and pixelates or blurs sensitive objects (e.g., `"person"`, `"face"`, `"license plate"`, `"car"`) across dataset partitions prior to public release.
+- **Keypoint pose annotation**: `yolo_dataset_label_pose()` (with `box_mode = c("auto", "manual", "prompt")`, customizable skeleton edges, and occlusion visibility flags `v = 0, 1, 2`) and `yolo_dataset_pose_preview()` build and audit custom keypoint pose datasets for animal gait, posture, and plant landmarking.
+
+## A recommended annotation protocol {#sec-annotation-protocol}
+
+Assembling the components above, the following protocol balances annotation cost
+against defensibility, and is the one used in the case study of @sec-case-study.
+
+1. **Define the object operationally** before any clicking: what counts as one object,
+what the minimum visible fraction is, how touching objects are handled, and what is
+excluded. Record this definition; it is the annotation standard and belongs in the
+methods section.
+2. **Sample reference images spanning the real variation** — growth stages, times of
+day, weather, operators, cameras — rather than the clearest images available.
+Thirty to forty well-chosen images are better than three hundred similar ones.
+3. **Bootstrap with few-shot annotation** (@sec-dataset-export), clicking two to five
+exemplars per image. Use `revise_tiles = TRUE` if the photos have many small objects
+(@sec-revise-tiles).
+4. **Review every bootstrapped image** at this stage, while the dataset is still small
+and errors are cheap to fix.
+5. **Propagate to the larger pool** (@sec-autolabel) with `review` enabled.
+6. **Audit a random sample** of propagated images, and record the observed error rate.
+This number is reportable evidence of annotation quality.
+7. **Tile** if objects are small relative to the frame (@sec-tiling).
+8. **Audit integrity and leakage** (@sec-audit).
+9. **Add negatives** (@sec-background).
+10. **Augment offline** (@sec-augment), with operators justified by the imaging
+conditions.
+11. **Generate the dataset report** (@sec-dataset-report) and archive it.
+12. **Hold out a test partition that is never inspected** during model development.
+This is the only partition whose metrics are unbiased, and the only ones that
+should be reported as performance (@sec-model-test).
+
+Step 12 is the easiest to compromise and the most important. Every decision informed by
+test-split performance — threshold tuning, model selection, augmentation choices —
+converts the test split into a validation split and biases the reported error
+downward.
+
+
+## Argument reference {#sec-args-dataset}
+
+The tables below are generated from the help pages of the installed version of **pliman**, so names, defaults and descriptions match the package that renders the book.
+
+### `yolo_fewshot_fit()` {#sec-args-yolo-fewshot-fit}
+
+```{r}
+#| label: args-yolo-fewshot-fit
+#| echo: false
+arg_table("yolo_fewshot_fit")
+```
+
+### `yolo_dataset_export()` {#sec-args-yolo-dataset-export}
+
+```{r}
+#| label: args-yolo-dataset-export
+#| echo: false
+arg_table("yolo_dataset_export")
+```
+
+### `yolo_dataset_autolabel()` {#sec-args-yolo-dataset-autolabel}
+
+```{r}
+#| label: args-yolo-dataset-autolabel
+#| echo: false
+arg_table("yolo_dataset_autolabel")
+```
+
+### `yolo_dataset_review()` {#sec-args-yolo-dataset-review}
+
+```{r}
+#| label: args-yolo-dataset-review
+#| echo: false
+arg_table("yolo_dataset_review")
+```
+
+### `yolo_dataset_preview()` {#sec-args-yolo-dataset-preview}
+
+```{r}
+#| label: args-yolo-dataset-preview
+#| echo: false
+arg_table("yolo_dataset_preview")
+```
+
+### `yolo_dataset_image()` {#sec-args-yolo-dataset-image}
+
+```{r}
+#| label: args-yolo-dataset-image
+#| echo: false
+arg_table("yolo_dataset_image")
+```
+
+### `yolo_dataset_tiling()` {#sec-args-yolo-dataset-tiling}
+
+```{r}
+#| label: args-yolo-dataset-tiling
+#| echo: false
+arg_table("yolo_dataset_tiling")
+```
+
+### `yolo_dataset_audit()` {#sec-args-yolo-dataset-audit}
+
+```{r}
+#| label: args-yolo-dataset-audit
+#| echo: false
+arg_table("yolo_dataset_audit")
+```
+
+### `yolo_dataset_add_background()` {#sec-args-yolo-dataset-add-background}
+
+```{r}
+#| label: args-yolo-dataset-add-background
+#| echo: false
+arg_table("yolo_dataset_add_background")
+```
+
+### `yolo_dataset_synth_background()` {#sec-args-yolo-dataset-synth-background}
+
+```{r}
+#| label: args-yolo-dataset-synth-background
+#| echo: false
+arg_table("yolo_dataset_synth_background")
+```
+
+### `yolo_dataset_scramble()` {#sec-args-yolo-dataset-scramble}
+
+```{r}
+#| label: args-yolo-dataset-scramble
+#| echo: false
+arg_table("yolo_dataset_scramble")
+```
+
+### `yolo_dataset_augment()` {#sec-args-yolo-dataset-augment}
+
+```{r}
+#| label: args-yolo-dataset-augment
+#| echo: false
+arg_table("yolo_dataset_augment")
+```
+
+### `yolo_dataset_dedup()` {#sec-args-yolo-dataset-dedup}
+
+```{r}
+#| label: args-yolo-dataset-dedup
+#| echo: false
+arg_table("yolo_dataset_dedup")
+```
+
+### `yolo_dataset_report()` {#sec-args-yolo-dataset-report}
+
+```{r}
+#| label: args-yolo-dataset-report
+#| echo: false
+arg_table("yolo_dataset_report")
+```
+
+### `yolo_dataset_zip()` {#sec-args-yolo-dataset-zip}
+
+```{r}
+#| label: args-yolo-dataset-zip
+#| echo: false
+arg_table("yolo_dataset_zip")
+```
