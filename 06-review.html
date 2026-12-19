@@ -1,0 +1,1162 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.5.57">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+
+<title>6&nbsp; Reviewing predictions – Native deep learning in R with pliman 4.0</title>
+<style>
+code{white-space: pre-wrap;}
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: min(4vw, 1.5em);}
+div.column{flex: auto; overflow-x: auto;}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+/* CSS for syntax highlighting */
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { display: inline-block; text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+  }
+pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+</style>
+
+
+<script src="site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="site_libs/quarto-nav/headroom.min.js"></script>
+<script src="site_libs/clipboard/clipboard.min.js"></script>
+<script src="site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="site_libs/quarto-search/fuse.min.js"></script>
+<script src="site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="./">
+<link href="./07-dataset.html" rel="next">
+<link href="./05-prompted.html" rel="prev">
+<script src="site_libs/quarto-html/quarto.js"></script>
+<script src="site_libs/quarto-html/popper.min.js"></script>
+<script src="site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="site_libs/quarto-html/anchor.min.js"></script>
+<link href="site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="site_libs/quarto-html/quarto-syntax-highlighting.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<script src="site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="site_libs/bootstrap/bootstrap.min.css" rel="stylesheet" id="quarto-bootstrap" data-mode="light">
+<script id="quarto-search-options" type="application/json">{
+  "location": "sidebar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "start",
+  "type": "textbox",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "show-item-context": false,
+  "language": {
+    "search-no-results-text": "No results",
+    "search-matching-documents-text": "matching documents",
+    "search-copy-link-title": "Copy link to search",
+    "search-hide-matches-text": "Hide additional matches",
+    "search-more-match-text": "more match in this document",
+    "search-more-matches-text": "more matches in this document",
+    "search-clear-button-title": "Clear",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "Cancel",
+    "search-submit-button-title": "Submit",
+    "search-label": "Search"
+  }
+}</script>
+<link href="site_libs/pagedtable-1.1/css/pagedtable.css" rel="stylesheet">
+
+<script src="site_libs/pagedtable-1.1/js/pagedtable.js"></script>
+
+
+
+</head>
+
+<body class="nav-sidebar floating">
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top">
+  <nav class="quarto-secondary-nav">
+    <div class="container-fluid d-flex">
+      <button type="button" class="quarto-btn-toggle btn" data-bs-toggle="collapse" role="button" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+        <i class="bi bi-layout-text-sidebar-reverse"></i>
+      </button>
+        <nav class="quarto-page-breadcrumbs" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="./02-salient.html">Tasks</a></li><li class="breadcrumb-item"><a href="./06-review.html"><span class="chapter-number">6</span>&nbsp; <span class="chapter-title">Reviewing predictions</span></a></li></ol></nav>
+        <a class="flex-grow-1" role="navigation" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">      
+        </a>
+      <button type="button" class="btn quarto-search-button" aria-label="Search" onclick="window.quartoOpenSearch();">
+        <i class="bi bi-search"></i>
+      </button>
+    </div>
+  </nav>
+</header>
+<!-- content -->
+<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article">
+<!-- sidebar -->
+  <nav id="quarto-sidebar" class="sidebar collapse collapse-horizontal quarto-sidebar-collapse-item sidebar-navigation floating overflow-auto">
+    <div class="pt-lg-2 mt-2 text-left sidebar-header">
+    <div class="sidebar-title mb-0 py-0">
+      <a href="./">Native deep learning in R with pliman 4.0</a> 
+        <div class="sidebar-tools-main">
+    <a href="https://github.com/NEPEM-UFSC/pliman_dl" title="Source Code" class="quarto-navigation-tool px-1" aria-label="Source Code"><i class="bi bi-github"></i></a>
+</div>
+    </div>
+      </div>
+        <div class="mt-2 flex-shrink-0 align-items-center">
+        <div class="sidebar-search">
+        <div id="quarto-search" class="" title="Search"></div>
+        </div>
+        </div>
+    <div class="sidebar-menu-container"> 
+    <ul class="list-unstyled mt-1">
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Preface</span></a>
+  </div>
+</li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="true">
+ <span class="menu-text">The engine</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-1" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./01-engine.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">1</span>&nbsp; <span class="chapter-title">The inference engine</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="true">
+ <span class="menu-text">Tasks</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-2" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./02-salient.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">2</span>&nbsp; <span class="chapter-title">Salient segmentation</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./03-detection.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">3</span>&nbsp; <span class="chapter-title">Object detection</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./04-segmentation.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">4</span>&nbsp; <span class="chapter-title">Segmentation</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./05-prompted.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">5</span>&nbsp; <span class="chapter-title">Prompted segmentation</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./06-review.html" class="sidebar-item-text sidebar-link active">
+ <span class="menu-text"><span class="chapter-number">6</span>&nbsp; <span class="chapter-title">Reviewing predictions</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" role="navigation" aria-expanded="true">
+ <span class="menu-text">Custom models</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-3" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./07-dataset.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">7</span>&nbsp; <span class="chapter-title">Building datasets</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./08-training.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">8</span>&nbsp; <span class="chapter-title">Training custom models</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-4" role="navigation" aria-expanded="true">
+ <span class="menu-text">Video and beyond</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-4" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-4" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./09-video.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">9</span>&nbsp; <span class="chapter-title">Video and tracking</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./10-auxiliary.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">10</span>&nbsp; <span class="chapter-title">Auxiliary pipelines</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-5" role="navigation" aria-expanded="true">
+ <span class="menu-text">Evidence and reference</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-5" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-5" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./11-benchmark.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">11</span>&nbsp; <span class="chapter-title">Benchmark against Python</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./12-reproducibility.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">12</span>&nbsp; <span class="chapter-title">Reproducibility and reference</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./references.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">References</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+    </ul>
+    </div>
+</nav>
+<div id="quarto-sidebar-glass" class="quarto-sidebar-collapse-item" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item"></div>
+<!-- margin-sidebar -->
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+        <nav id="TOC" role="doc-toc" class="toc-active">
+    <h2 id="toc-title">Table of contents</h2>
+   
+  <ul>
+  <li><a href="#sec-review-dl-first" id="toc-sec-review-dl-first" class="nav-link active" data-scroll-target="#sec-review-dl-first"><span class="header-section-number">6.1</span> A first example</a></li>
+  <li><a href="#sec-review-dl-editor" id="toc-sec-review-dl-editor" class="nav-link" data-scroll-target="#sec-review-dl-editor"><span class="header-section-number">6.2</span> The interactive editor</a>
+  <ul class="collapse">
+  <li><a href="#sec-review-dl-resume" id="toc-sec-review-dl-resume" class="nav-link" data-scroll-target="#sec-review-dl-resume"><span class="header-section-number">6.2.1</span> Saving and resuming a long review</a></li>
+  <li><a href="#sec-review-dl-blind" id="toc-sec-review-dl-blind" class="nav-link" data-scroll-target="#sec-review-dl-blind"><span class="header-section-number">6.2.2</span> Checking the reviewer: blind tiles</a></li>
+  </ul></li>
+  <li><a href="#sec-review-dl-thresholds" id="toc-sec-review-dl-thresholds" class="nav-link" data-scroll-target="#sec-review-dl-thresholds"><span class="header-section-number">6.3</span> Metrics for every threshold</a></li>
+  <li><a href="#sec-review-dl-return" id="toc-sec-review-dl-return" class="nav-link" data-scroll-target="#sec-review-dl-return"><span class="header-section-number">6.4</span> The returned object</a></li>
+  <li><a href="#sec-review-dl-logs" id="toc-sec-review-dl-logs" class="nav-link" data-scroll-target="#sec-review-dl-logs"><span class="header-section-number">6.5</span> Worked example: the reference count of a stack of logs</a></li>
+  <li><a href="#sec-review-dl-args" id="toc-sec-review-dl-args" class="nav-link" data-scroll-target="#sec-review-dl-args"><span class="header-section-number">6.6</span> Argument reference</a></li>
+  </ul>
+<div class="toc-actions"><ul><li><a href="https://github.com/NEPEM-UFSC/pliman_dl/issues/new" class="toc-action"><i class="bi bi-github"></i>Report an issue</a></li></ul></div></nav>
+    </div>
+<!-- main -->
+<main class="content" id="quarto-document-content">
+
+<header id="title-block-header" class="quarto-title-block default"><nav class="quarto-page-breadcrumbs quarto-title-breadcrumbs d-none d-lg-block" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="./02-salient.html">Tasks</a></li><li class="breadcrumb-item"><a href="./06-review.html"><span class="chapter-number">6</span>&nbsp; <span class="chapter-title">Reviewing predictions</span></a></li></ol></nav>
+<div class="quarto-title">
+<h1 class="title"><span id="sec-review-dl" class="quarto-section-identifier"><span class="chapter-number">6</span>&nbsp; <span class="chapter-title">Reviewing predictions</span></span></h1>
+</div>
+
+
+
+<div class="quarto-title-meta">
+
+    
+  
+    
+  </div>
+  
+
+
+</header>
+
+
+<p>A model that runs is not yet a model that measures. Before the counts or areas it returns are used in an experiment, they must be compared with a reference on images of the target material, and that reference is usually built by hand: someone counts the objects, or draws them, and the two lists are matched. <code>image_review_dl()</code> makes this step part of the same R session. It opens the result of <code>image_detect_dl()</code>, <code>image_detect_sahi()</code>, <code>image_segment_dl()</code> or <code>image_segment_sahi()</code> in an editor in which every detection is a point; the user clicks the false positives and the objects the model missed, tile by tile, and the corrected result is the reference count. From the corrections, the function returns the precision, recall, F1 and counting error of the model, also for every confidence threshold above the one used in the detection.</p>
+<p>The function is not a labeling tool. Added objects are points, without box or mask, so the reviewed result serves for counting and for the detection metrics, not for training. To edit the boxes and masks of a training dataset, use <code>yolo_dataset_review()</code> (<a href="07-dataset.html#sec-review" class="quarto-xref"><span>Section 7.7</span></a>).</p>
+<section id="sec-review-dl-first" class="level2" data-number="6.1">
+<h2 data-number="6.1" class="anchored" data-anchor-id="sec-review-dl-first"><span class="header-section-number">6.1</span> A first example</h2>
+<p>The review can be run without the editor, by giving the corrections directly: <code>remove</code> lists the detections (row numbers of the result) that are false positives and <code>add</code> the coordinates of missed objects. In a non-interactive call, these two arguments are taken as the complete review of the image. The example uses the synthetic rural scene of the article, so the corrections are only illustrative.</p>
+<div class="cell" data-layout-align="center">
+<div class="sourceCode cell-code" id="cb1"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a>farm <span class="ot">&lt;-</span> <span class="fu">image_import</span>(<span class="st">"data/farm.jpg"</span>)</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>det <span class="ot">&lt;-</span> <span class="fu">image_detect_dl</span>(farm, <span class="at">model =</span> <span class="st">"yolo26n"</span>, <span class="at">conf_threshold =</span> <span class="fl">0.3</span>, <span class="at">plot =</span> <span class="cn">FALSE</span>)</span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>det[, <span class="fu">c</span>(<span class="st">"id"</span>, <span class="st">"label"</span>, <span class="st">"score"</span>)]</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output-display">
+<div data-pagedtable="false">
+  <script data-pagedtable-source="" type="application/json">
+{"columns":[{"label":["id"],"name":[1],"type":["int"],"align":["right"]},{"label":["label"],"name":[2],"type":["chr"],"align":["left"]},{"label":["score"],"name":[3],"type":["dbl"],"align":["right"]}],"data":[{"1":"1","2":"cow","3":"0.8760"},{"1":"2","2":"person","3":"0.8583"},{"1":"3","2":"dog","3":"0.8406"},{"1":"4","2":"person","3":"0.8402"},{"1":"5","2":"person","3":"0.7865"},{"1":"6","2":"person","3":"0.7818"},{"1":"7","2":"car","3":"0.7502"},{"1":"8","2":"cow","3":"0.7068"},{"1":"9","2":"car","3":"0.7046"},{"1":"10","2":"dog","3":"0.7035"},{"1":"11","2":"car","3":"0.6903"},{"1":"12","2":"car","3":"0.6849"},{"1":"13","2":"airplane","3":"0.6808"},{"1":"14","2":"truck","3":"0.5708"},{"1":"15","2":"cow","3":"0.5625"},{"1":"16","2":"cow","3":"0.5605"},{"1":"17","2":"person","3":"0.4246"}],"options":{"columns":{"min":{},"max":[10]},"rows":{"min":[10],"max":[10]},"pages":{}}}
+  </script>
+</div>
+</div>
+<div class="sourceCode cell-code" id="cb2"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="co"># detection 3 is a false positive; one object at (100, 200) was missed</span></span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>rev <span class="ot">&lt;-</span> <span class="fu">image_review_dl</span>(det,</span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>                       <span class="at">remove =</span> <span class="dv">3</span>,</span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a>                       <span class="at">add =</span> <span class="fu">data.frame</span>(<span class="at">x =</span> <span class="dv">100</span>, <span class="at">y =</span> <span class="dv">200</span>),</span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a>                       <span class="at">interactive =</span> <span class="cn">FALSE</span>, <span class="at">verbose =</span> <span class="cn">FALSE</span>)</span>
+<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a>rev<span class="sc">$</span>metrics</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output-display">
+<div data-pagedtable="false">
+  <script data-pagedtable-source="" type="application/json">
+{"columns":[{"label":["set"],"name":[1],"type":["chr"],"align":["left"]},{"label":["n_tiles"],"name":[2],"type":["int"],"align":["right"]},{"label":["TP"],"name":[3],"type":["int"],"align":["right"]},{"label":["FP"],"name":[4],"type":["int"],"align":["right"]},{"label":["FN"],"name":[5],"type":["int"],"align":["right"]},{"label":["n_auto"],"name":[6],"type":["int"],"align":["right"]},{"label":["n_ref"],"name":[7],"type":["int"],"align":["right"]},{"label":["error"],"name":[8],"type":["int"],"align":["right"]},{"label":["rel_error"],"name":[9],"type":["dbl"],"align":["right"]},{"label":["precision"],"name":[10],"type":["dbl"],"align":["right"]},{"label":["recall"],"name":[11],"type":["dbl"],"align":["right"]},{"label":["F1"],"name":[12],"type":["dbl"],"align":["right"]}],"data":[{"1":"all","2":"3","3":"16","4":"1","5":"1","6":"17","7":"17","8":"0","9":"0","10":"0.9411765","11":"0.9411765","12":"0.9411765"},{"1":"edit","2":"3","3":"16","4":"1","5":"1","6":"17","7":"17","8":"0","9":"0","10":"0.9411765","11":"0.9411765","12":"0.9411765"}],"options":{"columns":{"min":{},"max":[10]},"rows":{"min":[10],"max":[10]},"pages":{}}}
+  </script>
+</div>
+</div>
+</div>
+<p>The table <code>metrics</code> compares the automatic count (<code>n_auto</code>, the detections) with the reference count (<code>n_ref</code>, true positives plus missed objects). Here one false positive and one missed object cancel out, so the counting error is zero although precision and recall are both below one: a correct count does not imply a correct detector.</p>
+</section>
+<section id="sec-review-dl-editor" class="level2" data-number="6.2">
+<h2 data-number="6.2" class="anchored" data-anchor-id="sec-review-dl-editor"><span class="header-section-number">6.2</span> The interactive editor</h2>
+<p>In an interactive session, the same call opens the editor. Large images, such as the mosaics built by <code>video_mosaic()</code> (<a href="09-video.html#sec-video-mosaic" class="quarto-xref"><span>Section 9.8</span></a>), are split into tiles that are reviewed one after the other, each enlarged and with some context around it.</p>
+<div class="cell" data-layout-align="center">
+<div class="sourceCode cell-code" id="cb3"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="co"># INTERACTIVE</span></span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>rev <span class="ot">&lt;-</span> <span class="fu">image_review_dl</span>(det)          <span class="co"># whole image split into tiles of ~600 px</span></span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>rev <span class="ot">&lt;-</span> <span class="fu">image_review_dl</span>(det, <span class="at">ncol =</span> <span class="dv">1</span>, <span class="at">nrow =</span> <span class="dv">1</span>)   <span class="co"># the whole image at once</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</div>
+<p>Inside a tile, the actions are continuous until <code>&lt;Esc&gt;</code> (or the <strong>Finish</strong> button of the RStudio Plots pane, or a right-click in a separate window):</p>
+<div id="tbl-review-clicks" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-tbl figure">
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-review-clicks-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Table&nbsp;6.1: Mouse actions in the editor of <code>image_review_dl()</code>.
+</figcaption>
+<div aria-describedby="tbl-review-clicks-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<table class="caption-top table">
+<colgroup>
+<col style="width: 50%">
+<col style="width: 50%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Click on</th>
+<th style="text-align: left;">Effect</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">a detection (cyan point)</td>
+<td style="text-align: left;">marks it as a false positive (red X); a second click undoes it</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">an object without a point</td>
+<td style="text-align: left;">adds it as a missed object (yellow point)</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">a yellow point</td>
+<td style="text-align: left;">deletes it</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">the arrows at the left or right edge</td>
+<td style="text-align: left;">accepts the tile and goes to the previous or next one</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">above or below the image</td>
+<td style="text-align: left;">asks in the console for one of the actions below</td>
+</tr>
+</tbody>
+</table>
+</div>
+</figure>
+</div>
+<div id="tbl-review-actions" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-tbl figure">
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-review-actions-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Table&nbsp;6.2: Console actions of the editor (with <code>confirm = TRUE</code>, every <code>&lt;Esc&gt;</code> asks).
+</figcaption>
+<div aria-describedby="tbl-review-actions-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<table class="caption-top table">
+<colgroup>
+<col style="width: 50%">
+<col style="width: 50%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Console action</th>
+<th style="text-align: left;">Effect</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;"><code>[Enter]</code> or <code>n</code></td>
+<td style="text-align: left;">accept the tile and go to the next tile not reviewed</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>p</code></td>
+<td style="text-align: left;">accept and go to the previous tile</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>e</code></td>
+<td style="text-align: left;">keep editing the tile</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>r</code></td>
+<td style="text-align: left;">reset the tile (undo all its changes)</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>goto &lt;k&gt;</code> or <code>g &lt;k&gt;</code></td>
+<td style="text-align: left;">accept and jump to tile <code>k</code></td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>s</code></td>
+<td style="text-align: left;">skip the tile, leaving it unreviewed</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>class &lt;name&gt;</code></td>
+<td style="text-align: left;">class given to the objects added from now on</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>q</code></td>
+<td style="text-align: left;">accept and finish</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>abort</code></td>
+<td style="text-align: left;">finish without saving the current tile</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>?</code></td>
+<td style="text-align: left;">show the list of actions</td>
+</tr>
+</tbody>
+</table>
+</div>
+</figure>
+</div>
+<p>An object belongs to the tile that contains its center, drawn as red dashed lines. Objects already decided in other tiles are shown in green, and detections of neighbouring tiles not yet reviewed as red hollow circles, so that an object on a tile border is neither counted twice nor forgotten.</p>
+<section id="sec-review-dl-resume" class="level3" data-number="6.2.1">
+<h3 data-number="6.2.1" class="anchored" data-anchor-id="sec-review-dl-resume"><span class="header-section-number">6.2.1</span> Saving and resuming a long review</h3>
+<p>A mosaic of a whole stack of logs holds more than a thousand objects, which is more than one sitting. With <code>file</code>, the decisions are saved after each accepted tile, and a later call with the same <code>x</code> and <code>file</code> continues from the first tile not reviewed. A returned <code>image_review_dl</code> object can also be passed again as <code>x</code>.</p>
+<div class="cell" data-layout-align="center">
+<div class="sourceCode cell-code" id="cb4"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="co"># INTERACTIVE</span></span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>rev <span class="ot">&lt;-</span> <span class="fu">image_review_dl</span>(det_mosaic, <span class="at">file =</span> <span class="st">"review_logs.rds"</span>)   <span class="co"># stop at any time</span></span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>rev <span class="ot">&lt;-</span> <span class="fu">image_review_dl</span>(det_mosaic, <span class="at">file =</span> <span class="st">"review_logs.rds"</span>)   <span class="co"># continues where it stopped</span></span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a>rev <span class="ot">&lt;-</span> <span class="fu">image_review_dl</span>(rev, <span class="at">tiles =</span> <span class="fu">c</span>(<span class="dv">3</span>, <span class="dv">7</span>))                   <span class="co"># revisit two tiles</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</div>
+</section>
+<section id="sec-review-dl-blind" class="level3" data-number="6.2.2">
+<h3 data-number="6.2.2" class="anchored" data-anchor-id="sec-review-dl-blind"><span class="header-section-number">6.2.2</span> Checking the reviewer: blind tiles</h3>
+<p>A reviewer who sees the detections tends to accept them, a bias known as anchoring. In the tiles given in <code>blind</code>, the detections are hidden and every object is clicked; the clicks are then paired with the detections, one to one and nearest first, within half the larger side of the box. Blind tiles are reviewed first. If precision and recall in the blind tiles are close to those of the edited tiles, the review was not biased towards the model; if recall is clearly lower in the blind tiles, the reviewer missed objects that the model had also missed only when its points were visible.</p>
+<div class="cell" data-layout-align="center">
+<div class="sourceCode cell-code" id="cb5"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="co"># INTERACTIVE: tiles 4 and 9 are reviewed without the detections</span></span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a>rev <span class="ot">&lt;-</span> <span class="fu">image_review_dl</span>(det_mosaic, <span class="at">blind =</span> <span class="fu">c</span>(<span class="dv">4</span>, <span class="dv">9</span>), <span class="at">file =</span> <span class="st">"review_logs.rds"</span>)</span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a>rev<span class="sc">$</span>metrics          <span class="co"># one row for all tiles, one for "edit" and one for "blind" tiles</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</div>
+</section>
+</section>
+<section id="sec-review-dl-thresholds" class="level2" data-number="6.3">
+<h2 data-number="6.3" class="anchored" data-anchor-id="sec-review-dl-thresholds"><span class="header-section-number">6.3</span> Metrics for every threshold</h2>
+<p>Detections whose confidence is below a threshold are dropped; if they were true positives, they become missed objects. A single review of a detection run at a low threshold (for example, <code>conf_threshold = 0.3</code>) therefore gives the metrics for every threshold above it, without running the model again.</p>
+<div class="cell" data-layout-align="center">
+<div class="sourceCode cell-code" id="cb6"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a>rev<span class="sc">$</span>thresholds[, <span class="fu">c</span>(<span class="st">"threshold"</span>, <span class="st">"TP"</span>, <span class="st">"FP"</span>, <span class="st">"FN"</span>, <span class="st">"n_auto"</span>, <span class="st">"n_ref"</span>, <span class="st">"precision"</span>, <span class="st">"recall"</span>, <span class="st">"F1"</span>)]</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output-display">
+<div data-pagedtable="false">
+  <script data-pagedtable-source="" type="application/json">
+{"columns":[{"label":["threshold"],"name":[1],"type":["dbl"],"align":["right"]},{"label":["TP"],"name":[2],"type":["int"],"align":["right"]},{"label":["FP"],"name":[3],"type":["int"],"align":["right"]},{"label":["FN"],"name":[4],"type":["int"],"align":["right"]},{"label":["n_auto"],"name":[5],"type":["int"],"align":["right"]},{"label":["n_ref"],"name":[6],"type":["int"],"align":["right"]},{"label":["precision"],"name":[7],"type":["dbl"],"align":["right"]},{"label":["recall"],"name":[8],"type":["dbl"],"align":["right"]},{"label":["F1"],"name":[9],"type":["dbl"],"align":["right"]}],"data":[{"1":"0.40","2":"16","3":"1","4":"1","5":"17","6":"17","7":"0.9411765","8":"0.9411765","9":"0.9411765"},{"1":"0.45","2":"15","3":"1","4":"2","5":"16","6":"17","7":"0.9375000","8":"0.8823529","9":"0.9090909"},{"1":"0.50","2":"15","3":"1","4":"2","5":"16","6":"17","7":"0.9375000","8":"0.8823529","9":"0.9090909"},{"1":"0.55","2":"15","3":"1","4":"2","5":"16","6":"17","7":"0.9375000","8":"0.8823529","9":"0.9090909"},{"1":"0.60","2":"12","3":"1","4":"5","5":"13","6":"17","7":"0.9230769","8":"0.7058824","9":"0.8000000"},{"1":"0.65","2":"12","3":"1","4":"5","5":"13","6":"17","7":"0.9230769","8":"0.7058824","9":"0.8000000"},{"1":"0.70","2":"9","3":"1","4":"8","5":"10","6":"17","7":"0.9000000","8":"0.5294118","9":"0.6666667"},{"1":"0.75","2":"6","3":"1","4":"11","5":"7","6":"17","7":"0.8571429","8":"0.3529412","9":"0.5000000"},{"1":"0.80","2":"3","3":"1","4":"14","5":"4","6":"17","7":"0.7500000","8":"0.1764706","9":"0.2857143"},{"1":"0.85","2":"2","3":"0","4":"15","5":"2","6":"17","7":"1.0000000","8":"0.1176471","9":"0.2105263"},{"1":"0.90","2":"0","3":"0","4":"17","5":"0","6":"17","7":"NA","8":"0.0000000","9":"0.0000000"},{"1":"0.95","2":"0","3":"0","4":"17","5":"0","6":"17","7":"NA","8":"0.0000000","9":"0.0000000"}],"options":{"columns":{"min":{},"max":[10]},"rows":{"min":[10],"max":[10]},"pages":{}}}
+  </script>
+</div>
+</div>
+</div>
+<div class="cell" data-layout-align="center">
+<div class="sourceCode cell-code" id="cb7"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="fu">plot</span>(rev)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output-display">
+<div id="fig-review-plot" class="quarto-float quarto-figure quarto-figure-center anchored" data-fig-align="center">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-review-plot-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="06-review_files/figure-html/fig-review-plot-1.png" class="img-fluid quarto-figure quarto-figure-center figure-img" style="width:100.0%">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-review-plot-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;6.1: The reviewed result drawn by <code>plot()</code>: confirmed detections, false positives and added objects.
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+</section>
+<section id="sec-review-dl-return" class="level2" data-number="6.4">
+<h2 data-number="6.4" class="anchored" data-anchor-id="sec-review-dl-return"><span class="header-section-number">6.4</span> The returned object</h2>
+<p><code>image_review_dl()</code> returns an object of class <code>image_review_dl</code>, a list with:</p>
+<ul>
+<li><code>points</code>: one row per object, with <code>id</code> (row of <code>x</code>; <code>NA</code> for added objects), <code>x</code>, <code>y</code>, <code>class</code>, <code>score</code>, <code>tile</code>, <code>mode</code> (<code>"edit"</code> or <code>"blind"</code>) and <code>status</code>: <code>"TP"</code> (detection confirmed), <code>"FP"</code> (false positive), <code>"FN"</code> (missed object, added) or <code>"pending"</code> (detection in a tile not reviewed);</li>
+<li><code>metrics</code>: TP, FP, FN, the automatic and reference counts, the error, precision, recall and F1 over the reviewed tiles, overall and by mode;</li>
+<li><code>by_class</code>, <code>tiles</code> and <code>thresholds</code>: the same metrics by class, by tile and by confidence threshold;</li>
+<li><code>counts</code>: the corrected counts by class (TP + FN in the reviewed tiles, plus the detections of tiles not reviewed);</li>
+<li><code>state</code>: the data used to continue the review.</li>
+</ul>
+<p>The image is kept in <code>attr(rev, "image")</code>, and <code>output</code> saves the image with the reviewed points in any format given by its extension.</p>
+</section>
+<section id="sec-review-dl-logs" class="level2" data-number="6.5">
+<h2 data-number="6.5" class="anchored" data-anchor-id="sec-review-dl-logs"><span class="header-section-number">6.5</span> Worked example: the reference count of a stack of logs</h2>
+<p>Case Study 5 of the article compared counts of logs made from a video with a reference count of the same stack. The reference was built in three steps, all in R: the frames of the video were stitched into a single panorama of the face of the stack with <code>video_mosaic()</code> (<a href="09-video.html#sec-video-mosaic" class="quarto-xref"><span>Section 9.8</span></a>); the log ends were detected on the panorama by sliced inference, restricted to the front plane (<a href="09-video.html#sec-first-plane" class="quarto-xref"><span>Section 9.7</span></a>); and the detections were reviewed tile by tile.</p>
+<div class="cell" data-layout-align="center">
+<div class="sourceCode cell-code" id="cb8"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Long-running and INTERACTIVE. Data and the custom log model are on Zenodo.</span></span>
+<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a>model_det <span class="ot">&lt;-</span> <span class="fu">get_data</span>(<span class="st">"wood_log_det.onnx"</span>)</span>
+<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-4"><a href="#cb8-4" aria-hidden="true" tabindex="-1"></a><span class="co"># 1. Panorama of the face of the stack (7939 x 1231 px)</span></span>
+<span id="cb8-5"><a href="#cb8-5" aria-hidden="true" tabindex="-1"></a>mos <span class="ot">&lt;-</span> <span class="fu">video_mosaic</span>(<span class="fu">get_data</span>(<span class="st">"toras.mp4"</span>), <span class="at">line =</span> <span class="fl">0.7</span>, <span class="at">output =</span> <span class="st">"toras_mos.jpg"</span>)</span>
+<span id="cb8-6"><a href="#cb8-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-7"><a href="#cb8-7" aria-hidden="true" tabindex="-1"></a><span class="co"># 2. Log ends on the panorama, front plane only</span></span>
+<span id="cb8-8"><a href="#cb8-8" aria-hidden="true" tabindex="-1"></a>det <span class="ot">&lt;-</span> <span class="fu">image_detect_sahi</span>(mos, <span class="at">model =</span> model_det, <span class="at">conf_threshold =</span> <span class="fl">0.7</span>,</span>
+<span id="cb8-9"><a href="#cb8-9" aria-hidden="true" tabindex="-1"></a>                         <span class="at">first_plane =</span> <span class="cn">TRUE</span>, <span class="at">show_box =</span> <span class="cn">FALSE</span>, <span class="at">show_point =</span> <span class="cn">TRUE</span>,</span>
+<span id="cb8-10"><a href="#cb8-10" aria-hidden="true" tabindex="-1"></a>                         <span class="at">show_text =</span> <span class="cn">FALSE</span>, <span class="at">plot =</span> <span class="cn">FALSE</span>)</span>
+<span id="cb8-11"><a href="#cb8-11" aria-hidden="true" tabindex="-1"></a><span class="fu">nrow</span>(det)                       <span class="co"># 1496 detections</span></span>
+<span id="cb8-12"><a href="#cb8-12" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-13"><a href="#cb8-13" aria-hidden="true" tabindex="-1"></a><span class="co"># 3. Review, saving progress; the stack is split into vertical strips</span></span>
+<span id="cb8-14"><a href="#cb8-14" aria-hidden="true" tabindex="-1"></a>rev <span class="ot">&lt;-</span> <span class="fu">image_review_dl</span>(det, <span class="at">file =</span> <span class="st">"review_logs.rds"</span>)</span>
+<span id="cb8-15"><a href="#cb8-15" aria-hidden="true" tabindex="-1"></a>rev<span class="sc">$</span>metrics                     <span class="co"># TP 1482, FP 14, FN 1: reference = 1483 logs</span></span>
+<span id="cb8-16"><a href="#cb8-16" aria-hidden="true" tabindex="-1"></a>rev<span class="sc">$</span>thresholds                  <span class="co"># best F1 at the threshold used (0.70)</span></span>
+<span id="cb8-17"><a href="#cb8-17" aria-hidden="true" tabindex="-1"></a><span class="fu">plot</span>(rev)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</div>
+<p>The review removed 14 detections and added one log, so the stack had 1483 logs; the detection on the panorama had a precision of 0.991, a recall of 0.999 and an F1 of 0.995. The counts made from the video were then compared with this number (<a href="09-video.html#sec-res-video" class="quarto-xref"><span>Section 9.9</span></a>). Two cautions apply. The reference is a corrected automatic count, not an independent manual count, so errors that the reviewer did not see remain in it; the <code>blind</code> tiles estimate how large this effect is. And the mosaic shows only the logs that crossed the line from which its strips were taken, which is why the line of <code>video_mosaic()</code> and the counting line of <code>video_detect_dl()</code> should be at the same position.</p>
+</section>
+<section id="sec-review-dl-args" class="level2" data-number="6.6">
+<h2 data-number="6.6" class="anchored" data-anchor-id="sec-review-dl-args"><span class="header-section-number">6.6</span> Argument reference</h2>
+<div class="cell" data-layout-align="center">
+<div class="cell-output-display">
+<table class="caption-top table table-sm table-striped small">
+<caption>Arguments of <code>image_review_dl()</code> (generated from the help page of pliman 4.0.0).</caption>
+<colgroup>
+<col style="width: 6%">
+<col style="width: 8%">
+<col style="width: 84%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Argument</th>
+<th style="text-align: left;">Default</th>
+<th style="text-align: left;">Description</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;"><code>x</code></td>
+<td style="text-align: left;"></td>
+<td style="text-align: left;">The result of <code>image_detect_dl()</code>, <code>image_detect_sahi()</code>, <code>image_segment_dl()</code> or <code>image_segment_sahi()</code> for one image, or an <code>image_review_dl</code> object to continue a review.</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>img</code></td>
+<td style="text-align: left;"><code>NULL</code></td>
+<td style="text-align: left;">The analysed image (an <code>image</code> object or a file path). Only needed when <code>x</code> carries no image (e.g.&nbsp;when it was created with <code>attach_image = FALSE</code>).</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>ncol, nrow</code></td>
+<td style="text-align: left;"><code>NULL</code></td>
+<td style="text-align: left;">Number of tile columns and rows. By default, <code>ncol</code> gives tiles about <code>tile_size</code> pixels wide and <code>nrow</code> tiles up to about <code>2 * tile_size</code> pixels tall, so a long mosaic is split into full-height vertical strips. Use <code>ncol = 1, nrow = 1</code> to review the whole image at once.</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>tile_size</code></td>
+<td style="text-align: left;"><code>600</code></td>
+<td style="text-align: left;">Approximate tile width in pixels, used when <code>ncol</code>/<code>nrow</code> are <code>NULL</code> (default <code>600</code>).</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>margin</code></td>
+<td style="text-align: left;"><code>0.25</code></td>
+<td style="text-align: left;">Context shown around a tile, as a fraction of the tile size (default <code>0.25</code>).</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>blind</code></td>
+<td style="text-align: left;"><code>NULL</code></td>
+<td style="text-align: left;">Integer vector of tiles reviewed blind (see Details). Defaults to <code>NULL</code>.</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>tiles</code></td>
+<td style="text-align: left;"><code>NULL</code></td>
+<td style="text-align: left;">Integer vector of the tiles to review (default <code>NULL</code>: all tiles, starting from the first one not reviewed). Use it to revisit tiles already accepted.</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>remove</code></td>
+<td style="text-align: left;"><code>NULL</code></td>
+<td style="text-align: left;">Integer vector of detections (row numbers of <code>x</code>) to mark as false positives without clicking. In a non-interactive call, <code>remove</code> and <code>add</code> are taken as the complete review of the image.</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>add</code></td>
+<td style="text-align: left;"><code>NULL</code></td>
+<td style="text-align: left;">A <code>data.frame</code> with columns <code>x</code>, <code>y</code> (pixels) and, optionally, <code>class</code>, of missed objects to add without clicking.</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>class</code></td>
+<td style="text-align: left;"><code>NULL</code></td>
+<td style="text-align: left;">Class of the added objects. Defaults to the most frequent class of <code>x</code>.</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>file</code></td>
+<td style="text-align: left;"><code>NULL</code></td>
+<td style="text-align: left;">Optional <code>.rds</code> file where the decisions are saved after each tile, to continue the review later (see Details).</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>resume</code></td>
+<td style="text-align: left;"><code>TRUE</code></td>
+<td style="text-align: left;">Logical. If <code>TRUE</code> (default) and <code>file</code> exists, continues the review saved in it. Use <code>FALSE</code> to start over (the file is overwritten).</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>thresholds</code></td>
+<td style="text-align: left;"><code>NULL</code></td>
+<td style="text-align: left;">Numeric vector of confidence thresholds for the metrics table. Defaults to steps of <code>0.05</code> from the lowest confidence in <code>x</code> to <code>0.95</code>.</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>interactive</code></td>
+<td style="text-align: left;"><code>base::interactive()</code></td>
+<td style="text-align: left;">Logical. Whether to open the interactive editor. Defaults to <code>base::interactive()</code>.</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>window</code></td>
+<td style="text-align: left;"><code>c(9, 10)</code></td>
+<td style="text-align: left;">Maximum size of the separate window, in inches (width, height), used when <code>new_window = TRUE</code>.</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>new_window</code></td>
+<td style="text-align: left;"><code>FALSE</code></td>
+<td style="text-align: left;">Logical. If <code>FALSE</code> (default), the tiles are drawn in the current graphics device (the Plots pane in RStudio); end each tile with <code>&lt;Esc&gt;</code> or the <em>Finish</em> button of the pane. If <code>TRUE</code>, a separate graphics window is opened (outside RStudio), sized by <code>window</code>; there, end each tile with <code>&lt;Esc&gt;</code> or a right-click on the window.</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>confirm</code></td>
+<td style="text-align: left;"><code>FALSE</code></td>
+<td style="text-align: left;">Logical. If <code>FALSE</code> (default), <code>&lt;Esc&gt;</code> accepts the tile and opens the next one at once; a click above the image (e.g.&nbsp;on the title) gives the other actions in the console. If <code>TRUE</code>, every <code>&lt;Esc&gt;</code> asks in the console what to do.</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>point_cex</code></td>
+<td style="text-align: left;"><code>1.8</code></td>
+<td style="text-align: left;">Size of the points in the editor (default <code>1.8</code>).</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>show_box</code></td>
+<td style="text-align: left;"><code>FALSE</code></td>
+<td style="text-align: left;">Logical. Draw the boxes of the detections in the editor (default <code>FALSE</code>).</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>show_mask</code></td>
+<td style="text-align: left;"><code>TRUE</code></td>
+<td style="text-align: left;">Logical. Draw the mask contours, when <code>x</code> has them (default <code>TRUE</code>).</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>trim_border</code></td>
+<td style="text-align: left;"><code>TRUE</code></td>
+<td style="text-align: left;">Logical. Excludes the black border of mosaics from the tiles (default <code>TRUE</code>).</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>col_det, col_add, col_fp</code></td>
+<td style="text-align: left;"><code>"#00E5FF"; "#FFE600"; "#FF1744"</code></td>
+<td style="text-align: left;">Colors of the detections, of the added objects and of the false positives.</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>col_done, col_next</code></td>
+<td style="text-align: left;"><code>"#00E676"; "#FF1744"</code></td>
+<td style="text-align: left;">Colors, in the editor, of the objects of tiles already reviewed (filled points, default green) and of the detections of tiles still to be reviewed (hollow circles, default red).</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>output</code></td>
+<td style="text-align: left;"><code>NULL</code></td>
+<td style="text-align: left;">Optional file path to save the image with the reviewed points (as drawn by <code>plot.image_review_dl()</code>); the format follows the extension (<code>png</code>, <code>jpg</code>, <code>tif</code>, <code>pdf</code>, <code>svg</code>, …).</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>verbose</code></td>
+<td style="text-align: left;"><code>TRUE</code></td>
+<td style="text-align: left;">Logical. Show messages (default <code>TRUE</code>).</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+
+
+</section>
+
+</main> <!-- /main -->
+<script id="quarto-html-after-body" type="application/javascript">
+window.document.addEventListener("DOMContentLoaded", function (event) {
+  const toggleBodyColorMode = (bsSheetEl) => {
+    const mode = bsSheetEl.getAttribute("data-mode");
+    const bodyEl = window.document.querySelector("body");
+    if (mode === "dark") {
+      bodyEl.classList.add("quarto-dark");
+      bodyEl.classList.remove("quarto-light");
+    } else {
+      bodyEl.classList.add("quarto-light");
+      bodyEl.classList.remove("quarto-dark");
+    }
+  }
+  const toggleBodyColorPrimary = () => {
+    const bsSheetEl = window.document.querySelector("link#quarto-bootstrap");
+    if (bsSheetEl) {
+      toggleBodyColorMode(bsSheetEl);
+    }
+  }
+  toggleBodyColorPrimary();  
+  const icon = "";
+  const anchorJS = new window.AnchorJS();
+  anchorJS.options = {
+    placement: 'right',
+    icon: icon
+  };
+  anchorJS.add('.anchored');
+  const isCodeAnnotation = (el) => {
+    for (const clz of el.classList) {
+      if (clz.startsWith('code-annotation-')) {                     
+        return true;
+      }
+    }
+    return false;
+  }
+  const onCopySuccess = function(e) {
+    // button target
+    const button = e.trigger;
+    // don't keep focus
+    button.blur();
+    // flash "checked"
+    button.classList.add('code-copy-button-checked');
+    var currentTitle = button.getAttribute("title");
+    button.setAttribute("title", "Copied!");
+    let tooltip;
+    if (window.bootstrap) {
+      button.setAttribute("data-bs-toggle", "tooltip");
+      button.setAttribute("data-bs-placement", "left");
+      button.setAttribute("data-bs-title", "Copied!");
+      tooltip = new bootstrap.Tooltip(button, 
+        { trigger: "manual", 
+          customClass: "code-copy-button-tooltip",
+          offset: [0, -8]});
+      tooltip.show();    
+    }
+    setTimeout(function() {
+      if (tooltip) {
+        tooltip.hide();
+        button.removeAttribute("data-bs-title");
+        button.removeAttribute("data-bs-toggle");
+        button.removeAttribute("data-bs-placement");
+      }
+      button.setAttribute("title", currentTitle);
+      button.classList.remove('code-copy-button-checked');
+    }, 1000);
+    // clear code selection
+    e.clearSelection();
+  }
+  const getTextToCopy = function(trigger) {
+      const codeEl = trigger.previousElementSibling.cloneNode(true);
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+  }
+  const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+    text: getTextToCopy
+  });
+  clipboard.on('success', onCopySuccess);
+  if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+    // For code content inside modals, clipBoardJS needs to be initialized with a container option
+    // TODO: Check when it could be a function (https://github.com/zenorocha/clipboard.js/issues/860)
+    const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+      text: getTextToCopy,
+      container: window.document.getElementById('quarto-embedded-source-code-modal')
+    });
+    clipboardModal.on('success', onCopySuccess);
+  }
+    var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+    var mailtoRegex = new RegExp(/^mailto:/);
+      var filterRegex = new RegExp("https:\/\/nepem-ufsc\.github\.io\/pliman_dl\/");
+    var isInternal = (href) => {
+        return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+    }
+    // Inspect non-navigation links and adorn them if external
+ 	var links = window.document.querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+    for (var i=0; i<links.length; i++) {
+      const link = links[i];
+      if (!isInternal(link.href)) {
+        // undo the damage that might have been done by quarto-nav.js in the case of
+        // links that we want to consider external
+        if (link.dataset.originalHref !== undefined) {
+          link.href = link.dataset.originalHref;
+        }
+          // target, if specified
+          link.setAttribute("target", "_blank");
+          if (link.getAttribute("rel") === null) {
+            link.setAttribute("rel", "noopener");
+          }
+      }
+    }
+  function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+    const config = {
+      allowHTML: true,
+      maxWidth: 500,
+      delay: 100,
+      arrow: false,
+      appendTo: function(el) {
+          return el.parentElement;
+      },
+      interactive: true,
+      interactiveBorder: 10,
+      theme: 'quarto',
+      placement: 'bottom-start',
+    };
+    if (contentFn) {
+      config.content = contentFn;
+    }
+    if (onTriggerFn) {
+      config.onTrigger = onTriggerFn;
+    }
+    if (onUntriggerFn) {
+      config.onUntrigger = onUntriggerFn;
+    }
+    window.tippy(el, config); 
+  }
+  const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+  for (var i=0; i<noterefs.length; i++) {
+    const ref = noterefs[i];
+    tippyHover(ref, function() {
+      // use id or data attribute instead here
+      let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+      try { href = new URL(href).hash; } catch {}
+      const id = href.replace(/^#\/?/, "");
+      const note = window.document.getElementById(id);
+      if (note) {
+        return note.innerHTML;
+      } else {
+        return "";
+      }
+    });
+  }
+  const xrefs = window.document.querySelectorAll('a.quarto-xref');
+  const processXRef = (id, note) => {
+    // Strip column container classes
+    const stripColumnClz = (el) => {
+      el.classList.remove("page-full", "page-columns");
+      if (el.children) {
+        for (const child of el.children) {
+          stripColumnClz(child);
+        }
+      }
+    }
+    stripColumnClz(note)
+    if (id === null || id.startsWith('sec-')) {
+      // Special case sections, only their first couple elements
+      const container = document.createElement("div");
+      if (note.children && note.children.length > 2) {
+        container.appendChild(note.children[0].cloneNode(true));
+        for (let i = 1; i < note.children.length; i++) {
+          const child = note.children[i];
+          if (child.tagName === "P" && child.innerText === "") {
+            continue;
+          } else {
+            container.appendChild(child.cloneNode(true));
+            break;
+          }
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(container);
+        }
+        return container.innerHTML
+      } else {
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        return note.innerHTML;
+      }
+    } else {
+      // Remove any anchor links if they are present
+      const anchorLink = note.querySelector('a.anchorjs-link');
+      if (anchorLink) {
+        anchorLink.remove();
+      }
+      if (window.Quarto?.typesetMath) {
+        window.Quarto.typesetMath(note);
+      }
+      // TODO in 1.5, we should make sure this works without a callout special case
+      if (note.classList.contains("callout")) {
+        return note.outerHTML;
+      } else {
+        return note.innerHTML;
+      }
+    }
+  }
+  for (var i=0; i<xrefs.length; i++) {
+    const xref = xrefs[i];
+    tippyHover(xref, undefined, function(instance) {
+      instance.disable();
+      let url = xref.getAttribute('href');
+      let hash = undefined; 
+      if (url.startsWith('#')) {
+        hash = url;
+      } else {
+        try { hash = new URL(url).hash; } catch {}
+      }
+      if (hash) {
+        const id = hash.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note !== null) {
+          try {
+            const html = processXRef(id, note.cloneNode(true));
+            instance.setContent(html);
+          } finally {
+            instance.enable();
+            instance.show();
+          }
+        } else {
+          // See if we can fetch this
+          fetch(url.split('#')[0])
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.getElementById(id);
+            if (note !== null) {
+              const html = processXRef(id, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      } else {
+        // See if we can fetch a full url (with no hash to target)
+        // This is a special case and we should probably do some content thinning / targeting
+        fetch(url)
+        .then(res => res.text())
+        .then(html => {
+          const parser = new DOMParser();
+          const htmlDoc = parser.parseFromString(html, "text/html");
+          const note = htmlDoc.querySelector('main.content');
+          if (note !== null) {
+            // This should only happen for chapter cross references
+            // (since there is no id in the URL)
+            // remove the first header
+            if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+              note.children[0].remove();
+            }
+            const html = processXRef(null, note);
+            instance.setContent(html);
+          } 
+        }).finally(() => {
+          instance.enable();
+          instance.show();
+        });
+      }
+    }, function(instance) {
+    });
+  }
+      let selectedAnnoteEl;
+      const selectorForAnnotation = ( cell, annotation) => {
+        let cellAttr = 'data-code-cell="' + cell + '"';
+        let lineAttr = 'data-code-annotation="' +  annotation + '"';
+        const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+        return selector;
+      }
+      const selectCodeLines = (annoteEl) => {
+        const doc = window.document;
+        const targetCell = annoteEl.getAttribute("data-target-cell");
+        const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+        const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+        const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+        const lineIds = lines.map((line) => {
+          return targetCell + "-" + line;
+        })
+        let top = null;
+        let height = null;
+        let parent = null;
+        if (lineIds.length > 0) {
+            //compute the position of the single el (top and bottom and make a div)
+            const el = window.document.getElementById(lineIds[0]);
+            top = el.offsetTop;
+            height = el.offsetHeight;
+            parent = el.parentElement.parentElement;
+          if (lineIds.length > 1) {
+            const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+            const bottom = lastEl.offsetTop + lastEl.offsetHeight;
+            height = bottom - top;
+          }
+          if (top !== null && height !== null && parent !== null) {
+            // cook up a div (if necessary) and position it 
+            let div = window.document.getElementById("code-annotation-line-highlight");
+            if (div === null) {
+              div = window.document.createElement("div");
+              div.setAttribute("id", "code-annotation-line-highlight");
+              div.style.position = 'absolute';
+              parent.appendChild(div);
+            }
+            div.style.top = top - 2 + "px";
+            div.style.height = height + 4 + "px";
+            div.style.left = 0;
+            let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+            if (gutterDiv === null) {
+              gutterDiv = window.document.createElement("div");
+              gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+              gutterDiv.style.position = 'absolute';
+              const codeCell = window.document.getElementById(targetCell);
+              const gutter = codeCell.querySelector('.code-annotation-gutter');
+              gutter.appendChild(gutterDiv);
+            }
+            gutterDiv.style.top = top - 2 + "px";
+            gutterDiv.style.height = height + 4 + "px";
+          }
+          selectedAnnoteEl = annoteEl;
+        }
+      };
+      const unselectCodeLines = () => {
+        const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+        elementsIds.forEach((elId) => {
+          const div = window.document.getElementById(elId);
+          if (div) {
+            div.remove();
+          }
+        });
+        selectedAnnoteEl = undefined;
+      };
+        // Handle positioning of the toggle
+    window.addEventListener(
+      "resize",
+      throttle(() => {
+        elRect = undefined;
+        if (selectedAnnoteEl) {
+          selectCodeLines(selectedAnnoteEl);
+        }
+      }, 10)
+    );
+    function throttle(fn, ms) {
+    let throttle = false;
+    let timer;
+      return (...args) => {
+        if(!throttle) { // first call gets through
+            fn.apply(this, args);
+            throttle = true;
+        } else { // all the others get throttled
+            if(timer) clearTimeout(timer); // cancel #2
+            timer = setTimeout(() => {
+              fn.apply(this, args);
+              timer = throttle = false;
+            }, ms);
+        }
+      };
+    }
+      // Attach click handler to the DT
+      const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+      for (const annoteDlNode of annoteDls) {
+        annoteDlNode.addEventListener('click', (event) => {
+          const clickedEl = event.target;
+          if (clickedEl !== selectedAnnoteEl) {
+            unselectCodeLines();
+            const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+            if (activeEl) {
+              activeEl.classList.remove('code-annotation-active');
+            }
+            selectCodeLines(clickedEl);
+            clickedEl.classList.add('code-annotation-active');
+          } else {
+            // Unselect the line
+            unselectCodeLines();
+            clickedEl.classList.remove('code-annotation-active');
+          }
+        });
+      }
+  const findCites = (el) => {
+    const parentEl = el.parentElement;
+    if (parentEl) {
+      const cites = parentEl.dataset.cites;
+      if (cites) {
+        return {
+          el,
+          cites: cites.split(' ')
+        };
+      } else {
+        return findCites(el.parentElement)
+      }
+    } else {
+      return undefined;
+    }
+  };
+  var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+  for (var i=0; i<bibliorefs.length; i++) {
+    const ref = bibliorefs[i];
+    const citeInfo = findCites(ref);
+    if (citeInfo) {
+      tippyHover(citeInfo.el, function() {
+        var popup = window.document.createElement('div');
+        citeInfo.cites.forEach(function(cite) {
+          var citeDiv = window.document.createElement('div');
+          citeDiv.classList.add('hanging-indent');
+          citeDiv.classList.add('csl-entry');
+          var biblioDiv = window.document.getElementById('ref-' + cite);
+          if (biblioDiv) {
+            citeDiv.innerHTML = biblioDiv.innerHTML;
+          }
+          popup.appendChild(citeDiv);
+        });
+        return popup.innerHTML;
+      });
+    }
+  }
+});
+</script>
+<nav class="page-navigation">
+  <div class="nav-page nav-page-previous">
+      <a href="./05-prompted.html" class="pagination-link" aria-label="Prompted segmentation">
+        <i class="bi bi-arrow-left-short"></i> <span class="nav-page-text"><span class="chapter-number">5</span>&nbsp; <span class="chapter-title">Prompted segmentation</span></span>
+      </a>          
+  </div>
+  <div class="nav-page nav-page-next">
+      <a href="./07-dataset.html" class="pagination-link" aria-label="Building datasets">
+        <span class="nav-page-text"><span class="chapter-number">7</span>&nbsp; <span class="chapter-title">Building datasets</span></span> <i class="bi bi-arrow-right-short"></i>
+      </a>
+  </div>
+</nav>
+</div> <!-- /content -->
+
+
+
+
+<footer class="footer"><div class="nav-footer"><div class="nav-footer-center"><div class="toc-actions d-sm-block d-md-none"><ul><li><a href="https://github.com/NEPEM-UFSC/pliman_dl/issues/new" class="toc-action"><i class="bi bi-github"></i>Report an issue</a></li></ul></div></div></div></footer></body></html>

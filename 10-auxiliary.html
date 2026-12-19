@@ -1,0 +1,2303 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.5.57">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+
+<title>10&nbsp; Auxiliary pipelines – Native deep learning in R with pliman 4.0</title>
+<style>
+code{white-space: pre-wrap;}
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: min(4vw, 1.5em);}
+div.column{flex: auto; overflow-x: auto;}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+/* CSS for syntax highlighting */
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { display: inline-block; text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+  }
+pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+/* CSS for citations */
+div.csl-bib-body { }
+div.csl-entry {
+  clear: both;
+  margin-bottom: 0em;
+}
+.hanging-indent div.csl-entry {
+  margin-left:2em;
+  text-indent:-2em;
+}
+div.csl-left-margin {
+  min-width:2em;
+  float:left;
+}
+div.csl-right-inline {
+  margin-left:2em;
+  padding-left:1em;
+}
+div.csl-indent {
+  margin-left: 2em;
+}</style>
+
+
+<script src="site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="site_libs/quarto-nav/headroom.min.js"></script>
+<script src="site_libs/clipboard/clipboard.min.js"></script>
+<script src="site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="site_libs/quarto-search/fuse.min.js"></script>
+<script src="site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="./">
+<link href="./11-benchmark.html" rel="next">
+<link href="./09-video.html" rel="prev">
+<script src="site_libs/quarto-html/quarto.js"></script>
+<script src="site_libs/quarto-html/popper.min.js"></script>
+<script src="site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="site_libs/quarto-html/anchor.min.js"></script>
+<link href="site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="site_libs/quarto-html/quarto-syntax-highlighting.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<script src="site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="site_libs/bootstrap/bootstrap.min.css" rel="stylesheet" id="quarto-bootstrap" data-mode="light">
+<script id="quarto-search-options" type="application/json">{
+  "location": "sidebar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "start",
+  "type": "textbox",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "show-item-context": false,
+  "language": {
+    "search-no-results-text": "No results",
+    "search-matching-documents-text": "matching documents",
+    "search-copy-link-title": "Copy link to search",
+    "search-hide-matches-text": "Hide additional matches",
+    "search-more-match-text": "more match in this document",
+    "search-more-matches-text": "more matches in this document",
+    "search-clear-button-title": "Clear",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "Cancel",
+    "search-submit-button-title": "Submit",
+    "search-label": "Search"
+  }
+}</script>
+<link href="site_libs/pagedtable-1.1/css/pagedtable.css" rel="stylesheet">
+
+<script src="site_libs/pagedtable-1.1/js/pagedtable.js"></script>
+
+
+
+</head>
+
+<body class="nav-sidebar floating">
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top">
+  <nav class="quarto-secondary-nav">
+    <div class="container-fluid d-flex">
+      <button type="button" class="quarto-btn-toggle btn" data-bs-toggle="collapse" role="button" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+        <i class="bi bi-layout-text-sidebar-reverse"></i>
+      </button>
+        <nav class="quarto-page-breadcrumbs" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="./09-video.html">Video and beyond</a></li><li class="breadcrumb-item"><a href="./10-auxiliary.html"><span class="chapter-number">10</span>&nbsp; <span class="chapter-title">Auxiliary pipelines</span></a></li></ol></nav>
+        <a class="flex-grow-1" role="navigation" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">      
+        </a>
+      <button type="button" class="btn quarto-search-button" aria-label="Search" onclick="window.quartoOpenSearch();">
+        <i class="bi bi-search"></i>
+      </button>
+    </div>
+  </nav>
+</header>
+<!-- content -->
+<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article">
+<!-- sidebar -->
+  <nav id="quarto-sidebar" class="sidebar collapse collapse-horizontal quarto-sidebar-collapse-item sidebar-navigation floating overflow-auto">
+    <div class="pt-lg-2 mt-2 text-left sidebar-header">
+    <div class="sidebar-title mb-0 py-0">
+      <a href="./">Native deep learning in R with pliman 4.0</a> 
+        <div class="sidebar-tools-main">
+    <a href="https://github.com/NEPEM-UFSC/pliman_dl" title="Source Code" class="quarto-navigation-tool px-1" aria-label="Source Code"><i class="bi bi-github"></i></a>
+</div>
+    </div>
+      </div>
+        <div class="mt-2 flex-shrink-0 align-items-center">
+        <div class="sidebar-search">
+        <div id="quarto-search" class="" title="Search"></div>
+        </div>
+        </div>
+    <div class="sidebar-menu-container"> 
+    <ul class="list-unstyled mt-1">
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Preface</span></a>
+  </div>
+</li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="true">
+ <span class="menu-text">The engine</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-1" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./01-engine.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">1</span>&nbsp; <span class="chapter-title">The inference engine</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="true">
+ <span class="menu-text">Tasks</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-2" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./02-salient.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">2</span>&nbsp; <span class="chapter-title">Salient segmentation</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./03-detection.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">3</span>&nbsp; <span class="chapter-title">Object detection</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./04-segmentation.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">4</span>&nbsp; <span class="chapter-title">Segmentation</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./05-prompted.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">5</span>&nbsp; <span class="chapter-title">Prompted segmentation</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./06-review.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">6</span>&nbsp; <span class="chapter-title">Reviewing predictions</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" role="navigation" aria-expanded="true">
+ <span class="menu-text">Custom models</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-3" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./07-dataset.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">7</span>&nbsp; <span class="chapter-title">Building datasets</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./08-training.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">8</span>&nbsp; <span class="chapter-title">Training custom models</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-4" role="navigation" aria-expanded="true">
+ <span class="menu-text">Video and beyond</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-4" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-4" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./09-video.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">9</span>&nbsp; <span class="chapter-title">Video and tracking</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./10-auxiliary.html" class="sidebar-item-text sidebar-link active">
+ <span class="menu-text"><span class="chapter-number">10</span>&nbsp; <span class="chapter-title">Auxiliary pipelines</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-5" role="navigation" aria-expanded="true">
+ <span class="menu-text">Evidence and reference</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-5" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-5" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./11-benchmark.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">11</span>&nbsp; <span class="chapter-title">Benchmark against Python</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./12-reproducibility.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">12</span>&nbsp; <span class="chapter-title">Reproducibility and reference</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./references.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">References</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+    </ul>
+    </div>
+</nav>
+<div id="quarto-sidebar-glass" class="quarto-sidebar-collapse-item" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item"></div>
+<!-- margin-sidebar -->
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+        <nav id="TOC" role="doc-toc" class="toc-active">
+    <h2 id="toc-title">Table of contents</h2>
+   
+  <ul>
+  <li><a href="#sec-article-auxiliary" id="toc-sec-article-auxiliary" class="nav-link active" data-scroll-target="#sec-article-auxiliary"><span class="header-section-number">10.1</span> Overview</a></li>
+  <li><a href="#sec-ocr" id="toc-sec-ocr" class="nav-link" data-scroll-target="#sec-ocr"><span class="header-section-number">10.2</span> Optical character recognition and specimen tracking</a>
+  <ul class="collapse">
+  <li><a href="#sec-ocr-motivation" id="toc-sec-ocr-motivation" class="nav-link" data-scroll-target="#sec-ocr-motivation"><span class="header-section-number">10.2.1</span> The transcription bottleneck</a></li>
+  <li><a href="#sec-ocr-usage" id="toc-sec-ocr-usage" class="nav-link" data-scroll-target="#sec-ocr-usage"><span class="header-section-number">10.2.2</span> Reading labels</a></li>
+  <li><a href="#sec-ocr-rename" id="toc-sec-ocr-rename" class="nav-link" data-scroll-target="#sec-ocr-rename"><span class="header-section-number">10.2.3</span> Automated file renaming by label content</a></li>
+  </ul></li>
+  <li><a href="#sec-restoration" id="toc-sec-restoration" class="nav-link" data-scroll-target="#sec-restoration"><span class="header-section-number">10.3</span> Image restoration, super-resolution and depth</a>
+  <ul class="collapse">
+  <li><a href="#sec-restore" id="toc-sec-restore" class="nav-link" data-scroll-target="#sec-restore"><span class="header-section-number">10.3.1</span> Restoring degraded field imagery</a></li>
+  <li><a href="#sec-superres" id="toc-sec-superres" class="nav-link" data-scroll-target="#sec-superres"><span class="header-section-number">10.3.2</span> Super-resolution</a></li>
+  <li><a href="#sec-depth" id="toc-sec-depth" class="nav-link" data-scroll-target="#sec-depth"><span class="header-section-number">10.3.3</span> Monocular depth estimation</a></li>
+  </ul></li>
+  <li><a href="#sec-specialized" id="toc-sec-specialized" class="nav-link" data-scroll-target="#sec-specialized"><span class="header-section-number">10.4</span> Specialized computational imaging</a>
+  <ul class="collapse">
+  <li><a href="#sec-focus" id="toc-sec-focus" class="nav-link" data-scroll-target="#sec-focus"><span class="header-section-number">10.4.1</span> Deep focus stacking</a></li>
+  <li><a href="#sec-stitch" id="toc-sec-stitch" class="nav-link" data-scroll-target="#sec-stitch"><span class="header-section-number">10.4.2</span> Panoramic stitching</a></li>
+  <li><a href="#sec-root" id="toc-sec-root" class="nav-link" data-scroll-target="#sec-root"><span class="header-section-number">10.4.3</span> Root system architecture</a></li>
+  <li><a href="#sec-generative" id="toc-sec-generative" class="nav-link" data-scroll-target="#sec-generative"><span class="header-section-number">10.4.4</span> Generative synthesis and inpainting</a></li>
+  <li><a href="#sec-embeddings" id="toc-sec-embeddings" class="nav-link" data-scroll-target="#sec-embeddings"><span class="header-section-number">10.4.5</span> Deep feature embeddings and retrieval</a></li>
+  </ul></li>
+  <li><a href="#sec-args-auxiliary" id="toc-sec-args-auxiliary" class="nav-link" data-scroll-target="#sec-args-auxiliary"><span class="header-section-number">10.5</span> Argument reference</a>
+  <ul class="collapse">
+  <li><a href="#sec-args-image-ocr-dl" id="toc-sec-args-image-ocr-dl" class="nav-link" data-scroll-target="#sec-args-image-ocr-dl"><span class="header-section-number">10.5.1</span> <code>image_ocr_dl()</code></a></li>
+  <li><a href="#sec-args-image-restore-dl" id="toc-sec-args-image-restore-dl" class="nav-link" data-scroll-target="#sec-args-image-restore-dl"><span class="header-section-number">10.5.2</span> <code>image_restore_dl()</code></a></li>
+  <li><a href="#sec-args-image-superres-dl" id="toc-sec-args-image-superres-dl" class="nav-link" data-scroll-target="#sec-args-image-superres-dl"><span class="header-section-number">10.5.3</span> <code>image_superres_dl()</code></a></li>
+  <li><a href="#sec-args-image-depth-dl" id="toc-sec-args-image-depth-dl" class="nav-link" data-scroll-target="#sec-args-image-depth-dl"><span class="header-section-number">10.5.4</span> <code>image_depth_dl()</code></a></li>
+  <li><a href="#sec-args-image-stitch" id="toc-sec-args-image-stitch" class="nav-link" data-scroll-target="#sec-args-image-stitch"><span class="header-section-number">10.5.5</span> <code>image_stitch()</code></a></li>
+  <li><a href="#sec-args-image-features-dl" id="toc-sec-args-image-features-dl" class="nav-link" data-scroll-target="#sec-args-image-features-dl"><span class="header-section-number">10.5.6</span> <code>image_features_dl()</code></a></li>
+  <li><a href="#sec-args-image-inpaint-dl" id="toc-sec-args-image-inpaint-dl" class="nav-link" data-scroll-target="#sec-args-image-inpaint-dl"><span class="header-section-number">10.5.7</span> <code>image_inpaint_dl()</code></a></li>
+  <li><a href="#sec-args-image-generate-dl" id="toc-sec-args-image-generate-dl" class="nav-link" data-scroll-target="#sec-args-image-generate-dl"><span class="header-section-number">10.5.8</span> <code>image_generate_dl()</code></a></li>
+  </ul></li>
+  </ul>
+<div class="toc-actions"><ul><li><a href="https://github.com/NEPEM-UFSC/pliman_dl/issues/new" class="toc-action"><i class="bi bi-github"></i>Report an issue</a></li></ul></div></nav>
+    </div>
+<!-- main -->
+<main class="content" id="quarto-document-content">
+
+<header id="title-block-header" class="quarto-title-block default"><nav class="quarto-page-breadcrumbs quarto-title-breadcrumbs d-none d-lg-block" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="./09-video.html">Video and beyond</a></li><li class="breadcrumb-item"><a href="./10-auxiliary.html"><span class="chapter-number">10</span>&nbsp; <span class="chapter-title">Auxiliary pipelines</span></a></li></ol></nav>
+<div class="quarto-title">
+<h1 class="title"><span id="sec-auxiliary" class="quarto-section-identifier"><span class="chapter-number">10</span>&nbsp; <span class="chapter-title">Auxiliary pipelines</span></span></h1>
+</div>
+
+
+
+<div class="quarto-title-meta">
+
+    
+  
+    
+  </div>
+  
+
+
+</header>
+
+
+<section id="sec-article-auxiliary" class="level2" data-number="10.1">
+<h2 data-number="10.1" class="anchored" data-anchor-id="sec-article-auxiliary"><span class="header-section-number">10.1</span> Overview</h2>
+<p>Three auxiliary pipelines support the same workflows. Scene text recognition (<code>image_ocr_dl()</code>), based on detectors such as differentiable binarization <span class="citation" data-cites="liao2020dbnet">(<a href="references.html#ref-liao2020dbnet" role="doc-biblioref">Liao et al. 2020</a>)</span>, reads plot tags, sample labels and equipment identifiers, which helps to link each image to its experimental unit without manual typing. Image restoration (<code>image_restore_dl()</code>) offers low-light enhancement <span class="citation" data-cites="guo2020zerodce">(<a href="references.html#ref-guo2020zerodce" role="doc-biblioref">Guo et al. 2020</a>)</span> and denoising or deblurring <span class="citation" data-cites="chen2022nafnet">(<a href="references.html#ref-chen2022nafnet" role="doc-biblioref">Chen et al. 2022</a>)</span>, and <code>image_superres_dl()</code> provides super-resolution <span class="citation" data-cites="wang2021realesrgan">(<a href="references.html#ref-wang2021realesrgan" role="doc-biblioref">Wang et al. 2021</a>)</span>. These can recover detail from images taken in poor conditions, but restoration and, particularly, generative super-resolution may alter or invent texture. Restored images should therefore be used to assist detection or visual inspection, and measurements that depend on fine detail or color should be checked against the original images. Depth estimation (<code>image_depth_dl()</code>) offers two generations of Depth Anything models. Depth Anything V2 <span class="citation" data-cites="yang2024depthv2">(<a href="references.html#ref-yang2024depthv2" role="doc-biblioref">Yang et al. 2024</a>)</span>, the default (small variant, about 25 million parameters), predicts from a single RGB image the relative inverse depth, or disparity, of every pixel (Fig. 2 of the article, panel 7). Because disparity gives most of its range to the nearest objects, V2 maps have sharp edges and suit separating foreground plants from the background, ordering objects by distance or flagging plants that lean towards the camera. Depth Anything 3 <span class="citation" data-cites="lin2026depthanything3">(<a href="references.html#ref-lin2026depthanything3" role="doc-biblioref">Lin et al. 2026</a>)</span>, available in its small and base variants (about 80 and 120 million parameters), predicts depth rather than disparity, together with a per-pixel confidence that identifies pixels to discard, such as sky, reflections or thin structures. In both cases the values are relative: they order the pixels by distance but have no unit, so a reference of known size or distance in the scene is needed to express them in units, and neither model replaces stereo, LiDAR or calibrated photogrammetry when absolute accuracy is required.</p>
+</section>
+<section id="sec-ocr" class="level2" data-number="10.2">
+<h2 data-number="10.2" class="anchored" data-anchor-id="sec-ocr"><span class="header-section-number">10.2</span> Optical character recognition and specimen tracking</h2>
+<section id="sec-ocr-motivation" class="level3" data-number="10.2.1">
+<h3 data-number="10.2.1" class="anchored" data-anchor-id="sec-ocr-motivation"><span class="header-section-number">10.2.1</span> The transcription bottleneck</h3>
+<p>Field trials and breeding nurseries identify experimental units with physical labels: plot stakes, seed-packet tags, barcode cards, pot labels, livestock ear tags. The information on them must reach a database, and the conventional route — a technician reading labels aloud while another types — is slow and introduces transcription errors that are difficult to detect downstream, because a mistyped plot code silently reassigns a measurement to the wrong genotype.</p>
+<p><code>image_ocr_dl()</code> performs deep text detection and recognition directly on field photographs, returning transcribed strings with their spatial coordinates and confidences. Detection localizes text regions with a differentiable-binarization segmentation network (DBNet) or CRAFT; recognition transcribes each cropped region with a sequence model (SVTR/CRNN), or with a transformer-based handwriting model for handwritten labels.</p>
+<blockquote class="blockquote">
+<p><strong>Key references</strong></p>
+<ul>
+<li>Liao, M., Wan, Z., Yao, C., Chen, K., &amp; Bai, X. (2020). Real-time scene text detection with differentiable binarization. <em>AAAI</em>, 34(07), 11474–11481.</li>
+<li>Baek, Y., Lee, B., Han, D., Yun, S., &amp; Lee, H. (2019). Character region awareness for text detection. <em>CVPR</em>, 9365–9374.</li>
+<li>Du, Y., Li, C., Guo, R., Yin, X., Liu, W., Zhou, J., Bai, Y., Yu, Z., Yang, Y., Dang, Q., &amp; Wang, H. (2020). PP-OCR: a practical ultra lightweight OCR system. <em>arXiv:2009.09941</em>.</li>
+<li>Li, M., Lv, T., Chen, J., Cui, L., Lu, Y., Florencio, D., Zhang, C., Li, Z., &amp; Wei, F. (2023). TrOCR: transformer-based optical character recognition with pre-trained models. <em>AAAI</em>, 37(11), 13094–13102.</li>
+</ul>
+</blockquote>
+</section>
+<section id="sec-ocr-usage" class="level3" data-number="10.2.2">
+<h3 data-number="10.2.2" class="anchored" data-anchor-id="sec-ocr-usage"><span class="header-section-number">10.2.2</span> Reading labels</h3>
+<div class="cell" data-layout-align="center">
+<div class="sourceCode cell-code" id="cb1"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a>img <span class="ot">&lt;-</span> <span class="fu">image_import</span>(<span class="st">"data/HS.jpeg"</span>)</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="fu">plot</span>(img)</span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>ocr_res <span class="ot">&lt;-</span> <span class="fu">image_ocr_dl</span>(</span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>  img,</span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>  <span class="at">det_model =</span> <span class="st">"ppocrv5_det"</span>,        <span class="co"># text region detector</span></span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a>  <span class="at">rec_model =</span> <span class="st">"ppocrv5_rec_latin"</span>,  <span class="co"># Latin-script recognizer</span></span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a>  <span class="at">language  =</span> <span class="st">"latin"</span>,</span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a>  <span class="at">det_thresh =</span> <span class="fl">0.30</span>,</span>
+<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a>  <span class="at">box_thresh =</span> <span class="fl">0.60</span>,</span>
+<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a>  <span class="at">min_score =</span> <span class="fl">0.50</span>,                 <span class="co"># discard low-confidence transcriptions</span></span>
+<span id="cb1-12"><a href="#cb1-12" aria-hidden="true" tabindex="-1"></a>  <span class="at">sort      =</span> <span class="cn">TRUE</span>,                 <span class="co"># reading order, top-to-bottom, left-to-right</span></span>
+<span id="cb1-13"><a href="#cb1-13" aria-hidden="true" tabindex="-1"></a>  <span class="at">labels    =</span> <span class="st">"text"</span></span>
+<span id="cb1-14"><a href="#cb1-14" aria-hidden="true" tabindex="-1"></a>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output-display">
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="10-auxiliary_files/figure-html/ocr-basic-1.png" class="img-fluid quarto-figure quarto-figure-center figure-img" style="width:100.0%"></p>
+</figure>
+</div>
+</div>
+<div class="sourceCode cell-code" id="cb2"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="fu">print</span>(ocr_res)   <span class="co"># transcribed strings with confidences and coordinates</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>#&gt;  id line text  score xmin ymin xmax ymax
+#&gt;   1    2 G196 0.8772  381  398  587  524</code></pre>
+</div>
+<div class="sourceCode cell-code" id="cb4"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="fu">plot</span>(ocr_res)    <span class="co"># annotated overlay</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</div>
+<div id="tbl-ocr" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-tbl figure">
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-ocr-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Table&nbsp;10.1: Principal parameters of <code>image_ocr_dl()</code>.
+</figcaption>
+<div aria-describedby="tbl-ocr-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Parameter</th>
+<th style="text-align: left;">Default</th>
+<th style="text-align: left;">Description</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;"><code>img</code></td>
+<td style="text-align: left;"><em>required</em></td>
+<td style="text-align: left;"><code>Image</code> object or path</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>det_model</code></td>
+<td style="text-align: left;"><code>"ppocrv5_det"</code></td>
+<td style="text-align: left;">Detector: <code>"ppocrv5_det"</code>, <code>"ppocrv5_det_server"</code> (higher accuracy, slower), <code>"ppocr_det"</code>, <code>"ppocr_det_server"</code>, <code>"craft"</code>, or <code>"trocr_small"</code></td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>rec_model</code></td>
+<td style="text-align: left;"><code>"ppocrv5_rec_latin"</code></td>
+<td style="text-align: left;">Recognizer: Latin-script, general, server-grade, or <code>"trocr_small"</code> for handwriting</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>language</code></td>
+<td style="text-align: left;"><code>c("latin", "english")</code></td>
+<td style="text-align: left;">Character-set and dictionary selection</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>det_thresh</code></td>
+<td style="text-align: left;"><code>0.30</code></td>
+<td style="text-align: left;">Pixel binarization threshold for text-region segmentation</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>box_thresh</code></td>
+<td style="text-align: left;"><code>0.60</code></td>
+<td style="text-align: left;">Minimum confidence for retaining a detected text box</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>unclip_ratio</code></td>
+<td style="text-align: left;"><code>1.50</code></td>
+<td style="text-align: left;">Polygon dilation factor; raise when characters are clipped at box edges</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>text_threshold</code>, <code>link_threshold</code>, <code>low_text</code></td>
+<td style="text-align: left;"><code>0.70</code>, <code>0.40</code>, <code>0.40</code></td>
+<td style="text-align: left;">CRAFT character and affinity thresholds, used when <code>det_model = "craft"</code></td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>min_size</code></td>
+<td style="text-align: left;"><code>5L</code></td>
+<td style="text-align: left;">Minimum text-box height in pixels, filtering noise</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>min_score</code></td>
+<td style="text-align: left;"><code>0.0</code></td>
+<td style="text-align: left;">Minimum recognition confidence for a transcription to be returned</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>sort</code></td>
+<td style="text-align: left;"><code>TRUE</code></td>
+<td style="text-align: left;">Return results in natural reading order</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>labels</code></td>
+<td style="text-align: left;"><code>c("text", "id", "both", "none")</code></td>
+<td style="text-align: left;">Overlay annotation content</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>col</code>, <code>lwd</code>, <code>cex</code>, <code>badge</code></td>
+<td style="text-align: left;"><code>"forestgreen"</code>, <code>2L</code>, <code>0.80</code>, <code>TRUE</code></td>
+<td style="text-align: left;">Overlay styling</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>det_limit</code></td>
+<td style="text-align: left;"><code>NULL</code></td>
+<td style="text-align: left;">Cap on the number of text regions processed</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>textline_ori</code></td>
+<td style="text-align: left;"><code>TRUE</code></td>
+<td style="text-align: left;">Detect and correct text-line orientation before recognition</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>charset</code>, <code>rec_dict</code></td>
+<td style="text-align: left;"><code>NULL</code></td>
+<td style="text-align: left;">Restrict recognition to a custom character set or dictionary</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>rec_batch</code></td>
+<td style="text-align: left;"><code>8L</code></td>
+<td style="text-align: left;">Text crops recognized per batch</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>keep_empty</code></td>
+<td style="text-align: left;"><code>FALSE</code></td>
+<td style="text-align: left;">Retain detected regions whose transcription is empty</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>threads</code>, <code>engine</code>, <code>dir</code>, <code>plot</code>, <code>verbose</code></td>
+<td style="text-align: left;">—</td>
+<td style="text-align: left;">Execution, rendering, messaging</td>
+</tr>
+</tbody>
+</table>
+</div>
+</figure>
+</div>
+<p>Two parameters deserve emphasis for field imagery. <code>charset</code> constrains recognition to an expected alphabet — if plot codes are of the form <code>A-Z</code> plus digits and hyphens, restricting the character set eliminates an entire class of confusions (<code>0</code>/<code>O</code>, <code>1</code>/<code>I</code>/<code>l</code>, <code>5</code>/<code>S</code>). And <code>min_score</code> is the main guard against silently accepting garbage: in a data-capture pipeline it is safer to reject a low-confidence transcription and flag the image for manual entry than to record a plausible-looking wrong code.</p>
+</section>
+<section id="sec-ocr-rename" class="level3" data-number="10.2.3">
+<h3 data-number="10.2.3" class="anchored" data-anchor-id="sec-ocr-rename"><span class="header-section-number">10.2.3</span> Automated file renaming by label content</h3>
+<p>The highest-value application is closing the loop between the photograph and its identifier. <code>image_rename_ocr()</code> reads the label in each image of a directory and renames the file accordingly, so that a folder of camera-numbered files (<code>IMG_4821.jpg</code>) becomes a folder of plot-identified files (<code>BLK2_PLOT114.jpg</code>) without manual intervention.</p>
+<div class="cell" data-layout-align="center">
+<div class="sourceCode cell-code" id="cb5"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a>rename_log <span class="ot">&lt;-</span> <span class="fu">image_rename_ocr</span>(</span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a>  <span class="at">pattern       =</span> <span class="st">"[.]jpg$"</span>,</span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">dir           =</span> <span class="st">"field_photos"</span>,</span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">recursive     =</span> <span class="cn">FALSE</span>,</span>
+<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a>  <span class="at">text_pos      =</span> <span class="st">"confidence"</span>,   <span class="co"># use the highest-confidence text region</span></span>
+<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a>  <span class="at">prefix        =</span> <span class="st">""</span>,</span>
+<span id="cb5-7"><a href="#cb5-7" aria-hidden="true" tabindex="-1"></a>  <span class="at">suffix        =</span> <span class="st">""</span>,</span>
+<span id="cb5-8"><a href="#cb5-8" aria-hidden="true" tabindex="-1"></a>  <span class="at">case          =</span> <span class="st">"upper"</span>,</span>
+<span id="cb5-9"><a href="#cb5-9" aria-hidden="true" tabindex="-1"></a>  <span class="at">sep           =</span> <span class="st">"_"</span>,</span>
+<span id="cb5-10"><a href="#cb5-10" aria-hidden="true" tabindex="-1"></a>  <span class="at">min_chars     =</span> <span class="dv">3</span>L,</span>
+<span id="cb5-11"><a href="#cb5-11" aria-hidden="true" tabindex="-1"></a>  <span class="at">min_score     =</span> <span class="fl">0.60</span>,</span>
+<span id="cb5-12"><a href="#cb5-12" aria-hidden="true" tabindex="-1"></a>  <span class="at">sanitize      =</span> <span class="cn">TRUE</span>,           <span class="co"># strip characters illegal in filenames</span></span>
+<span id="cb5-13"><a href="#cb5-13" aria-hidden="true" tabindex="-1"></a>  <span class="at">pattern_match =</span> <span class="st">"^[A-Z0-9-]+$"</span>  <span class="co"># accept only plot-code-shaped strings</span></span>
+<span id="cb5-14"><a href="#cb5-14" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb5-15"><a href="#cb5-15" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-16"><a href="#cb5-16" aria-hidden="true" tabindex="-1"></a><span class="fu">print</span>(rename_log)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</div>
+<p><code>text_pos</code> selects which text region supplies the name when several are present: <code>"confidence"</code> takes the most confident, <code>"largest"</code> the biggest, and the positional options (<code>"top-left"</code>, <code>"center"</code>, …) take the region at a given location — appropriate when labels have a consistent layout, such as a plot code at the top and a date below.</p>
+<p>The operation writes a log recording every original and new filename, which is essential: renaming is destructive, and the log is what makes it auditable and reversible. We recommend running once on a copy of the directory, inspecting the log, and only then applying it to the originals.</p>
+</section>
+</section>
+<section id="sec-restoration" class="level2" data-number="10.3">
+<h2 data-number="10.3" class="anchored" data-anchor-id="sec-restoration"><span class="header-section-number">10.3</span> Image restoration, super-resolution and depth</h2>
+<section id="sec-restore" class="level3" data-number="10.3.1">
+<h3 data-number="10.3.1" class="anchored" data-anchor-id="sec-restore"><span class="header-section-number">10.3.1</span> Restoring degraded field imagery</h3>
+<p>Field photography is frequently compromised: severe underexposure beneath a closed canopy, twilight capture at the end of a working day, motion blur from a hand-held camera or a vibrating drone, defocus at macro distances. <code>image_restore_dl()</code> applies learned restoration before measurement.</p>
+<div class="cell" data-layout-align="center">
+<div class="sourceCode cell-code" id="cb6"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a>under <span class="ot">&lt;-</span> <span class="fu">image_import</span>(<span class="st">"data/subesposta.png"</span>)</span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a><span class="fu">plot</span>(under)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output-display">
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="10-auxiliary_files/figure-html/restore-1.png" class="img-fluid quarto-figure quarto-figure-center figure-img" style="width:100.0%"></p>
+</figure>
+</div>
+</div>
+<div class="sourceCode cell-code" id="cb7"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Zero-reference deep curve estimation for low-light enhancement</span></span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a>bright <span class="ot">&lt;-</span> <span class="fu">image_restore_dl</span>(under, <span class="at">method =</span> <span class="st">"lowlight"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output-display">
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="10-auxiliary_files/figure-html/restore-2.png" class="img-fluid quarto-figure quarto-figure-center figure-img" style="width:100.0%"></p>
+</figure>
+</div>
+</div>
+<div class="sourceCode cell-code" id="cb8"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a><span class="fu">image_combine</span>(under, bright, <span class="at">ncol =</span> <span class="dv">2</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output-display">
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="10-auxiliary_files/figure-html/restore-3.png" class="img-fluid quarto-figure quarto-figure-center figure-img" style="width:100.0%"></p>
+</figure>
+</div>
+</div>
+</div>
+<div class="cell" data-layout-align="center">
+<div class="sourceCode cell-code" id="cb9"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Motion and defocus deblurring</span></span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a>sharp <span class="ot">&lt;-</span> <span class="fu">image_restore_dl</span>(<span class="fu">image_import</span>(<span class="st">"blurred_macro.jpg"</span>), <span class="at">method =</span> <span class="st">"deblur"</span>)</span>
+<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a><span class="co"># Denoising for high-ISO capture</span></span>
+<span id="cb9-5"><a href="#cb9-5" aria-hidden="true" tabindex="-1"></a>clean <span class="ot">&lt;-</span> <span class="fu">image_restore_dl</span>(<span class="fu">image_import</span>(<span class="st">"noisy_night.jpg"</span>), <span class="at">method =</span> <span class="st">"denoise"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</div>
+<div id="tbl-restore" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-tbl figure">
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-restore-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Table&nbsp;10.2: Parameters of <code>image_restore_dl()</code>.
+</figcaption>
+<div aria-describedby="tbl-restore-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Parameter</th>
+<th style="text-align: left;">Default</th>
+<th style="text-align: left;">Description</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;"><code>img</code></td>
+<td style="text-align: left;"><em>required</em></td>
+<td style="text-align: left;"><code>Image</code> object or path</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>method</code></td>
+<td style="text-align: left;"><code>c("lowlight", "denoise", "deblur")</code></td>
+<td style="text-align: left;"><code>"lowlight"</code> applies Zero-DCE curve estimation; <code>"denoise"</code> and <code>"deblur"</code> apply NAFNet</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>tile_size</code></td>
+<td style="text-align: left;"><code>512L</code></td>
+<td style="text-align: left;">Tile edge for memory-bounded processing of large images</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>tile_pad</code></td>
+<td style="text-align: left;"><code>16L</code></td>
+<td style="text-align: left;">Overlap between tiles, preventing visible seams</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>threads</code>, <code>engine</code>, <code>device_id</code></td>
+<td style="text-align: left;"><code>0</code>, <code>c("gpu","cpu")</code>, <code>-1</code></td>
+<td style="text-align: left;">Execution configuration</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>verbose</code>, <code>plot</code></td>
+<td style="text-align: left;"><code>TRUE</code></td>
+<td style="text-align: left;">Messaging and rendering</td>
+</tr>
+</tbody>
+</table>
+</div>
+</figure>
+</div>
+<blockquote class="blockquote">
+<p><strong>Key references</strong></p>
+<ul>
+<li>Guo, C., Li, C., Guo, J., Loy, C. C., Hou, J., Kwong, S., &amp; Cong, R. (2020). Zero-reference deep curve estimation for low-light image enhancement. <em>CVPR</em>, 1780–1789.</li>
+<li>Chen, L., Chu, X., Zhang, X., &amp; Sun, J. (2022). Simple baselines for image restoration. <em>ECCV</em>, 17–33.</li>
+</ul>
+</blockquote>
+</section>
+<section id="sec-superres" class="level3" data-number="10.3.2">
+<h3 data-number="10.3.2" class="anchored" data-anchor-id="sec-superres"><span class="header-section-number">10.3.2</span> Super-resolution</h3>
+<p>High-throughput capture trades field of view against spatial resolution. Diagnostic structures — micro-lesions, spores, vein networks, stamens, awns, trichomes — may span only a few pixels. Bicubic upscaling introduces blur and ringing; learned super-resolution reconstructs plausible high-frequency detail.</p>
+<div class="cell" data-layout-align="center">
+<div class="sourceCode cell-code" id="cb10"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a>img <span class="ot">&lt;-</span> <span class="fu">image_import</span>(<span class="st">"data/lion.png"</span>)</span>
+<span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb10-3"><a href="#cb10-3" aria-hidden="true" tabindex="-1"></a><span class="co"># Real-ESRGAN, high-fidelity photorealistic reconstruction</span></span>
+<span id="cb10-4"><a href="#cb10-4" aria-hidden="true" tabindex="-1"></a>sr_esrgan <span class="ot">&lt;-</span> <span class="fu">image_superres_dl</span>(img, <span class="at">model =</span> <span class="st">"realesrgan_x2_full"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output-display">
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="10-auxiliary_files/figure-html/superres-1.png" class="img-fluid quarto-figure quarto-figure-center figure-img" style="width:100.0%"></p>
+</figure>
+</div>
+</div>
+<div class="sourceCode cell-code" id="cb11"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a><span class="co"># SAFMN, spatially adaptive feature modulation; the "sharper" variant is</span></span>
+<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a><span class="co"># edge-enhanced and often preferable for boundary-driven morphometry</span></span>
+<span id="cb11-3"><a href="#cb11-3" aria-hidden="true" tabindex="-1"></a>sr_safmn <span class="ot">&lt;-</span> <span class="fu">image_superres_dl</span>(img, <span class="at">model =</span> <span class="st">"SAFMN2x_sharper"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output-display">
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="10-auxiliary_files/figure-html/superres-2.png" class="img-fluid quarto-figure quarto-figure-center figure-img" style="width:100.0%"></p>
+</figure>
+</div>
+</div>
+<div class="sourceCode cell-code" id="cb12"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a><span class="fu">image_combine</span>(img, sr_esrgan, sr_safmn, <span class="at">ncol =</span> <span class="dv">3</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output-display">
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="10-auxiliary_files/figure-html/superres-3.png" class="img-fluid quarto-figure quarto-figure-center figure-img" style="width:100.0%"></p>
+</figure>
+</div>
+</div>
+</div>
+<div id="tbl-superres" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-tbl figure">
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-superres-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Table&nbsp;10.3: Super-resolution models and parameters of <code>image_superres_dl()</code>.
+</figcaption>
+<div aria-describedby="tbl-superres-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Item</th>
+<th style="text-align: left;">Value</th>
+<th style="text-align: left;">Notes</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;"><code>model</code></td>
+<td style="text-align: left;"><code>"realesrgan_x2_full"</code> (default)</td>
+<td style="text-align: left;">67 MB; photorealistic 2× reconstruction</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"></td>
+<td style="text-align: left;"><code>"realesrgan_x4_full"</code></td>
+<td style="text-align: left;">67 MB; 4× reconstruction</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"></td>
+<td style="text-align: left;"><code>"realesrgan"</code></td>
+<td style="text-align: left;">4.9 MB; ultra-fast compact 4× variant for batch work</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"></td>
+<td style="text-align: left;"><code>"SAFMN2x"</code>, <code>"SAFMN4x"</code></td>
+<td style="text-align: left;">23 MB; efficient feature-modulation networks</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"></td>
+<td style="text-align: left;"><code>"SAFMN2x_sharper"</code></td>
+<td style="text-align: left;">23 MB; edge-enhanced 2×, preferred when boundaries drive measurement</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>scale</code></td>
+<td style="text-align: left;"><code>NULL</code></td>
+<td style="text-align: left;">Upscale factor; inferred from the model name</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>tile_size</code></td>
+<td style="text-align: left;"><code>256</code></td>
+<td style="text-align: left;">Tile edge for memory-bounded processing</td>
+</tr>
+</tbody>
+</table>
+</div>
+</figure>
+</div>
+<blockquote class="blockquote">
+<p><strong>Key references</strong></p>
+<ul>
+<li>Wang, X., Xie, L., Dong, C., &amp; Shan, Y. (2021). Real-ESRGAN: training real-world blind super-resolution with pure synthetic data. <em>ICCVW</em>, 1905–1914.</li>
+<li>Sun, L., Dong, J., Tang, J., &amp; Pan, J. (2023). Spatially-adaptive feature modulation for efficient image super-resolution. <em>ICCV</em>, 14992–15001.</li>
+</ul>
+</blockquote>
+<p><strong>A methodological caution that belongs in any paper using super-resolution.</strong> These are <em>generative</em> models: they synthesize detail consistent with their training distribution, not detail recovered from the sensor. Super-resolved pixels are a plausible reconstruction, not evidence. Measuring a trait on a super-resolved image and reporting it as a measurement of the specimen is therefore unsound when the trait depends on the synthesized frequencies — counting spores whose separation is only resolved after upscaling is the clearest example of what not to do. Legitimate uses are improving the <em>input</em> to a detector whose errors are then validated against ground truth at native resolution, and producing figures for visual presentation. Whenever super-resolution precedes quantification, this should be disclosed and the measurement validated at native resolution.</p>
+</section>
+<section id="sec-depth" class="level3" data-number="10.3.3">
+<h3 data-number="10.3.3" class="anchored" data-anchor-id="sec-depth"><span class="header-section-number">10.3.3</span> Monocular depth estimation</h3>
+<p>Three-dimensional structure conventionally requires stereo rigs, structured light, or LiDAR. Monocular depth foundation models estimate relative — and with metric variants, absolute — depth from a single photograph, which brings elementary 3D phenotyping within reach of a standard camera.</p>
+<div class="cell" data-layout-align="center">
+<div class="sourceCode cell-code" id="cb13"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a>scene <span class="ot">&lt;-</span> <span class="fu">image_import</span>(<span class="st">"data/farm.jpg"</span>)</span>
+<span id="cb13-2"><a href="#cb13-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb13-3"><a href="#cb13-3" aria-hidden="true" tabindex="-1"></a>depth_map <span class="ot">&lt;-</span> <span class="fu">image_depth_dl</span>(</span>
+<span id="cb13-4"><a href="#cb13-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">img         =</span> scene,</span>
+<span id="cb13-5"><a href="#cb13-5" aria-hidden="true" tabindex="-1"></a>  <span class="at">model       =</span> <span class="st">"depth-anything-v2"</span>,   <span class="co"># or a yolo26*-depth variant</span></span>
+<span id="cb13-6"><a href="#cb13-6" aria-hidden="true" tabindex="-1"></a>  <span class="at">col_palette =</span> <span class="st">"magma"</span>,</span>
+<span id="cb13-7"><a href="#cb13-7" aria-hidden="true" tabindex="-1"></a>  <span class="at">invert      =</span> <span class="cn">FALSE</span>,</span>
+<span id="cb13-8"><a href="#cb13-8" aria-hidden="true" tabindex="-1"></a>  <span class="at">engine      =</span> <span class="st">"gpu"</span></span>
+<span id="cb13-9"><a href="#cb13-9" aria-hidden="true" tabindex="-1"></a>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output-display">
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="10-auxiliary_files/figure-html/depth-1.png" class="img-fluid quarto-figure quarto-figure-center figure-img" style="width:100.0%"></p>
+</figure>
+</div>
+</div>
+<div class="sourceCode cell-code" id="cb14"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Continuous depth values behind the colourized rendering</span></span>
+<span id="cb14-2"><a href="#cb14-2" aria-hidden="true" tabindex="-1"></a>raw_depth <span class="ot">&lt;-</span> <span class="fu">attr</span>(depth_map, <span class="st">"depth"</span>)</span>
+<span id="cb14-3"><a href="#cb14-3" aria-hidden="true" tabindex="-1"></a><span class="fu">dim</span>(raw_depth)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>#&gt; [1] 1920 1080</code></pre>
+</div>
+<div class="sourceCode cell-code" id="cb16"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a><span class="fu">summary</span>(<span class="fu">as.numeric</span>(raw_depth))</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>#&gt;    Min. 1st Qu.  Median    Mean 3rd Qu.    Max. 
+#&gt; 0.00000 0.02778 1.53750 2.03228 3.93503 5.79520</code></pre>
+</div>
+<div class="sourceCode cell-code" id="cb18"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb18-1"><a href="#cb18-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Metric depth, when a metric-capable backbone is used</span></span>
+<span id="cb18-2"><a href="#cb18-2" aria-hidden="true" tabindex="-1"></a>metric <span class="ot">&lt;-</span> <span class="fu">attr</span>(depth_map, <span class="st">"metric_depth"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</div>
+<div id="tbl-depth" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-tbl figure">
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-depth-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Table&nbsp;10.4: Parameters of <code>image_depth_dl()</code>.
+</figcaption>
+<div aria-describedby="tbl-depth-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Parameter</th>
+<th style="text-align: left;">Default</th>
+<th style="text-align: left;">Description</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;"><code>img</code></td>
+<td style="text-align: left;"><em>required</em></td>
+<td style="text-align: left;"><code>Image</code> object, array, path, or list of images</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>model</code></td>
+<td style="text-align: left;"><code>"depth-anything-v2"</code></td>
+<td style="text-align: left;">Depth backbone; <code>yolo26n-depth</code> through <code>yolo26x-depth</code> are also available, and a <code>depth-anything-v3-small</code> graph is supported where present locally</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>col_palette</code></td>
+<td style="text-align: left;"><code>"magma"</code></td>
+<td style="text-align: left;">Palette for the colourized map: <code>"magma"</code>, <code>"viridis"</code>, <code>"inferno"</code>, <code>"plasma"</code>, <code>"spectral"</code></td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>invert</code></td>
+<td style="text-align: left;"><code>FALSE</code></td>
+<td style="text-align: left;">Invert the depth scale</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>threads</code>, <code>engine</code>, <code>device_id</code></td>
+<td style="text-align: left;"><code>0</code>, <code>c("gpu","cpu")</code>, <code>-1</code></td>
+<td style="text-align: left;">Execution configuration</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>verbose</code>, <code>plot</code></td>
+<td style="text-align: left;"><code>TRUE</code></td>
+<td style="text-align: left;">Messaging and rendering</td>
+</tr>
+</tbody>
+</table>
+</div>
+</figure>
+</div>
+<blockquote class="blockquote">
+<p><strong>Key references</strong></p>
+<ul>
+<li>Yang, L., Kang, B., Huang, Z., Xu, X., Feng, J., &amp; Zhao, H. (2024). Depth Anything: unleashing the power of large-scale unlabeled data. <em>CVPR</em>, 10371–10381.</li>
+<li>Yang, L., Kang, B., Huang, Z., Zhao, Z., Xu, X., Feng, J., &amp; Zhao, H. (2024). Depth Anything V2. <em>arXiv:2406.09414</em>.</li>
+</ul>
+</blockquote>
+<p>Relative depth is <em>ordinal</em>: it ranks surfaces by distance without a physical scale. It supports occlusion reasoning, background separation, and canopy-layer segmentation, but height differences cannot be read from it without calibration against a reference object of known dimensions in the scene. For geometrically rigorous reconstruction, multi-view photogrammetry (structure from motion) remains the appropriate instrument.</p>
+</section>
+</section>
+<section id="sec-specialized" class="level2" data-number="10.4">
+<h2 data-number="10.4" class="anchored" data-anchor-id="sec-specialized"><span class="header-section-number">10.4</span> Specialized computational imaging</h2>
+<section id="sec-focus" class="level3" data-number="10.4.1">
+<h3 data-number="10.4.1" class="anchored" data-anchor-id="sec-focus"><span class="header-section-number">10.4.1</span> Deep focus stacking</h3>
+<p>At macro and microscope magnifications, depth of field is shallower than the specimen. Classical focus stacking selects the sharpest pixel per location from a focal series, which is sensitive to noise and produces halos at depth discontinuities. Learned fusion combines the series in feature space instead.</p>
+<div class="cell" data-layout-align="center">
+<div class="sourceCode cell-code" id="cb19"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb19-1"><a href="#cb19-1" aria-hidden="true" tabindex="-1"></a>focus_series <span class="ot">&lt;-</span> <span class="fu">list</span>(</span>
+<span id="cb19-2"><a href="#cb19-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">image_import</span>(<span class="st">"focus/plane_top.jpg"</span>),</span>
+<span id="cb19-3"><a href="#cb19-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">image_import</span>(<span class="st">"focus/plane_middle.jpg"</span>),</span>
+<span id="cb19-4"><a href="#cb19-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">image_import</span>(<span class="st">"focus/plane_bottom.jpg"</span>)</span>
+<span id="cb19-5"><a href="#cb19-5" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb19-6"><a href="#cb19-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb19-7"><a href="#cb19-7" aria-hidden="true" tabindex="-1"></a>fused <span class="ot">&lt;-</span> <span class="fu">process_focus_stack</span>(</span>
+<span id="cb19-8"><a href="#cb19-8" aria-hidden="true" tabindex="-1"></a>  <span class="at">images         =</span> focus_series,</span>
+<span id="cb19-9"><a href="#cb19-9" aria-hidden="true" tabindex="-1"></a>  <span class="at">align          =</span> <span class="cn">TRUE</span>,          <span class="co"># register frames before fusion</span></span>
+<span id="cb19-10"><a href="#cb19-10" aria-hidden="true" tabindex="-1"></a>  <span class="at">align_method   =</span> <span class="st">"ecc"</span>,         <span class="co"># "ecc", "translation", or "orb"</span></span>
+<span id="cb19-11"><a href="#cb19-11" aria-hidden="true" tabindex="-1"></a>  <span class="at">crop           =</span> <span class="cn">TRUE</span>,          <span class="co"># trim borders exposed by registration</span></span>
+<span id="cb19-12"><a href="#cb19-12" aria-hidden="true" tabindex="-1"></a>  <span class="at">fusion_method  =</span> <span class="st">"ifcnn"</span>,       <span class="co"># learned fusion; "laplacian" for the classical route</span></span>
+<span id="cb19-13"><a href="#cb19-13" aria-hidden="true" tabindex="-1"></a>  <span class="at">strategy       =</span> <span class="st">"pyramid"</span>,     <span class="co"># or "sequential"</span></span>
+<span id="cb19-14"><a href="#cb19-14" aria-hidden="true" tabindex="-1"></a>  <span class="at">blend          =</span> <span class="st">"soft"</span>,</span>
+<span id="cb19-15"><a href="#cb19-15" aria-hidden="true" tabindex="-1"></a>  <span class="at">engine         =</span> <span class="st">"gpu"</span></span>
+<span id="cb19-16"><a href="#cb19-16" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb19-17"><a href="#cb19-17" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb19-18"><a href="#cb19-18" aria-hidden="true" tabindex="-1"></a><span class="fu">plot</span>(fused)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</div>
+<p>Registration matters more than the fusion method: a focal series captured by turning a focus ring shifts and slightly rescales the image between frames, and fusing unregistered frames produces doubled edges that no fusion rule can repair. <code>align_method = "ecc"</code> handles the small affine changes typical of focus bracketing; <code>"orb"</code> is more robust to larger displacement; <code>"translation"</code> is fastest when the rig is stable.</p>
+<blockquote class="blockquote">
+<p><strong>Key reference</strong></p>
+<ul>
+<li>Zhang, Y., Liu, Y., Sun, P., Yan, H., Zhao, X., &amp; Zhang, L. (2020). IFCNN: a general image fusion framework based on convolutional neural network. <em>Information Fusion</em>, 54, 99–118.</li>
+</ul>
+</blockquote>
+</section>
+<section id="sec-stitch" class="level3" data-number="10.4.2">
+<h3 data-number="10.4.2" class="anchored" data-anchor-id="sec-stitch"><span class="header-section-number">10.4.2</span> Panoramic stitching</h3>
+<div class="cell" data-layout-align="center">
+<div class="sourceCode cell-code" id="cb20"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb20-1"><a href="#cb20-1" aria-hidden="true" tabindex="-1"></a>tiles <span class="ot">&lt;-</span> <span class="fu">image_import</span>(<span class="at">pattern =</span> <span class="st">"DJI_"</span>)</span>
+<span id="cb20-2"><a href="#cb20-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb20-3"><a href="#cb20-3" aria-hidden="true" tabindex="-1"></a>mosaic <span class="ot">&lt;-</span> <span class="fu">image_stitch</span>(</span>
+<span id="cb20-4"><a href="#cb20-4" aria-hidden="true" tabindex="-1"></a>  tiles,</span>
+<span id="cb20-5"><a href="#cb20-5" aria-hidden="true" tabindex="-1"></a>  <span class="at">direction      =</span> <span class="st">"auto"</span>,   <span class="co"># "horizontal", "vertical", or inferred</span></span>
+<span id="cb20-6"><a href="#cb20-6" aria-hidden="true" tabindex="-1"></a>  <span class="at">blend          =</span> <span class="cn">TRUE</span>,</span>
+<span id="cb20-7"><a href="#cb20-7" aria-hidden="true" tabindex="-1"></a>  <span class="at">overlap_hint   =</span> <span class="fl">0.2</span>,</span>
+<span id="cb20-8"><a href="#cb20-8" aria-hidden="true" tabindex="-1"></a>  <span class="at">return_details =</span> <span class="cn">TRUE</span></span>
+<span id="cb20-9"><a href="#cb20-9" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb20-10"><a href="#cb20-10" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb20-11"><a href="#cb20-11" aria-hidden="true" tabindex="-1"></a><span class="fu">plot</span>(mosaic)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</div>
+<p><code>image_stitch()</code> performs feature-based alignment and blending suitable for linear sequences — a row of ground photographs, a transect, a scanner series exceeding the platen. It is not a substitute for photogrammetric orthorectification: it produces a visually continuous mosaic, not a geometrically corrected orthomosaic, and distances measured across it accumulate error. For quantitative aerial mapping, use a structure-from-motion pipeline or dedicated photogrammetry software.</p>
+</section>
+<section id="sec-root" class="level3" data-number="10.4.3">
+<h3 data-number="10.4.3" class="anchored" data-anchor-id="sec-root"><span class="header-section-number">10.4.3</span> Root system architecture</h3>
+<p>Root phenotyping requires more than area and length: architecture — branching hierarchy, insertion angles, diameter classes, vertical distribution — is what responds to soil constraints and what breeding programmes target. <code>root_analyze()</code> segments a scanned or photographed root system, skeletonizes it, reconstructs the branching hierarchy, and reports a comprehensive architectural trait set.</p>
+<div class="cell" data-layout-align="center">
+<div class="sourceCode cell-code" id="cb21"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb21-1"><a href="#cb21-1" aria-hidden="true" tabindex="-1"></a>img_root <span class="ot">&lt;-</span> <span class="fu">image_import</span>(<span class="st">"root_scan.png"</span>) <span class="sc">|&gt;</span> <span class="fu">image_vertical</span>()</span>
+<span id="cb21-2"><a href="#cb21-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb21-3"><a href="#cb21-3" aria-hidden="true" tabindex="-1"></a>root_traits <span class="ot">&lt;-</span> <span class="fu">root_analyze</span>(</span>
+<span id="cb21-4"><a href="#cb21-4" aria-hidden="true" tabindex="-1"></a>  img_root,</span>
+<span id="cb21-5"><a href="#cb21-5" aria-hidden="true" tabindex="-1"></a>  <span class="at">index             =</span> <span class="st">"GRAY"</span>,</span>
+<span id="cb21-6"><a href="#cb21-6" aria-hidden="true" tabindex="-1"></a>  <span class="at">threshold         =</span> <span class="st">"otsu"</span>,</span>
+<span id="cb21-7"><a href="#cb21-7" aria-hidden="true" tabindex="-1"></a>  <span class="at">otsu_adj          =</span> <span class="fl">1.2</span>,</span>
+<span id="cb21-8"><a href="#cb21-8" aria-hidden="true" tabindex="-1"></a>  <span class="at">max_order         =</span> <span class="dv">3</span>,        <span class="co"># branching orders to resolve</span></span>
+<span id="cb21-9"><a href="#cb21-9" aria-hidden="true" tabindex="-1"></a>  <span class="at">num_classes       =</span> <span class="dv">4</span>,        <span class="co"># diameter classes</span></span>
+<span id="cb21-10"><a href="#cb21-10" aria-hidden="true" tabindex="-1"></a>  <span class="at">depth_slices      =</span> <span class="dv">10</span>,       <span class="co"># horizontal strata for depth profiling</span></span>
+<span id="cb21-11"><a href="#cb21-11" aria-hidden="true" tabindex="-1"></a>  <span class="at">pixel_size        =</span> <span class="dv">1</span>,        <span class="co"># or supply dpi for physical units</span></span>
+<span id="cb21-12"><a href="#cb21-12" aria-hidden="true" tabindex="-1"></a>  <span class="at">unit              =</span> <span class="st">"mm"</span>,</span>
+<span id="cb21-13"><a href="#cb21-13" aria-hidden="true" tabindex="-1"></a>  <span class="at">gravitropic_alpha =</span> <span class="dv">3</span>,</span>
+<span id="cb21-14"><a href="#cb21-14" aria-hidden="true" tabindex="-1"></a>  <span class="at">dissolve_cycles   =</span> <span class="cn">TRUE</span>,     <span class="co"># resolve loops created by crossing roots</span></span>
+<span id="cb21-15"><a href="#cb21-15" aria-hidden="true" tabindex="-1"></a>  <span class="at">plot              =</span> <span class="cn">FALSE</span></span>
+<span id="cb21-16"><a href="#cb21-16" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb21-17"><a href="#cb21-17" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb21-18"><a href="#cb21-18" aria-hidden="true" tabindex="-1"></a><span class="fu">print</span>(root_traits)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</div>
+<div class="cell" data-layout-align="center">
+<div class="sourceCode cell-code" id="cb22"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb22-1"><a href="#cb22-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Architectural visualizations</span></span>
+<span id="cb22-2"><a href="#cb22-2" aria-hidden="true" tabindex="-1"></a><span class="fu">plot</span>(root_traits, <span class="at">type =</span> <span class="st">"skeleton"</span>,      <span class="at">nodes =</span> <span class="cn">FALSE</span>, <span class="at">lwd =</span> <span class="dv">2</span>)</span>
+<span id="cb22-3"><a href="#cb22-3" aria-hidden="true" tabindex="-1"></a><span class="fu">plot</span>(root_traits, <span class="at">type =</span> <span class="st">"hierarchy"</span>,     <span class="at">nodes =</span> <span class="cn">FALSE</span>)</span>
+<span id="cb22-4"><a href="#cb22-4" aria-hidden="true" tabindex="-1"></a><span class="fu">plot</span>(root_traits, <span class="at">type =</span> <span class="st">"classification"</span>)</span>
+<span id="cb22-5"><a href="#cb22-5" aria-hidden="true" tabindex="-1"></a><span class="fu">plot</span>(root_traits, <span class="at">type =</span> <span class="st">"overlay"</span>,       <span class="at">nodes =</span> <span class="cn">FALSE</span>, <span class="at">cex_nodes =</span> <span class="fl">0.9</span>)</span>
+<span id="cb22-6"><a href="#cb22-6" aria-hidden="true" tabindex="-1"></a><span class="fu">plot</span>(root_traits, <span class="at">type =</span> <span class="st">"orders"</span>)        <span class="co"># biomass distribution by branching order</span></span>
+<span id="cb22-7"><a href="#cb22-7" aria-hidden="true" tabindex="-1"></a><span class="fu">plot</span>(root_traits, <span class="at">type =</span> <span class="st">"classes"</span>)       <span class="co"># diameter-class composition</span></span>
+<span id="cb22-8"><a href="#cb22-8" aria-hidden="true" tabindex="-1"></a><span class="fu">plot</span>(root_traits, <span class="at">type =</span> <span class="st">"diameter"</span>)</span>
+<span id="cb22-9"><a href="#cb22-9" aria-hidden="true" tabindex="-1"></a><span class="fu">plot</span>(root_traits, <span class="at">type =</span> <span class="st">"diameter_dist"</span>) <span class="co"># diameter distribution with kernel density</span></span>
+<span id="cb22-10"><a href="#cb22-10" aria-hidden="true" tabindex="-1"></a><span class="fu">plot</span>(root_traits, <span class="at">type =</span> <span class="st">"depth"</span>)         <span class="co"># depth profile</span></span>
+<span id="cb22-11"><a href="#cb22-11" aria-hidden="true" tabindex="-1"></a><span class="fu">plot</span>(root_traits, <span class="at">type =</span> <span class="st">"density"</span>)</span>
+<span id="cb22-12"><a href="#cb22-12" aria-hidden="true" tabindex="-1"></a><span class="fu">plot</span>(root_traits, <span class="at">type =</span> <span class="st">"angles"</span>)        <span class="co"># insertion-angle distribution</span></span>
+<span id="cb22-13"><a href="#cb22-13" aria-hidden="true" tabindex="-1"></a><span class="fu">plot</span>(root_traits, <span class="at">type =</span> <span class="st">"angles_depth"</span>)  <span class="co"># angle against depth</span></span>
+<span id="cb22-14"><a href="#cb22-14" aria-hidden="true" tabindex="-1"></a><span class="fu">plot</span>(root_traits, <span class="at">type =</span> <span class="st">"tropism"</span>)       <span class="co"># gravitropic response</span></span>
+<span id="cb22-15"><a href="#cb22-15" aria-hidden="true" tabindex="-1"></a><span class="fu">plot</span>(root_traits, <span class="at">type =</span> <span class="st">"topology"</span>)</span>
+<span id="cb22-16"><a href="#cb22-16" aria-hidden="true" tabindex="-1"></a><span class="fu">plot</span>(root_traits, <span class="at">type =</span> <span class="st">"profile"</span>,       <span class="at">asp =</span> <span class="dv">1</span>)   <span class="co"># spatial envelope and centroid</span></span>
+<span id="cb22-17"><a href="#cb22-17" aria-hidden="true" tabindex="-1"></a><span class="fu">plot</span>(root_traits, <span class="at">type =</span> <span class="st">"envelope"</span>)</span>
+<span id="cb22-18"><a href="#cb22-18" aria-hidden="true" tabindex="-1"></a><span class="fu">plot</span>(root_traits, <span class="at">type =</span> <span class="st">"shape"</span>)</span>
+<span id="cb22-19"><a href="#cb22-19" aria-hidden="true" tabindex="-1"></a><span class="fu">plot</span>(root_traits, <span class="at">type =</span> <span class="st">"binary"</span>)        <span class="co"># segmentation actually used</span></span>
+<span id="cb22-20"><a href="#cb22-20" aria-hidden="true" tabindex="-1"></a><span class="fu">plot</span>(root_traits, <span class="at">type =</span> <span class="st">"all"</span>)           <span class="co"># full dashboard</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</div>
+<p>Two points of practice. Always inspect <code>type = "binary"</code> first: every architectural trait is conditioned on the segmentation, and a systematic segmentation failure — a missed fine root class, a thresholded-out root tip — propagates silently into every reported trait. And supply a physical scale through <code>pixel_size</code> or <code>dpi</code>; traits reported in pixels are not comparable across scanning setups, which is a common obstacle to combining root data across experiments.</p>
+</section>
+<section id="sec-generative" class="level3" data-number="10.4.4">
+<h3 data-number="10.4.4" class="anchored" data-anchor-id="sec-generative"><span class="header-section-number">10.4.4</span> Generative synthesis and inpainting</h3>
+<p>Latent diffusion can synthesize training imagery and remove unwanted content.</p>
+<div class="cell" data-layout-align="center">
+<div class="sourceCode cell-code" id="cb23"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb23-1"><a href="#cb23-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Text-to-image synthesis</span></span>
+<span id="cb23-2"><a href="#cb23-2" aria-hidden="true" tabindex="-1"></a>synthetic <span class="ot">&lt;-</span> <span class="fu">image_generate_dl</span>(</span>
+<span id="cb23-3"><a href="#cb23-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">prompt   =</span> <span class="fu">paste</span>(<span class="st">"a mature wheat field under natural morning light,"</span>,</span>
+<span id="cb23-4"><a href="#cb23-4" aria-hidden="true" tabindex="-1"></a>                   <span class="st">"high resolution botanical photography"</span>),</span>
+<span id="cb23-5"><a href="#cb23-5" aria-hidden="true" tabindex="-1"></a>  <span class="at">negative_prompt =</span> <span class="st">"blurry, cartoon, watermark"</span>,</span>
+<span id="cb23-6"><a href="#cb23-6" aria-hidden="true" tabindex="-1"></a>  <span class="at">aspect   =</span> <span class="st">"landscape"</span>,</span>
+<span id="cb23-7"><a href="#cb23-7" aria-hidden="true" tabindex="-1"></a>  <span class="at">n_steps  =</span> <span class="dv">4</span>,</span>
+<span id="cb23-8"><a href="#cb23-8" aria-hidden="true" tabindex="-1"></a>  <span class="at">superres =</span> <span class="cn">TRUE</span>,</span>
+<span id="cb23-9"><a href="#cb23-9" aria-hidden="true" tabindex="-1"></a>  <span class="at">seed     =</span> <span class="dv">42</span></span>
+<span id="cb23-10"><a href="#cb23-10" aria-hidden="true" tabindex="-1"></a>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output-display">
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="10-auxiliary_files/figure-html/generative-1.png" class="img-fluid quarto-figure quarto-figure-center figure-img" style="width:100.0%"></p>
+</figure>
+</div>
+</div>
+<div class="sourceCode cell-code" id="cb24"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb24-1"><a href="#cb24-1" aria-hidden="true" tabindex="-1"></a><span class="fu">plot</span>(synthetic)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</div>
+<div class="cell" data-layout-align="center">
+<div class="sourceCode cell-code" id="cb25"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb25-1"><a href="#cb25-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Mask-guided inpainting: remove equipment, markers, or operators from a frame</span></span>
+<span id="cb25-2"><a href="#cb25-2" aria-hidden="true" tabindex="-1"></a>cleaned <span class="ot">&lt;-</span> <span class="fu">image_inpaint_dl</span>(</span>
+<span id="cb25-3"><a href="#cb25-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">img    =</span> <span class="fu">image_import</span>(<span class="st">"plot_with_ruler.jpg"</span>),</span>
+<span id="cb25-4"><a href="#cb25-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">mask   =</span> ruler_mask,            <span class="co"># logical matrix: TRUE where content is replaced</span></span>
+<span id="cb25-5"><a href="#cb25-5" aria-hidden="true" tabindex="-1"></a>  <span class="at">prompt =</span> <span class="st">"bare soil between crop rows"</span>,</span>
+<span id="cb25-6"><a href="#cb25-6" aria-hidden="true" tabindex="-1"></a>  <span class="at">n_steps =</span> <span class="dv">2</span>,</span>
+<span id="cb25-7"><a href="#cb25-7" aria-hidden="true" tabindex="-1"></a>  <span class="at">seed   =</span> <span class="dv">42</span></span>
+<span id="cb25-8"><a href="#cb25-8" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb25-9"><a href="#cb25-9" aria-hidden="true" tabindex="-1"></a><span class="fu">plot</span>(cleaned)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</div>
+<p>Synthetic imagery has a legitimate and a dangerous use. Legitimate: generating <em>background</em> negatives (<a href="07-dataset.html#sec-background" class="quarto-xref"><span>Section 7.10</span></a>), where the content need only be plausible and contains no annotated objects. Dangerous: generating synthetic <em>positives</em> and training on them, which teaches the model the generator’s idea of the object rather than the object. Any use of synthetic positives must be disclosed, and the resulting model validated exclusively on real imagery.</p>
+</section>
+<section id="sec-embeddings" class="level3" data-number="10.4.5">
+<h3 data-number="10.4.5" class="anchored" data-anchor-id="sec-embeddings"><span class="header-section-number">10.4.5</span> Deep feature embeddings and retrieval</h3>
+<p>Embeddings map images, regions, or text into a common vector space where distance reflects semantic similarity. They support clustering of specimens, duplicate detection, retrieval of visually similar images, and re-identification of individuals across captures — all without training a classifier.</p>
+<div class="cell" data-layout-align="center">
+<div class="sourceCode cell-code" id="cb26"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb26-1"><a href="#cb26-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Whole-image embedding (CLIP)</span></span>
+<span id="cb26-2"><a href="#cb26-2" aria-hidden="true" tabindex="-1"></a>emb <span class="ot">&lt;-</span> <span class="fu">image_embed_dl</span>(<span class="fu">image_import</span>(<span class="st">"data/coffee.jpg"</span>), <span class="at">model =</span> <span class="st">"clip-vit-b32"</span>)</span>
+<span id="cb26-3"><a href="#cb26-3" aria-hidden="true" tabindex="-1"></a><span class="fu">length</span>(emb)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>#&gt; [1] 512</code></pre>
+</div>
+<div class="sourceCode cell-code" id="cb28"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb28-1"><a href="#cb28-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Text embedding in the same space: zero-shot retrieval by description</span></span>
+<span id="cb28-2"><a href="#cb28-2" aria-hidden="true" tabindex="-1"></a>txt <span class="ot">&lt;-</span> <span class="fu">text_embed_dl</span>(<span class="fu">c</span>(<span class="st">"a coffee leaf with rust lesions"</span>,</span>
+<span id="cb28-3"><a href="#cb28-3" aria-hidden="true" tabindex="-1"></a>                       <span class="st">"a healthy green coffee leaf"</span>),</span>
+<span id="cb28-4"><a href="#cb28-4" aria-hidden="true" tabindex="-1"></a>                     <span class="at">model =</span> <span class="st">"clip-vit-b32"</span>)</span>
+<span id="cb28-5"><a href="#cb28-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb28-6"><a href="#cb28-6" aria-hidden="true" tabindex="-1"></a><span class="co"># Cosine similarity between an image and each description</span></span>
+<span id="cb28-7"><a href="#cb28-7" aria-hidden="true" tabindex="-1"></a>cos_sim <span class="ot">&lt;-</span> <span class="cf">function</span>(a, b) <span class="fu">sum</span>(a <span class="sc">*</span> b) <span class="sc">/</span> (<span class="fu">sqrt</span>(<span class="fu">sum</span>(a<span class="sc">^</span><span class="dv">2</span>)) <span class="sc">*</span> <span class="fu">sqrt</span>(<span class="fu">sum</span>(b<span class="sc">^</span><span class="dv">2</span>)))</span>
+<span id="cb28-8"><a href="#cb28-8" aria-hidden="true" tabindex="-1"></a><span class="fu">apply</span>(txt, <span class="dv">1</span>, cos_sim, <span class="at">b =</span> emb)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>#&gt; a coffee leaf with rust lesions     a healthy green coffee leaf 
+#&gt;                       0.2800107                       0.2809482</code></pre>
+</div>
+<div class="sourceCode cell-code" id="cb30"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb30-1"><a href="#cb30-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Dense patch features with PCA visualization (DINOv2)</span></span>
+<span id="cb30-2"><a href="#cb30-2" aria-hidden="true" tabindex="-1"></a>feats <span class="ot">&lt;-</span> <span class="fu">image_features_dl</span>(</span>
+<span id="cb30-3"><a href="#cb30-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">img         =</span> <span class="fu">image_import</span>(<span class="st">"data/flaxflower.jpg"</span>),</span>
+<span id="cb30-4"><a href="#cb30-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">model       =</span> <span class="st">"dinov2"</span>,</span>
+<span id="cb30-5"><a href="#cb30-5" aria-hidden="true" tabindex="-1"></a>  <span class="at">patch_size  =</span> <span class="dv">14</span>,</span>
+<span id="cb30-6"><a href="#cb30-6" aria-hidden="true" tabindex="-1"></a>  <span class="at">return_pca  =</span> <span class="cn">TRUE</span>,</span>
+<span id="cb30-7"><a href="#cb30-7" aria-hidden="true" tabindex="-1"></a>  <span class="at">interpolate =</span> <span class="cn">TRUE</span></span>
+<span id="cb30-8"><a href="#cb30-8" aria-hidden="true" tabindex="-1"></a>)                       <span class="co"># plots the PCA false-colour image (plot = TRUE)</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output-display">
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="10-auxiliary_files/figure-html/embeddings-1.png" class="img-fluid quarto-figure quarto-figure-center figure-img" style="width:100.0%"></p>
+</figure>
+</div>
+</div>
+<div class="sourceCode cell-code" id="cb31"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb31-1"><a href="#cb31-1" aria-hidden="true" tabindex="-1"></a><span class="fu">str</span>(feats<span class="sc">$</span>cls_token)    <span class="co"># 384-D global descriptor</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>#&gt;  num [1:384] -6.864 3.425 2.767 2.679 -0.568 ...</code></pre>
+</div>
+<div class="sourceCode cell-code" id="cb33"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb33-1"><a href="#cb33-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Per-instance embeddings from a detection or segmentation pass</span></span>
+<span id="cb33-2"><a href="#cb33-2" aria-hidden="true" tabindex="-1"></a>det <span class="ot">&lt;-</span> <span class="fu">image_detect_dl</span>(<span class="fu">image_import</span>(<span class="st">"data/cows.jpeg"</span>), <span class="at">model =</span> <span class="st">"yolo26l"</span>,</span>
+<span id="cb33-3"><a href="#cb33-3" aria-hidden="true" tabindex="-1"></a>                       <span class="at">return_features =</span> <span class="cn">TRUE</span>, <span class="at">feature_model =</span> <span class="st">"dinov2"</span>,</span>
+<span id="cb33-4"><a href="#cb33-4" aria-hidden="true" tabindex="-1"></a>                       <span class="at">plot =</span> <span class="cn">FALSE</span>)</span>
+<span id="cb33-5"><a href="#cb33-5" aria-hidden="true" tabindex="-1"></a>E <span class="ot">&lt;-</span> <span class="fu">attr</span>(det, <span class="st">"features"</span>)             <span class="co"># DINOv2 vectors of each instance</span></span>
+<span id="cb33-6"><a href="#cb33-6" aria-hidden="true" tabindex="-1"></a><span class="fu">dim</span>(E)                                   <span class="co"># one row per detected instance</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>#&gt; [1]   8 384</code></pre>
+</div>
+<div class="sourceCode cell-code" id="cb35"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb35-1"><a href="#cb35-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Cluster instances by appearance</span></span>
+<span id="cb35-2"><a href="#cb35-2" aria-hidden="true" tabindex="-1"></a><span class="cf">if</span> (<span class="fu">nrow</span>(E) <span class="sc">&gt;</span> <span class="dv">2</span>) {</span>
+<span id="cb35-3"><a href="#cb35-3" aria-hidden="true" tabindex="-1"></a>  d  <span class="ot">&lt;-</span> <span class="fu">dist</span>(E)</span>
+<span id="cb35-4"><a href="#cb35-4" aria-hidden="true" tabindex="-1"></a>  cl <span class="ot">&lt;-</span> <span class="fu">hclust</span>(d, <span class="at">method =</span> <span class="st">"ward.D2"</span>)</span>
+<span id="cb35-5"><a href="#cb35-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">plot</span>(cl, <span class="at">labels =</span> det<span class="sc">$</span>label, <span class="at">main =</span> <span class="st">"Instance appearance clustering"</span>)</span>
+<span id="cb35-6"><a href="#cb35-6" aria-hidden="true" tabindex="-1"></a>}</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output-display">
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="10-auxiliary_files/figure-html/embeddings-2.png" class="img-fluid quarto-figure quarto-figure-center figure-img" style="width:100.0%"></p>
+</figure>
+</div>
+</div>
+</div>
+<blockquote class="blockquote">
+<p><strong>Key references</strong></p>
+<ul>
+<li>Radford, A., Kim, J. W., Hallacy, C., Ramesh, A., Goh, G., Agarwal, S., Sastry, G., Askell, A., Mishkin, P., Clark, J., Krueger, G., &amp; Sutskever, I. (2021). Learning transferable visual models from natural language supervision. <em>ICML</em>, 8748–8763.</li>
+<li>Oquab, M., Darcet, T., Moutakanni, T., Vo, H., Szafraniec, M., Khalidov, V., … Bojanowski, P. (2024). DINOv2: learning robust visual features without supervision. <em>Transactions on Machine Learning Research</em>.</li>
+</ul>
+</blockquote>
+<p>Three applications are particularly useful in a phenotyping programme. <strong>Duplicate and near-duplicate detection</strong> before partitioning a dataset, which catches the leakage described in <a href="07-dataset.html#sec-audit" class="quarto-xref"><span>Section 7.9</span></a> directly rather than relying on filenames. <strong>Outlier screening</strong>, where an image whose embedding is distant from all others usually indicates a capture error — wrong subject, severe blur, lens cap. And <strong>re-identification</strong>, matching individual animals or plants across sessions without training a per-individual classifier.</p>
+</section>
+</section>
+<section id="sec-args-auxiliary" class="level2" data-number="10.5">
+<h2 data-number="10.5" class="anchored" data-anchor-id="sec-args-auxiliary"><span class="header-section-number">10.5</span> Argument reference</h2>
+<p>The tables below are generated from the help pages of the installed version of <strong>pliman</strong>, so names, defaults and descriptions match the package that renders the book.</p>
+<section id="sec-args-image-ocr-dl" class="level3" data-number="10.5.1">
+<h3 data-number="10.5.1" class="anchored" data-anchor-id="sec-args-image-ocr-dl"><span class="header-section-number">10.5.1</span> <code>image_ocr_dl()</code></h3>
+<div class="cell" data-layout-align="center">
+<div class="cell-output-display">
+<table class="caption-top table table-sm table-striped small">
+<caption>Arguments of <code>image_ocr_dl()</code> (generated from the help page of pliman 4.0.0).</caption>
+<colgroup>
+<col style="width: 2%">
+<col style="width: 15%">
+<col style="width: 82%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Argument</th>
+<th style="text-align: left;">Default</th>
+<th style="text-align: left;">Description</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;"><code>img</code></td>
+<td style="text-align: left;"></td>
+<td style="text-align: left;">An <code>Image</code> object, a 2D/3D numeric array, or the path (or URL) of an image file.</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>det_model</code></td>
+<td style="text-align: left;"><code>c("ppocrv5_det", "ppocrv5_det_server", "ppocr_det", "ppocr_det_server", "craft", "trocr_small")</code></td>
+<td style="text-align: left;">Text detection backbone model. Options are: - <code>"ppocrv5_det"</code>: PP-OCRv5 Mobile DBNet (default, fast, printed and handwritten text). - <code>"ppocrv5_det_server"</code>: PP-OCRv5 Server DBNet (highest accuracy). - <code>"ppocr_det"</code>: PP-OCRv4 Mobile DBNet (legacy). - <code>"ppocr_det_server"</code>: PP-OCRv4 Server DBNet (legacy). - <code>"craft"</code>: Clova AI CRAFT (irregular/curved scene text). - <code>"trocr_small"</code>: Alias running CRAFT detection with TrOCR Small recognition. A path to a compatible DBNet ONNX file is also accepted.</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>rec_model</code></td>
+<td style="text-align: left;"><code>c("ppocrv5_rec_latin", "ppocrv5_rec", "ppocrv5_rec_server", "ppocr_rec", "trocr_small")</code></td>
+<td style="text-align: left;">Text recognition backbone model: - <code>"ppocrv5_rec_latin"</code>: PP-OCRv5 Latin recognition (default when <code>language = "latin"</code>). - <code>"ppocrv5_rec"</code>: PP-OCRv5 Mobile recognition (default when <code>language = "english"</code>). - <code>"ppocrv5_rec_server"</code>: PP-OCRv5 Server recognition (best for difficult handwriting). - <code>"ppocr_rec"</code>: PP-OCRv4 recognition (legacy; printed text, numbers, codes). - <code>"trocr_small"</code>: TrOCR Small encoder-decoder (English handwriting lines). A path to a compatible CTC recognition ONNX file is also accepted (see <code>rec_dict</code>).</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>language</code></td>
+<td style="text-align: left;"><code>c("latin", "english")</code></td>
+<td style="text-align: left;">Language family used to pick the default recognizer (and the TrOCR variant): <code>"latin"</code> (default; Latin/Portuguese text with diacritics) or <code>"english"</code>.</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>det_thresh</code></td>
+<td style="text-align: left;"><code>0.3</code></td>
+<td style="text-align: left;">Pixel binarization threshold for DBNet text polygon detection (default <code>0.30</code>).</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>box_thresh</code></td>
+<td style="text-align: left;"><code>0.6</code></td>
+<td style="text-align: left;">Minimum mean probability for retaining DBNet text regions (default <code>0.60</code>).</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>unclip_ratio</code></td>
+<td style="text-align: left;"><code>1.5</code></td>
+<td style="text-align: left;">Polygon expansion ratio to prevent cropping character boundaries (DBNet models, default <code>1.50</code>). Larger values (1.6–2.0) help handwriting with long ascenders/descenders.</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>text_threshold</code></td>
+<td style="text-align: left;"><code>0.7</code></td>
+<td style="text-align: left;">Character center confidence threshold for CRAFT detector (default <code>0.70</code>).</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>link_threshold</code></td>
+<td style="text-align: left;"><code>0.4</code></td>
+<td style="text-align: left;">Character affinity link threshold for CRAFT detector (default <code>0.40</code>).</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>low_text</code></td>
+<td style="text-align: left;"><code>0.4</code></td>
+<td style="text-align: left;">Lower bound text score threshold for CRAFT detector (default <code>0.40</code>).</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>min_size</code></td>
+<td style="text-align: left;"><code>5L</code></td>
+<td style="text-align: left;">Minimum text box height in pixels to filter out noise (default <code>5L</code>).</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>min_score</code></td>
+<td style="text-align: left;"><code>0</code></td>
+<td style="text-align: left;">Minimum recognition confidence score to retain text boxes (default <code>0.0</code>).</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>sort</code></td>
+<td style="text-align: left;"><code>TRUE</code></td>
+<td style="text-align: left;">Logical. Whether to sort detected text regions in natural reading order (top-to-bottom, line-by-line, left-to-right). Default is <code>TRUE</code>.</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>col</code></td>
+<td style="text-align: left;"><code>"forestgreen"</code></td>
+<td style="text-align: left;">Border color for recognized text bounding polygons (default <code>"forestgreen"</code>).</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>lwd</code></td>
+<td style="text-align: left;"><code>2L</code></td>
+<td style="text-align: left;">Line width for rendering detected text polygon borders (default <code>2L</code>).</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>cex</code></td>
+<td style="text-align: left;"><code>0.8</code></td>
+<td style="text-align: left;">Character expansion factor for recognized text labels (default <code>0.80</code>).</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>badge</code></td>
+<td style="text-align: left;"><code>TRUE</code></td>
+<td style="text-align: left;">Logical. Whether to render filled background badges behind transcribed text (default <code>TRUE</code>).</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>labels</code></td>
+<td style="text-align: left;"><code>c("text", "id", "both", "none")</code></td>
+<td style="text-align: left;">Label type to display on the plot: <code>"text"</code> (default), <code>"id"</code>, <code>"both"</code>, or <code>"none"</code>.</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>threads</code></td>
+<td style="text-align: left;"><code>0</code></td>
+<td style="text-align: left;">Number of CPU execution threads (default <code>0</code> for auto-detect).</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>engine</code></td>
+<td style="text-align: left;"><code>c("gpu", "cpu")</code></td>
+<td style="text-align: left;">Compute engine: <code>"gpu"</code> (default) or <code>"cpu"</code>.</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>plot</code></td>
+<td style="text-align: left;"><code>TRUE</code></td>
+<td style="text-align: left;">Logical. Whether to render the visual OCR annotation plot (default <code>TRUE</code>).</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>dir</code></td>
+<td style="text-align: left;"><code>pliman_model_dir()</code></td>
+<td style="text-align: left;">Model directory (default <code>pliman_model_dir()</code>).</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>verbose</code></td>
+<td style="text-align: left;"><code>TRUE</code></td>
+<td style="text-align: left;">Logical. Whether to show progress messages (default <code>TRUE</code>).</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>det_limit</code></td>
+<td style="text-align: left;"><code>NULL</code></td>
+<td style="text-align: left;">Longest image side (pixels) used for text detection. The image is resized (up or down) to this size before detection. Default <code>NULL</code> uses <code>960</code> for DBNet models and <code>1280</code> for CRAFT. Increase it (e.g.&nbsp;<code>1600</code>–<code>2000</code>) for very small text in large photographs.</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>textline_ori</code></td>
+<td style="text-align: left;"><code>TRUE</code></td>
+<td style="text-align: left;">Logical. Whether to run the PP-LCNet text-line orientation classifier to fix upside-down crops (default <code>TRUE</code>). Ignored for TrOCR.</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>charset</code></td>
+<td style="text-align: left;"><code>NULL</code></td>
+<td style="text-align: left;">Optional allow-list of characters for CTC recognizers, either as a plain string of characters (e.g.&nbsp;<code>"0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ-"</code>) or as a regular-expression bracket expression (e.g.&nbsp;<code>"[0-9A-Z-]"</code>). Default <code>NULL</code> (no restriction).</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>rec_dict</code></td>
+<td style="text-align: left;"><code>NULL</code></td>
+<td style="text-align: left;">Optional path to the character dictionary (one character per line) of a custom CTC recognition model. Default <code>NULL</code> uses the dictionary that matches <code>rec_model</code>.</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>rec_batch</code></td>
+<td style="text-align: left;"><code>8L</code></td>
+<td style="text-align: left;">Number of text crops recognized per inference batch (default <code>8L</code>).</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>keep_empty</code></td>
+<td style="text-align: left;"><code>FALSE</code></td>
+<td style="text-align: left;">Logical. Whether to keep detected regions in which no character was recognized (default <code>FALSE</code>).</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>...</code></td>
+<td style="text-align: left;"></td>
+<td style="text-align: left;">Additional arguments passed to <code>graphics::plot()</code>.</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+</section>
+<section id="sec-args-image-restore-dl" class="level3" data-number="10.5.2">
+<h3 data-number="10.5.2" class="anchored" data-anchor-id="sec-args-image-restore-dl"><span class="header-section-number">10.5.2</span> <code>image_restore_dl()</code></h3>
+<div class="cell" data-layout-align="center">
+<div class="cell-output-display">
+<table class="caption-top table table-sm table-striped small">
+<caption>Arguments of <code>image_restore_dl()</code> (generated from the help page of pliman 4.0.0).</caption>
+<colgroup>
+<col style="width: 7%">
+<col style="width: 23%">
+<col style="width: 68%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Argument</th>
+<th style="text-align: left;">Default</th>
+<th style="text-align: left;">Description</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;"><code>img</code></td>
+<td style="text-align: left;"></td>
+<td style="text-align: left;">An <code>Image</code> object, a 2D/3D numeric array, or the path (or URL) of an image file.</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>method</code></td>
+<td style="text-align: left;"><code>c("lowlight", "denoise", "deblur")</code></td>
+<td style="text-align: left;">Restoration method: <code>"lowlight"</code> (Zero-DCE curve enhancement, default), <code>"denoise"</code>, or <code>"deblur"</code> (NAFNet).</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>tile_size</code></td>
+<td style="text-align: left;"><code>512L</code></td>
+<td style="text-align: left;">Tile dimension in pixels for memory-efficient tiled processing of large images (default <code>512L</code>).</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>tile_pad</code></td>
+<td style="text-align: left;"><code>16L</code></td>
+<td style="text-align: left;">Overlap padding between adjacent processing tiles to prevent boundary seams (default <code>16L</code>).</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>threads</code></td>
+<td style="text-align: left;"><code>0</code></td>
+<td style="text-align: left;">Number of CPU execution threads (default <code>0</code> for auto-detect).</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>engine</code></td>
+<td style="text-align: left;"><code>c("gpu", "cpu")</code></td>
+<td style="text-align: left;">Compute engine: <code>"gpu"</code> (default) or <code>"cpu"</code>.</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>device_id</code></td>
+<td style="text-align: left;"><code>-1</code></td>
+<td style="text-align: left;">GPU device ID (default <code>-1</code> for auto).</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>verbose</code></td>
+<td style="text-align: left;"><code>TRUE</code></td>
+<td style="text-align: left;">Logical. Whether to display progress messages (default <code>TRUE</code>).</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>plot</code></td>
+<td style="text-align: left;"><code>TRUE</code></td>
+<td style="text-align: left;">Logical. Whether to render the visual restoration plot (default <code>TRUE</code>).</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>dir</code></td>
+<td style="text-align: left;"><code>pliman_model_dir()</code></td>
+<td style="text-align: left;">Model directory (default <code>pliman_model_dir()</code>).</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>...</code></td>
+<td style="text-align: left;"></td>
+<td style="text-align: left;">Additional arguments passed to <code>graphics::plot()</code>.</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+</section>
+<section id="sec-args-image-superres-dl" class="level3" data-number="10.5.3">
+<h3 data-number="10.5.3" class="anchored" data-anchor-id="sec-args-image-superres-dl"><span class="header-section-number">10.5.3</span> <code>image_superres_dl()</code></h3>
+<div class="cell" data-layout-align="center">
+<div class="cell-output-display">
+<table class="caption-top table table-sm table-striped small">
+<caption>Arguments of <code>image_superres_dl()</code> (generated from the help page of pliman 4.0.0).</caption>
+<colgroup>
+<col style="width: 1%">
+<col style="width: 2%">
+<col style="width: 95%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Argument</th>
+<th style="text-align: left;">Default</th>
+<th style="text-align: left;">Description</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;"><code>img</code></td>
+<td style="text-align: left;"></td>
+<td style="text-align: left;">An <code>Image</code> object, a 2D/3D numeric array, the path (or URL) of an image file, or a list of images. A character vector of paths is processed in batch, as a list.</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>model</code></td>
+<td style="text-align: left;"><code>"realesrgan_x2_full"</code></td>
+<td style="text-align: left;">Super-resolution model name or path to a custom ONNX file. Built-in options: - <code>"realesrgan_x2_full"</code> (default): Full Real-ESRGAN perceptual network for 2x super-resolution (RRDBNet, photorealistic quality). - <code>"SAFMN2x"</code>: PureScale 2x Spatially-Adaptive Feature Modulation Network for lightweight, artifact-free 2x upscaling. - <code>"SAFMN2x_sharper"</code>: PureScale 2x SAFMN with enhanced high-frequency modulation for crisp boundary and fine texture reconstruction. - <code>"SAFMN4x"</code>: PureScale 4x SAFMN for high-magnification 4x super-resolution with feature modulation. - <code>"realesrgan_x4_full"</code>: Full Real-ESRGAN perceptual network for 4x super-resolution (RRDBNet, high-fidelity texture synthesis). - <code>"realesrgan"</code> (or <code>"realesrgan-compact"</code>): Ultra-fast, lightweight 4x generative super-resolution (SRVGG, ~4.9 MB).</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>scale</code></td>
+<td style="text-align: left;"><code>NULL</code></td>
+<td style="text-align: left;">Desired upscaling factor. Defaults to <code>NULL</code>, which automatically infers the model’s native scale (2x for 2x models, 4x for 4x models). If a different scale is provided (e.g., <code>scale = 3</code> or <code>scale = 8</code>), the neural output is resized to the target scale using high-quality Lanczos interpolation.</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>tile_size</code></td>
+<td style="text-align: left;"><code>256</code></td>
+<td style="text-align: left;">Processing tile size in pixels (default 256).</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>tile_pad</code></td>
+<td style="text-align: left;"><code>16</code></td>
+<td style="text-align: left;">Overlap margin in pixels for seamless blending between adjacent tiles (default 16).</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>threads</code></td>
+<td style="text-align: left;"><code>0</code></td>
+<td style="text-align: left;">Number of CPU threads (default 0 for auto-tuning).</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>engine</code></td>
+<td style="text-align: left;"><code>c("gpu", "cpu")</code></td>
+<td style="text-align: left;">Execution engine: <code>"gpu"</code> (DirectML) or <code>"cpu"</code>.</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>device_id</code></td>
+<td style="text-align: left;"><code>-1</code></td>
+<td style="text-align: left;">GPU device ID (default -1 for auto).</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>verbose</code></td>
+<td style="text-align: left;"><code>TRUE</code></td>
+<td style="text-align: left;">Logical. Whether to show progress messages.</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>plot</code></td>
+<td style="text-align: left;"><code>TRUE</code></td>
+<td style="text-align: left;">Logical. Whether to plot the super-resolved image.</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>dir</code></td>
+<td style="text-align: left;"><code>pliman_model_dir()</code></td>
+<td style="text-align: left;">Model directory (default <code>pliman_model_dir()</code>).</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>...</code></td>
+<td style="text-align: left;"></td>
+<td style="text-align: left;">Additional arguments passed to <code>graphics::plot()</code>.</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+</section>
+<section id="sec-args-image-depth-dl" class="level3" data-number="10.5.4">
+<h3 data-number="10.5.4" class="anchored" data-anchor-id="sec-args-image-depth-dl"><span class="header-section-number">10.5.4</span> <code>image_depth_dl()</code></h3>
+<div class="cell" data-layout-align="center">
+<div class="cell-output-display">
+<table class="caption-top table table-sm table-striped small">
+<caption>Arguments of <code>image_depth_dl()</code> (generated from the help page of pliman 4.0.0).</caption>
+<colgroup>
+<col style="width: 1%">
+<col style="width: 1%">
+<col style="width: 96%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Argument</th>
+<th style="text-align: left;">Default</th>
+<th style="text-align: left;">Description</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;"><code>img</code></td>
+<td style="text-align: left;"></td>
+<td style="text-align: left;">An <code>Image</code> object, a 2D/3D numeric array, the path (or URL) of an image file, or a list of images. A character vector of paths is processed in batch, as a list.</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>model</code></td>
+<td style="text-align: left;"><code>"depth-anything-v2"</code></td>
+<td style="text-align: left;">Model name or path to a custom ONNX file. Defaults to <code>"depth-anything-v2"</code>. Supported aliases include <code>"depth-anything-v3"</code> (<code>"da3"</code>, <code>"da3-small"</code>), <code>"depth-anything-v3-base"</code> (<code>"da3-base"</code>), and <code>"depth-anything-v2"</code>. Use <code>"depth-anything-v2"</code> for sharpest 2D disparity maps, or DA3 models for metric/direct depth, multi-view consistency, and 3D reconstruction.</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>col_palette</code></td>
+<td style="text-align: left;"><code>"spectral"</code></td>
+<td style="text-align: left;">Color palette used to visualize the depth map when <code>plot = TRUE</code>. Options include <code>"spectral"</code> (default), <code>"viridis"</code>, <code>"magma"</code>, <code>"inferno"</code>, <code>"plasma"</code>, or a custom vector of colors (from the low to the high end of the visualized values). <code>"spectral"</code> is the matplotlib “Spectral” scale used by Marigold, oriented so that near is red and far is purple for every model (disparity of V2, direct depth of DA3).</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>invert</code></td>
+<td style="text-align: left;"><code>FALSE</code></td>
+<td style="text-align: left;">Logical. If <code>TRUE</code>, inverts the colorized depth visualization (without altering <code>attr(res, "depth")</code>). Defaults to <code>FALSE</code>. Note that V2 outputs disparity (near = bright) while V3 outputs direct depth (near = dark), so setting <code>invert = TRUE</code> (or <code>disparity = TRUE</code>) with V3 flips the visual brightness direction to match near = bright. With the default <code>"spectral"</code> palette near is already red for every model, and <code>invert = TRUE</code> shows near in blue.</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>disparity</code></td>
+<td style="text-align: left;"><code>FALSE</code></td>
+<td style="text-align: left;">Logical. Applies only to Depth Anything 3 (<code>"da3*"</code> / <code>"*v3*"</code>) models: if <code>TRUE</code>, converts direct depth (<code>z</code>) to disparity (<code>1 / z</code>) for the colorized visualization only, substantially improving foreground visual contrast in wide scenes to match Depth Anything V2’s visual scale, while keeping the raw direct depth intact in <code>attr(res, "depth")</code>. Defaults to <code>FALSE</code>.</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>multiview</code></td>
+<td style="text-align: left;"><code>TRUE</code></td>
+<td style="text-align: left;">Logical. When <code>img</code> is a list of images and a Depth Anything 3 model is used, <code>TRUE</code> (default) runs joint multi-view inference across all images simultaneously for 3D-consistent depth and relative camera poses; <code>FALSE</code> processes each image independently.</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>threads</code></td>
+<td style="text-align: left;"><code>0</code></td>
+<td style="text-align: left;">Number of CPU threads (default 0 for auto-tuning).</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>engine</code></td>
+<td style="text-align: left;"><code>c("gpu", "cpu")</code></td>
+<td style="text-align: left;">Execution engine: <code>"cpu"</code> or <code>"gpu"</code> (DirectML).</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>device_id</code></td>
+<td style="text-align: left;"><code>-1</code></td>
+<td style="text-align: left;">GPU device ID (default -1 for auto).</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>verbose</code></td>
+<td style="text-align: left;"><code>TRUE</code></td>
+<td style="text-align: left;">Logical. Whether to show progress messages.</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>plot</code></td>
+<td style="text-align: left;"><code>TRUE</code></td>
+<td style="text-align: left;">Logical. Whether to plot the resulting depth heatmap.</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>dir</code></td>
+<td style="text-align: left;"><code>pliman_model_dir()</code></td>
+<td style="text-align: left;">Model directory (default <code>pliman_model_dir()</code>).</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>views_per_pass</code></td>
+<td style="text-align: left;"><code>NULL</code></td>
+<td style="text-align: left;">Integer. Depth Anything 3 only: maximum number of views inferred jointly in one pass. As in the reference implementation, Depth Anything 3 receives each view with its aspect ratio preserved (longer side 504 px, both sides multiples of the 14 px patch; e.g.&nbsp;504 x 280 for 16:9 video). The memory of the joint (cross-view) attention grows with the square of the total number of image tokens; on a 4 GB GPU (GTX 1650, DirectML) four square 518 px views of the small model run in one pass, whereas six may hang the GPU. When more views are given, they are processed in passes of <code>views_per_pass</code> views in which consecutive passes share two views; each pass is then brought into the coordinate frame and depth scale of the first one by the similarity transform that best aligns the 3D points of the shared views. Views should therefore be ordered (e.g.&nbsp;video frames), and some drift may accumulate along many passes. <code>NULL</code> (default) keeps the number of tokens per pass of 4 / 3 square views (small / base model) on the GPU and 8 / 5 on the CPU, i.e.&nbsp;7 / 5 (GPU) and 15 / 9 (CPU) views of a 16:9 video.</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>...</code></td>
+<td style="text-align: left;"></td>
+<td style="text-align: left;">Additional arguments passed to <code>graphics::plot()</code>.</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+</section>
+<section id="sec-args-image-stitch" class="level3" data-number="10.5.5">
+<h3 data-number="10.5.5" class="anchored" data-anchor-id="sec-args-image-stitch"><span class="header-section-number">10.5.5</span> <code>image_stitch()</code></h3>
+<div class="cell" data-layout-align="center">
+<div class="cell-output-display">
+<table class="caption-top table table-sm table-striped small">
+<caption>Arguments of <code>image_stitch()</code> (generated from the help page of pliman 4.0.0).</caption>
+<colgroup>
+<col style="width: 6%">
+<col style="width: 14%">
+<col style="width: 78%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Argument</th>
+<th style="text-align: left;">Default</th>
+<th style="text-align: left;">Description</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;"><code>images</code></td>
+<td style="text-align: left;"></td>
+<td style="text-align: left;">A list of <code>Image</code> objects or a character vector of file paths.</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>direction</code></td>
+<td style="text-align: left;"><code>c("horizontal", "vertical", "auto")</code></td>
+<td style="text-align: left;">Stitching direction: <code>"horizontal"</code> (left-to-right), <code>"vertical"</code> (top-to-bottom), or <code>"auto"</code> (automatically chosen based on best correlation peak).</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>blend</code></td>
+<td style="text-align: left;"><code>TRUE</code></td>
+<td style="text-align: left;">Logical. If <code>TRUE</code> (default), applies smooth seam feathering across overlapping image bands. If <code>FALSE</code>, places images directly with a sharp cut.</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>overlap_hint</code></td>
+<td style="text-align: left;"><code>0.2</code></td>
+<td style="text-align: left;">Expected fractional overlap between adjacent images (default: 0.2 = 20%).</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>plot</code></td>
+<td style="text-align: left;"><code>FALSE</code></td>
+<td style="text-align: left;">Logical. If <code>TRUE</code>, plots the stitched result.</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>return_details</code></td>
+<td style="text-align: left;"><code>FALSE</code></td>
+<td style="text-align: left;">Logical. If <code>TRUE</code>, returns a named list with the stitched <code>image</code> and registration diagnostics (shifts, NCC scores, overlap dimensions). If <code>FALSE</code> (default), returns the stitched <code>Image</code> directly.</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>verbose</code></td>
+<td style="text-align: left;"><code>TRUE</code></td>
+<td style="text-align: left;">Logical. If <code>TRUE</code> (default), displays progress messages.</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+</section>
+<section id="sec-args-image-features-dl" class="level3" data-number="10.5.6">
+<h3 data-number="10.5.6" class="anchored" data-anchor-id="sec-args-image-features-dl"><span class="header-section-number">10.5.6</span> <code>image_features_dl()</code></h3>
+<div class="cell" data-layout-align="center">
+<div class="cell-output-display">
+<table class="caption-top table table-sm table-striped small">
+<caption>Arguments of <code>image_features_dl()</code> (generated from the help page of pliman 4.0.0).</caption>
+<colgroup>
+<col style="width: 7%">
+<col style="width: 10%">
+<col style="width: 82%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Argument</th>
+<th style="text-align: left;">Default</th>
+<th style="text-align: left;">Description</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;"><code>img</code></td>
+<td style="text-align: left;"></td>
+<td style="text-align: left;">An <code>Image</code> object, a 2D/3D numeric array, the path (or URL) of an image file, or a list of images. A character vector of paths is processed in batch, as a list.</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>model</code></td>
+<td style="text-align: left;"><code>"dinov2"</code></td>
+<td style="text-align: left;">Model name or path to a custom ONNX file. Defaults to <code>"dinov2"</code>.</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>patch_size</code></td>
+<td style="text-align: left;"><code>14</code></td>
+<td style="text-align: left;">Size of ViT patches in pixels (default 14).</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>return_pca</code></td>
+<td style="text-align: left;"><code>TRUE</code></td>
+<td style="text-align: left;">Logical. If <code>TRUE</code>, computes top-3 principal components of patch embeddings.</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>interpolate</code></td>
+<td style="text-align: left;"><code>TRUE</code></td>
+<td style="text-align: left;">Logical. If <code>TRUE</code>, interpolates the PCA map from patch grid (37x37) to original image resolution.</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>threads</code></td>
+<td style="text-align: left;"><code>0</code></td>
+<td style="text-align: left;">Number of CPU threads (default 0 for auto-tuning).</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>engine</code></td>
+<td style="text-align: left;"><code>c("gpu", "cpu")</code></td>
+<td style="text-align: left;">Execution engine: <code>"cpu"</code> or <code>"gpu"</code> (DirectML).</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>device_id</code></td>
+<td style="text-align: left;"><code>-1</code></td>
+<td style="text-align: left;">GPU device ID (default -1 for auto).</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>verbose</code></td>
+<td style="text-align: left;"><code>TRUE</code></td>
+<td style="text-align: left;">Logical. Whether to show progress messages.</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>plot</code></td>
+<td style="text-align: left;"><code>TRUE</code></td>
+<td style="text-align: left;">Logical. Whether to plot the PCA false-color semantic image.</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>dir</code></td>
+<td style="text-align: left;"><code>pliman_model_dir()</code></td>
+<td style="text-align: left;">Model directory (default <code>pliman_model_dir()</code>).</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>...</code></td>
+<td style="text-align: left;"></td>
+<td style="text-align: left;">Additional arguments passed to <code>graphics::plot()</code>.</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+</section>
+<section id="sec-args-image-inpaint-dl" class="level3" data-number="10.5.7">
+<h3 data-number="10.5.7" class="anchored" data-anchor-id="sec-args-image-inpaint-dl"><span class="header-section-number">10.5.7</span> <code>image_inpaint_dl()</code></h3>
+<div class="cell" data-layout-align="center">
+<div class="cell-output-display">
+<table class="caption-top table table-sm table-striped small">
+<caption>Arguments of <code>image_inpaint_dl()</code> (generated from the help page of pliman 4.0.0).</caption>
+<colgroup>
+<col style="width: 13%">
+<col style="width: 6%">
+<col style="width: 80%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Argument</th>
+<th style="text-align: left;">Default</th>
+<th style="text-align: left;">Description</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;"><code>img</code></td>
+<td style="text-align: left;"></td>
+<td style="text-align: left;">An <code>Image</code> object, matrix, or the path (or URL) of the input image file.</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>mask</code></td>
+<td style="text-align: left;"></td>
+<td style="text-align: left;">An <code>Image</code> object, binary matrix, or file path where foreground (1/TRUE) indicates the area to inpaint.</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>prompt</code></td>
+<td style="text-align: left;"></td>
+<td style="text-align: left;">Text prompt describing what to synthesize inside the masked area.</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>negative_prompt</code></td>
+<td style="text-align: left;"><code>NULL</code></td>
+<td style="text-align: left;">Optional negative prompt.</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>n_steps</code></td>
+<td style="text-align: left;"><code>2</code></td>
+<td style="text-align: left;">Number of inference steps (default 2).</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>guidance_scale</code></td>
+<td style="text-align: left;"><code>0</code></td>
+<td style="text-align: left;">CFG scale (default 0.0).</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>seed</code></td>
+<td style="text-align: left;"><code>NULL</code></td>
+<td style="text-align: left;">Optional random seed.</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>plot</code></td>
+<td style="text-align: left;"><code>TRUE</code></td>
+<td style="text-align: left;">Logical. If <code>TRUE</code> (default), plots the inpainted image.</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>output_dir</code></td>
+<td style="text-align: left;"><code>NULL</code></td>
+<td style="text-align: left;">Optional directory to save the inpainted image.</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>auto_install</code></td>
+<td style="text-align: left;"><code>TRUE</code></td>
+<td style="text-align: left;">Logical. Whether to automatically configure environment if needed.</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>verbose</code></td>
+<td style="text-align: left;"><code>TRUE</code></td>
+<td style="text-align: left;">Logical. Whether to show progress messages.</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>...</code></td>
+<td style="text-align: left;"></td>
+<td style="text-align: left;">Additional arguments passed to <code>graphics::plot()</code>.</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+</section>
+<section id="sec-args-image-generate-dl" class="level3" data-number="10.5.8">
+<h3 data-number="10.5.8" class="anchored" data-anchor-id="sec-args-image-generate-dl"><span class="header-section-number">10.5.8</span> <code>image_generate_dl()</code></h3>
+<div class="cell" data-layout-align="center">
+<div class="cell-output-display">
+<table class="caption-top table table-sm table-striped small">
+<caption>Arguments of <code>image_generate_dl()</code> (generated from the help page of pliman 4.0.0).</caption>
+<colgroup>
+<col style="width: 9%">
+<col style="width: 20%">
+<col style="width: 70%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Argument</th>
+<th style="text-align: left;">Default</th>
+<th style="text-align: left;">Description</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;"><code>prompt</code></td>
+<td style="text-align: left;"></td>
+<td style="text-align: left;">Character text prompt describing the image to generate.</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>negative_prompt</code></td>
+<td style="text-align: left;"><code>NULL</code></td>
+<td style="text-align: left;">Optional negative prompt specifying elements to avoid.</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>aspect</code></td>
+<td style="text-align: left;"><code>c("square", "portrait", "landscape")</code></td>
+<td style="text-align: left;">Aspect ratio of the generated image: <code>"square"</code> (1:1, 512x512), <code>"portrait"</code> (9:16, 432x768), or <code>"landscape"</code> (16:9, 768x432).</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>n_steps</code></td>
+<td style="text-align: left;"><code>1</code></td>
+<td style="text-align: left;">Number of diffusion inference steps (default 1 for SD-Turbo, or 2-4 for LCM).</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>guidance_scale</code></td>
+<td style="text-align: left;"><code>0</code></td>
+<td style="text-align: left;">Classifier-Free Guidance scale (default 0.0 for SD-Turbo).</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>superres</code></td>
+<td style="text-align: left;"><code>TRUE</code></td>
+<td style="text-align: left;">Logical. If <code>TRUE</code> (default), enhances the generated image resolution using Real-ESRGAN deep learning upscaler (<code>image_superres_dl()</code>).</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>scale</code></td>
+<td style="text-align: left;"><code>4</code></td>
+<td style="text-align: left;">Upscaling factor when <code>superres = TRUE</code> (default 4).</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>seed</code></td>
+<td style="text-align: left;"><code>NULL</code></td>
+<td style="text-align: left;">Optional integer seed for reproducible generation.</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>plot</code></td>
+<td style="text-align: left;"><code>TRUE</code></td>
+<td style="text-align: left;">Logical. If <code>TRUE</code> (default), displays the generated image.</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>output_dir</code></td>
+<td style="text-align: left;"><code>NULL</code></td>
+<td style="text-align: left;">Optional directory to save generated image file.</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>auto_install</code></td>
+<td style="text-align: left;"><code>TRUE</code></td>
+<td style="text-align: left;">Logical. Whether to automatically configure environment if needed.</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>verbose</code></td>
+<td style="text-align: left;"><code>TRUE</code></td>
+<td style="text-align: left;">Logical. Whether to show progress messages.</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>...</code></td>
+<td style="text-align: left;"></td>
+<td style="text-align: left;">Additional arguments passed to <code>graphics::plot()</code>.</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+
+
+<div id="refs" class="references csl-bib-body hanging-indent" data-entry-spacing="0" role="list" style="display: none">
+<div id="ref-chen2022nafnet" class="csl-entry" role="listitem">
+Chen, Liangyu, Xiaojie Chu, Xiangyu Zhang, and Jian Sun. 2022. <span>“Simple Baselines for Image Restoration.”</span> In <em>European Conference on Computer Vision (<span>ECCV</span>)</em>, 17–33. <a href="https://doi.org/10.1007/978-3-031-19772-7_2">https://doi.org/10.1007/978-3-031-19772-7_2</a>.
+</div>
+<div id="ref-guo2020zerodce" class="csl-entry" role="listitem">
+Guo, Chunle, Chongyi Li, Jichang Guo, Chen Change Loy, Junhui Hou, Sam Kwong, and Runmin Cong. 2020. <span>“Zero-Reference Deep Curve Estimation for Low-Light Image Enhancement.”</span> In <em>Proceedings of the <span>IEEE</span>/<span>CVF</span> Conference on Computer Vision and Pattern Recognition (<span>CVPR</span>)</em>, 1780–89. <a href="https://doi.org/10.1109/CVPR42600.2020.00185">https://doi.org/10.1109/CVPR42600.2020.00185</a>.
+</div>
+<div id="ref-liao2020dbnet" class="csl-entry" role="listitem">
+Liao, Minghui, Zhaoyi Wan, Cong Yao, Kai Chen, and Xiang Bai. 2020. <span>“Real-Time Scene Text Detection with Differentiable Binarization.”</span> In <em>Proceedings of the <span>AAAI</span> Conference on Artificial Intelligence</em>, 34:11474–81. <a href="https://doi.org/10.1609/aaai.v34i07.6812">https://doi.org/10.1609/aaai.v34i07.6812</a>.
+</div>
+<div id="ref-lin2026depthanything3" class="csl-entry" role="listitem">
+Lin, Haotong, Sili Chen, Jun Hao Liew, Donny Y. Chen, Zhenyu Li, Guang Shi, Jiashi Feng, and Bingyi Kang. 2026. <span>“Depth <span>Anything</span> 3: <span>Recovering</span> the Visual Space from Any Views.”</span> In <em>International Conference on Learning Representations (<span>ICLR</span>)</em>.
+</div>
+<div id="ref-wang2021realesrgan" class="csl-entry" role="listitem">
+Wang, Xintao, Liangbin Xie, Chao Dong, and Ying Shan. 2021. <span>“Real-<span>ESRGAN</span>: Training Real-World Blind Super-Resolution with Pure Synthetic Data.”</span> In <em>Proceedings of the <span>IEEE</span>/<span>CVF</span> International Conference on Computer Vision (<span>ICCV</span>) Workshops</em>, 1905–14.
+</div>
+<div id="ref-yang2024depthv2" class="csl-entry" role="listitem">
+Yang, Lihe, Bingyi Kang, Zilong Huang, Zhen Zhao, Xiaogang Xu, Jiashi Feng, and Hengshuang Zhao. 2024. <span>“Depth <span>Anything V2</span>.”</span> In <em>Advances in Neural Information Processing Systems (<span>NeurIPS</span>)</em>. Vol. 37.
+</div>
+</div>
+</section>
+</section>
+
+</main> <!-- /main -->
+<script id="quarto-html-after-body" type="application/javascript">
+window.document.addEventListener("DOMContentLoaded", function (event) {
+  const toggleBodyColorMode = (bsSheetEl) => {
+    const mode = bsSheetEl.getAttribute("data-mode");
+    const bodyEl = window.document.querySelector("body");
+    if (mode === "dark") {
+      bodyEl.classList.add("quarto-dark");
+      bodyEl.classList.remove("quarto-light");
+    } else {
+      bodyEl.classList.add("quarto-light");
+      bodyEl.classList.remove("quarto-dark");
+    }
+  }
+  const toggleBodyColorPrimary = () => {
+    const bsSheetEl = window.document.querySelector("link#quarto-bootstrap");
+    if (bsSheetEl) {
+      toggleBodyColorMode(bsSheetEl);
+    }
+  }
+  toggleBodyColorPrimary();  
+  const icon = "";
+  const anchorJS = new window.AnchorJS();
+  anchorJS.options = {
+    placement: 'right',
+    icon: icon
+  };
+  anchorJS.add('.anchored');
+  const isCodeAnnotation = (el) => {
+    for (const clz of el.classList) {
+      if (clz.startsWith('code-annotation-')) {                     
+        return true;
+      }
+    }
+    return false;
+  }
+  const onCopySuccess = function(e) {
+    // button target
+    const button = e.trigger;
+    // don't keep focus
+    button.blur();
+    // flash "checked"
+    button.classList.add('code-copy-button-checked');
+    var currentTitle = button.getAttribute("title");
+    button.setAttribute("title", "Copied!");
+    let tooltip;
+    if (window.bootstrap) {
+      button.setAttribute("data-bs-toggle", "tooltip");
+      button.setAttribute("data-bs-placement", "left");
+      button.setAttribute("data-bs-title", "Copied!");
+      tooltip = new bootstrap.Tooltip(button, 
+        { trigger: "manual", 
+          customClass: "code-copy-button-tooltip",
+          offset: [0, -8]});
+      tooltip.show();    
+    }
+    setTimeout(function() {
+      if (tooltip) {
+        tooltip.hide();
+        button.removeAttribute("data-bs-title");
+        button.removeAttribute("data-bs-toggle");
+        button.removeAttribute("data-bs-placement");
+      }
+      button.setAttribute("title", currentTitle);
+      button.classList.remove('code-copy-button-checked');
+    }, 1000);
+    // clear code selection
+    e.clearSelection();
+  }
+  const getTextToCopy = function(trigger) {
+      const codeEl = trigger.previousElementSibling.cloneNode(true);
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+  }
+  const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+    text: getTextToCopy
+  });
+  clipboard.on('success', onCopySuccess);
+  if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+    // For code content inside modals, clipBoardJS needs to be initialized with a container option
+    // TODO: Check when it could be a function (https://github.com/zenorocha/clipboard.js/issues/860)
+    const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+      text: getTextToCopy,
+      container: window.document.getElementById('quarto-embedded-source-code-modal')
+    });
+    clipboardModal.on('success', onCopySuccess);
+  }
+    var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+    var mailtoRegex = new RegExp(/^mailto:/);
+      var filterRegex = new RegExp("https:\/\/nepem-ufsc\.github\.io\/pliman_dl\/");
+    var isInternal = (href) => {
+        return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+    }
+    // Inspect non-navigation links and adorn them if external
+ 	var links = window.document.querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+    for (var i=0; i<links.length; i++) {
+      const link = links[i];
+      if (!isInternal(link.href)) {
+        // undo the damage that might have been done by quarto-nav.js in the case of
+        // links that we want to consider external
+        if (link.dataset.originalHref !== undefined) {
+          link.href = link.dataset.originalHref;
+        }
+          // target, if specified
+          link.setAttribute("target", "_blank");
+          if (link.getAttribute("rel") === null) {
+            link.setAttribute("rel", "noopener");
+          }
+      }
+    }
+  function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+    const config = {
+      allowHTML: true,
+      maxWidth: 500,
+      delay: 100,
+      arrow: false,
+      appendTo: function(el) {
+          return el.parentElement;
+      },
+      interactive: true,
+      interactiveBorder: 10,
+      theme: 'quarto',
+      placement: 'bottom-start',
+    };
+    if (contentFn) {
+      config.content = contentFn;
+    }
+    if (onTriggerFn) {
+      config.onTrigger = onTriggerFn;
+    }
+    if (onUntriggerFn) {
+      config.onUntrigger = onUntriggerFn;
+    }
+    window.tippy(el, config); 
+  }
+  const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+  for (var i=0; i<noterefs.length; i++) {
+    const ref = noterefs[i];
+    tippyHover(ref, function() {
+      // use id or data attribute instead here
+      let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+      try { href = new URL(href).hash; } catch {}
+      const id = href.replace(/^#\/?/, "");
+      const note = window.document.getElementById(id);
+      if (note) {
+        return note.innerHTML;
+      } else {
+        return "";
+      }
+    });
+  }
+  const xrefs = window.document.querySelectorAll('a.quarto-xref');
+  const processXRef = (id, note) => {
+    // Strip column container classes
+    const stripColumnClz = (el) => {
+      el.classList.remove("page-full", "page-columns");
+      if (el.children) {
+        for (const child of el.children) {
+          stripColumnClz(child);
+        }
+      }
+    }
+    stripColumnClz(note)
+    if (id === null || id.startsWith('sec-')) {
+      // Special case sections, only their first couple elements
+      const container = document.createElement("div");
+      if (note.children && note.children.length > 2) {
+        container.appendChild(note.children[0].cloneNode(true));
+        for (let i = 1; i < note.children.length; i++) {
+          const child = note.children[i];
+          if (child.tagName === "P" && child.innerText === "") {
+            continue;
+          } else {
+            container.appendChild(child.cloneNode(true));
+            break;
+          }
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(container);
+        }
+        return container.innerHTML
+      } else {
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        return note.innerHTML;
+      }
+    } else {
+      // Remove any anchor links if they are present
+      const anchorLink = note.querySelector('a.anchorjs-link');
+      if (anchorLink) {
+        anchorLink.remove();
+      }
+      if (window.Quarto?.typesetMath) {
+        window.Quarto.typesetMath(note);
+      }
+      // TODO in 1.5, we should make sure this works without a callout special case
+      if (note.classList.contains("callout")) {
+        return note.outerHTML;
+      } else {
+        return note.innerHTML;
+      }
+    }
+  }
+  for (var i=0; i<xrefs.length; i++) {
+    const xref = xrefs[i];
+    tippyHover(xref, undefined, function(instance) {
+      instance.disable();
+      let url = xref.getAttribute('href');
+      let hash = undefined; 
+      if (url.startsWith('#')) {
+        hash = url;
+      } else {
+        try { hash = new URL(url).hash; } catch {}
+      }
+      if (hash) {
+        const id = hash.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note !== null) {
+          try {
+            const html = processXRef(id, note.cloneNode(true));
+            instance.setContent(html);
+          } finally {
+            instance.enable();
+            instance.show();
+          }
+        } else {
+          // See if we can fetch this
+          fetch(url.split('#')[0])
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.getElementById(id);
+            if (note !== null) {
+              const html = processXRef(id, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      } else {
+        // See if we can fetch a full url (with no hash to target)
+        // This is a special case and we should probably do some content thinning / targeting
+        fetch(url)
+        .then(res => res.text())
+        .then(html => {
+          const parser = new DOMParser();
+          const htmlDoc = parser.parseFromString(html, "text/html");
+          const note = htmlDoc.querySelector('main.content');
+          if (note !== null) {
+            // This should only happen for chapter cross references
+            // (since there is no id in the URL)
+            // remove the first header
+            if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+              note.children[0].remove();
+            }
+            const html = processXRef(null, note);
+            instance.setContent(html);
+          } 
+        }).finally(() => {
+          instance.enable();
+          instance.show();
+        });
+      }
+    }, function(instance) {
+    });
+  }
+      let selectedAnnoteEl;
+      const selectorForAnnotation = ( cell, annotation) => {
+        let cellAttr = 'data-code-cell="' + cell + '"';
+        let lineAttr = 'data-code-annotation="' +  annotation + '"';
+        const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+        return selector;
+      }
+      const selectCodeLines = (annoteEl) => {
+        const doc = window.document;
+        const targetCell = annoteEl.getAttribute("data-target-cell");
+        const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+        const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+        const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+        const lineIds = lines.map((line) => {
+          return targetCell + "-" + line;
+        })
+        let top = null;
+        let height = null;
+        let parent = null;
+        if (lineIds.length > 0) {
+            //compute the position of the single el (top and bottom and make a div)
+            const el = window.document.getElementById(lineIds[0]);
+            top = el.offsetTop;
+            height = el.offsetHeight;
+            parent = el.parentElement.parentElement;
+          if (lineIds.length > 1) {
+            const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+            const bottom = lastEl.offsetTop + lastEl.offsetHeight;
+            height = bottom - top;
+          }
+          if (top !== null && height !== null && parent !== null) {
+            // cook up a div (if necessary) and position it 
+            let div = window.document.getElementById("code-annotation-line-highlight");
+            if (div === null) {
+              div = window.document.createElement("div");
+              div.setAttribute("id", "code-annotation-line-highlight");
+              div.style.position = 'absolute';
+              parent.appendChild(div);
+            }
+            div.style.top = top - 2 + "px";
+            div.style.height = height + 4 + "px";
+            div.style.left = 0;
+            let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+            if (gutterDiv === null) {
+              gutterDiv = window.document.createElement("div");
+              gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+              gutterDiv.style.position = 'absolute';
+              const codeCell = window.document.getElementById(targetCell);
+              const gutter = codeCell.querySelector('.code-annotation-gutter');
+              gutter.appendChild(gutterDiv);
+            }
+            gutterDiv.style.top = top - 2 + "px";
+            gutterDiv.style.height = height + 4 + "px";
+          }
+          selectedAnnoteEl = annoteEl;
+        }
+      };
+      const unselectCodeLines = () => {
+        const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+        elementsIds.forEach((elId) => {
+          const div = window.document.getElementById(elId);
+          if (div) {
+            div.remove();
+          }
+        });
+        selectedAnnoteEl = undefined;
+      };
+        // Handle positioning of the toggle
+    window.addEventListener(
+      "resize",
+      throttle(() => {
+        elRect = undefined;
+        if (selectedAnnoteEl) {
+          selectCodeLines(selectedAnnoteEl);
+        }
+      }, 10)
+    );
+    function throttle(fn, ms) {
+    let throttle = false;
+    let timer;
+      return (...args) => {
+        if(!throttle) { // first call gets through
+            fn.apply(this, args);
+            throttle = true;
+        } else { // all the others get throttled
+            if(timer) clearTimeout(timer); // cancel #2
+            timer = setTimeout(() => {
+              fn.apply(this, args);
+              timer = throttle = false;
+            }, ms);
+        }
+      };
+    }
+      // Attach click handler to the DT
+      const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+      for (const annoteDlNode of annoteDls) {
+        annoteDlNode.addEventListener('click', (event) => {
+          const clickedEl = event.target;
+          if (clickedEl !== selectedAnnoteEl) {
+            unselectCodeLines();
+            const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+            if (activeEl) {
+              activeEl.classList.remove('code-annotation-active');
+            }
+            selectCodeLines(clickedEl);
+            clickedEl.classList.add('code-annotation-active');
+          } else {
+            // Unselect the line
+            unselectCodeLines();
+            clickedEl.classList.remove('code-annotation-active');
+          }
+        });
+      }
+  const findCites = (el) => {
+    const parentEl = el.parentElement;
+    if (parentEl) {
+      const cites = parentEl.dataset.cites;
+      if (cites) {
+        return {
+          el,
+          cites: cites.split(' ')
+        };
+      } else {
+        return findCites(el.parentElement)
+      }
+    } else {
+      return undefined;
+    }
+  };
+  var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+  for (var i=0; i<bibliorefs.length; i++) {
+    const ref = bibliorefs[i];
+    const citeInfo = findCites(ref);
+    if (citeInfo) {
+      tippyHover(citeInfo.el, function() {
+        var popup = window.document.createElement('div');
+        citeInfo.cites.forEach(function(cite) {
+          var citeDiv = window.document.createElement('div');
+          citeDiv.classList.add('hanging-indent');
+          citeDiv.classList.add('csl-entry');
+          var biblioDiv = window.document.getElementById('ref-' + cite);
+          if (biblioDiv) {
+            citeDiv.innerHTML = biblioDiv.innerHTML;
+          }
+          popup.appendChild(citeDiv);
+        });
+        return popup.innerHTML;
+      });
+    }
+  }
+});
+</script>
+<nav class="page-navigation">
+  <div class="nav-page nav-page-previous">
+      <a href="./09-video.html" class="pagination-link" aria-label="Video and tracking">
+        <i class="bi bi-arrow-left-short"></i> <span class="nav-page-text"><span class="chapter-number">9</span>&nbsp; <span class="chapter-title">Video and tracking</span></span>
+      </a>          
+  </div>
+  <div class="nav-page nav-page-next">
+      <a href="./11-benchmark.html" class="pagination-link" aria-label="Benchmark against Python">
+        <span class="nav-page-text"><span class="chapter-number">11</span>&nbsp; <span class="chapter-title">Benchmark against Python</span></span> <i class="bi bi-arrow-right-short"></i>
+      </a>
+  </div>
+</nav>
+</div> <!-- /content -->
+
+
+
+
+<footer class="footer"><div class="nav-footer"><div class="nav-footer-center"><div class="toc-actions d-sm-block d-md-none"><ul><li><a href="https://github.com/NEPEM-UFSC/pliman_dl/issues/new" class="toc-action"><i class="bi bi-github"></i>Report an issue</a></li></ul></div></div></div></footer></body></html>

@@ -1,0 +1,2767 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.5.57">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+
+<title>3&nbsp; Object detection – Native deep learning in R with pliman 4.0</title>
+<style>
+code{white-space: pre-wrap;}
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: min(4vw, 1.5em);}
+div.column{flex: auto; overflow-x: auto;}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+/* CSS for syntax highlighting */
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { display: inline-block; text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+  }
+pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+/* CSS for citations */
+div.csl-bib-body { }
+div.csl-entry {
+  clear: both;
+  margin-bottom: 0em;
+}
+.hanging-indent div.csl-entry {
+  margin-left:2em;
+  text-indent:-2em;
+}
+div.csl-left-margin {
+  min-width:2em;
+  float:left;
+}
+div.csl-right-inline {
+  margin-left:2em;
+  padding-left:1em;
+}
+div.csl-indent {
+  margin-left: 2em;
+}</style>
+
+
+<script src="site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="site_libs/quarto-nav/headroom.min.js"></script>
+<script src="site_libs/clipboard/clipboard.min.js"></script>
+<script src="site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="site_libs/quarto-search/fuse.min.js"></script>
+<script src="site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="./">
+<link href="./04-segmentation.html" rel="next">
+<link href="./02-salient.html" rel="prev">
+<script src="site_libs/quarto-html/quarto.js"></script>
+<script src="site_libs/quarto-html/popper.min.js"></script>
+<script src="site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="site_libs/quarto-html/anchor.min.js"></script>
+<link href="site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="site_libs/quarto-html/quarto-syntax-highlighting.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<script src="site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="site_libs/bootstrap/bootstrap.min.css" rel="stylesheet" id="quarto-bootstrap" data-mode="light">
+<script id="quarto-search-options" type="application/json">{
+  "location": "sidebar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "start",
+  "type": "textbox",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "show-item-context": false,
+  "language": {
+    "search-no-results-text": "No results",
+    "search-matching-documents-text": "matching documents",
+    "search-copy-link-title": "Copy link to search",
+    "search-hide-matches-text": "Hide additional matches",
+    "search-more-match-text": "more match in this document",
+    "search-more-matches-text": "more matches in this document",
+    "search-clear-button-title": "Clear",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "Cancel",
+    "search-submit-button-title": "Submit",
+    "search-label": "Search"
+  }
+}</script>
+<link href="site_libs/pagedtable-1.1/css/pagedtable.css" rel="stylesheet">
+
+<script src="site_libs/pagedtable-1.1/js/pagedtable.js"></script>
+
+
+  <script src="https://cdnjs.cloudflare.com/polyfill/v3/polyfill.min.js?features=es6"></script>
+  <script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml-full.js" type="text/javascript"></script>
+
+<script type="text/javascript">
+const typesetMath = (el) => {
+  if (window.MathJax) {
+    // MathJax Typeset
+    window.MathJax.typeset([el]);
+  } else if (window.katex) {
+    // KaTeX Render
+    var mathElements = el.getElementsByClassName("math");
+    var macros = [];
+    for (var i = 0; i < mathElements.length; i++) {
+      var texText = mathElements[i].firstChild;
+      if (mathElements[i].tagName == "SPAN") {
+        window.katex.render(texText.data, mathElements[i], {
+          displayMode: mathElements[i].classList.contains('display'),
+          throwOnError: false,
+          macros: macros,
+          fleqn: false
+        });
+      }
+    }
+  }
+}
+window.Quarto = {
+  typesetMath
+};
+</script>
+
+</head>
+
+<body class="nav-sidebar floating">
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top">
+  <nav class="quarto-secondary-nav">
+    <div class="container-fluid d-flex">
+      <button type="button" class="quarto-btn-toggle btn" data-bs-toggle="collapse" role="button" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+        <i class="bi bi-layout-text-sidebar-reverse"></i>
+      </button>
+        <nav class="quarto-page-breadcrumbs" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="./02-salient.html">Tasks</a></li><li class="breadcrumb-item"><a href="./03-detection.html"><span class="chapter-number">3</span>&nbsp; <span class="chapter-title">Object detection</span></a></li></ol></nav>
+        <a class="flex-grow-1" role="navigation" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">      
+        </a>
+      <button type="button" class="btn quarto-search-button" aria-label="Search" onclick="window.quartoOpenSearch();">
+        <i class="bi bi-search"></i>
+      </button>
+    </div>
+  </nav>
+</header>
+<!-- content -->
+<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article">
+<!-- sidebar -->
+  <nav id="quarto-sidebar" class="sidebar collapse collapse-horizontal quarto-sidebar-collapse-item sidebar-navigation floating overflow-auto">
+    <div class="pt-lg-2 mt-2 text-left sidebar-header">
+    <div class="sidebar-title mb-0 py-0">
+      <a href="./">Native deep learning in R with pliman 4.0</a> 
+        <div class="sidebar-tools-main">
+    <a href="https://github.com/NEPEM-UFSC/pliman_dl" title="Source Code" class="quarto-navigation-tool px-1" aria-label="Source Code"><i class="bi bi-github"></i></a>
+</div>
+    </div>
+      </div>
+        <div class="mt-2 flex-shrink-0 align-items-center">
+        <div class="sidebar-search">
+        <div id="quarto-search" class="" title="Search"></div>
+        </div>
+        </div>
+    <div class="sidebar-menu-container"> 
+    <ul class="list-unstyled mt-1">
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Preface</span></a>
+  </div>
+</li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="true">
+ <span class="menu-text">The engine</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-1" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./01-engine.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">1</span>&nbsp; <span class="chapter-title">The inference engine</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="true">
+ <span class="menu-text">Tasks</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-2" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./02-salient.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">2</span>&nbsp; <span class="chapter-title">Salient segmentation</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./03-detection.html" class="sidebar-item-text sidebar-link active">
+ <span class="menu-text"><span class="chapter-number">3</span>&nbsp; <span class="chapter-title">Object detection</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./04-segmentation.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">4</span>&nbsp; <span class="chapter-title">Segmentation</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./05-prompted.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">5</span>&nbsp; <span class="chapter-title">Prompted segmentation</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./06-review.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">6</span>&nbsp; <span class="chapter-title">Reviewing predictions</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" role="navigation" aria-expanded="true">
+ <span class="menu-text">Custom models</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-3" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./07-dataset.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">7</span>&nbsp; <span class="chapter-title">Building datasets</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./08-training.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">8</span>&nbsp; <span class="chapter-title">Training custom models</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-4" role="navigation" aria-expanded="true">
+ <span class="menu-text">Video and beyond</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-4" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-4" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./09-video.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">9</span>&nbsp; <span class="chapter-title">Video and tracking</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./10-auxiliary.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">10</span>&nbsp; <span class="chapter-title">Auxiliary pipelines</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-5" role="navigation" aria-expanded="true">
+ <span class="menu-text">Evidence and reference</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-5" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-5" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./11-benchmark.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">11</span>&nbsp; <span class="chapter-title">Benchmark against Python</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./12-reproducibility.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">12</span>&nbsp; <span class="chapter-title">Reproducibility and reference</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./references.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">References</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+    </ul>
+    </div>
+</nav>
+<div id="quarto-sidebar-glass" class="quarto-sidebar-collapse-item" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item"></div>
+<!-- margin-sidebar -->
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+        <nav id="TOC" role="doc-toc" class="toc-active">
+    <h2 id="toc-title">Table of contents</h2>
+   
+  <ul>
+  <li><a href="#sec-article-detection" id="toc-sec-article-detection" class="nav-link active" data-scroll-target="#sec-article-detection"><span class="header-section-number">3.1</span> Overview</a></li>
+  <li><a href="#sec-detection-principles" id="toc-sec-detection-principles" class="nav-link" data-scroll-target="#sec-detection-principles"><span class="header-section-number">3.2</span> Principles</a></li>
+  <li><a href="#sec-detection-models" id="toc-sec-detection-models" class="nav-link" data-scroll-target="#sec-detection-models"><span class="header-section-number">3.3</span> Detection model families</a></li>
+  <li><a href="#sec-detect-single" id="toc-sec-detect-single" class="nav-link" data-scroll-target="#sec-detect-single"><span class="header-section-number">3.4</span> Single-image detection</a>
+  <ul class="collapse">
+  <li><a href="#sec-detect-return" id="toc-sec-detect-return" class="nav-link" data-scroll-target="#sec-detect-return"><span class="header-section-number">3.4.1</span> Return structure</a></li>
+  <li><a href="#sec-detect-params" id="toc-sec-detect-params" class="nav-link" data-scroll-target="#sec-detect-params"><span class="header-section-number">3.4.2</span> Parameters</a></li>
+  <li><a href="#sec-imgsz" id="toc-sec-imgsz" class="nav-link" data-scroll-target="#sec-imgsz"><span class="header-section-number">3.4.3</span> Inference resolution</a></li>
+  </ul></li>
+  <li><a href="#sec-detect-custom" id="toc-sec-detect-custom" class="nav-link" data-scroll-target="#sec-detect-custom"><span class="header-section-number">3.5</span> Custom and fine-tuned models</a></li>
+  <li><a href="#sec-batch" id="toc-sec-batch" class="nav-link" data-scroll-target="#sec-batch"><span class="header-section-number">3.6</span> Batch inference over directories</a></li>
+  <li><a href="#sec-sahi" id="toc-sec-sahi" class="nav-link" data-scroll-target="#sec-sahi"><span class="header-section-number">3.7</span> Sliced inference for small objects</a>
+  <ul class="collapse">
+  <li><a href="#sec-sahi-problem" id="toc-sec-sahi-problem" class="nav-link" data-scroll-target="#sec-sahi-problem"><span class="header-section-number">3.7.1</span> The small-object problem</a></li>
+  <li><a href="#sec-sahi-merge" id="toc-sec-sahi-merge" class="nav-link" data-scroll-target="#sec-sahi-merge"><span class="header-section-number">3.7.2</span> Cross-tile reconciliation</a></li>
+  <li><a href="#sec-sahi-geometry" id="toc-sec-sahi-geometry" class="nav-link" data-scroll-target="#sec-sahi-geometry"><span class="header-section-number">3.7.3</span> Choosing slice geometry</a></li>
+  </ul></li>
+  <li><a href="#sec-obb" id="toc-sec-obb" class="nav-link" data-scroll-target="#sec-obb"><span class="header-section-number">3.8</span> Oriented bounding boxes</a></li>
+  <li><a href="#sec-world" id="toc-sec-world" class="nav-link" data-scroll-target="#sec-world"><span class="header-section-number">3.9</span> Zero-shot open-vocabulary detection</a></li>
+  <li><a href="#sec-nested" id="toc-sec-nested" class="nav-link" data-scroll-target="#sec-nested"><span class="header-section-number">3.10</span> Removing nested detections</a></li>
+  <li><a href="#sec-res-det-seg" id="toc-sec-res-det-seg" class="nav-link" data-scroll-target="#sec-res-det-seg"><span class="header-section-number">3.11</span> Article Case Study 2: detection, oriented boxes, custom models and SAHI</a></li>
+  <li><a href="#sec-args-detection" id="toc-sec-args-detection" class="nav-link" data-scroll-target="#sec-args-detection"><span class="header-section-number">3.12</span> Argument reference</a>
+  <ul class="collapse">
+  <li><a href="#sec-args-image-detect-dl" id="toc-sec-args-image-detect-dl" class="nav-link" data-scroll-target="#sec-args-image-detect-dl"><span class="header-section-number">3.12.1</span> <code>image_detect_dl()</code></a></li>
+  <li><a href="#sec-args-image-detect-dl-batch" id="toc-sec-args-image-detect-dl-batch" class="nav-link" data-scroll-target="#sec-args-image-detect-dl-batch"><span class="header-section-number">3.12.2</span> <code>image_detect_dl_batch()</code></a></li>
+  <li><a href="#sec-args-image-detect-sahi" id="toc-sec-args-image-detect-sahi" class="nav-link" data-scroll-target="#sec-args-image-detect-sahi"><span class="header-section-number">3.12.3</span> <code>image_detect_sahi()</code></a></li>
+  <li><a href="#sec-args-image-detect-sahi-batch" id="toc-sec-args-image-detect-sahi-batch" class="nav-link" data-scroll-target="#sec-args-image-detect-sahi-batch"><span class="header-section-number">3.12.4</span> <code>image_detect_sahi_batch()</code></a></li>
+  <li><a href="#sec-args-image-detect-world" id="toc-sec-args-image-detect-world" class="nav-link" data-scroll-target="#sec-args-image-detect-world"><span class="header-section-number">3.12.5</span> <code>image_detect_world()</code></a></li>
+  </ul></li>
+  </ul>
+<div class="toc-actions"><ul><li><a href="https://github.com/NEPEM-UFSC/pliman_dl/issues/new" class="toc-action"><i class="bi bi-github"></i>Report an issue</a></li></ul></div></nav>
+    </div>
+<!-- main -->
+<main class="content" id="quarto-document-content">
+
+<header id="title-block-header" class="quarto-title-block default"><nav class="quarto-page-breadcrumbs quarto-title-breadcrumbs d-none d-lg-block" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="./02-salient.html">Tasks</a></li><li class="breadcrumb-item"><a href="./03-detection.html"><span class="chapter-number">3</span>&nbsp; <span class="chapter-title">Object detection</span></a></li></ol></nav>
+<div class="quarto-title">
+<h1 class="title"><span id="sec-detection" class="quarto-section-identifier"><span class="chapter-number">3</span>&nbsp; <span class="chapter-title">Object detection</span></span></h1>
+</div>
+
+
+
+<div class="quarto-title-meta">
+
+    
+  
+    
+  </div>
+  
+
+
+</header>
+
+
+<section id="sec-article-detection" class="level2" data-number="3.1">
+<h2 data-number="3.1" class="anchored" data-anchor-id="sec-article-detection"><span class="header-section-number">3.1</span> Overview</h2>
+<p>Object detection in <strong>pliman</strong> 4.0 is unified under <code>image_detect_dl()</code>, which supports the YOLO26 family (<code>yolo26n</code> through <code>yolo26x</code>), YOLO-NAS (<code>yolo_nas_s</code>, <code>yolo_nas_l</code>), on-demand YOLOv8/YOLO11 weights, custom-trained models, and zero-shot open-vocabulary detection via YOLO-World (<code>image_detect_world()</code>). Unlike earlier anchor-free detectors that rely on distribution focal loss (DFL) and post-hoc non-maximum suppression (NMS), YOLO26 replaces DFL with direct coordinate regression and employs an end-to-end, NMS-free one-to-one assignment head <span class="citation" data-cites="jocher2026yolo26">(<a href="references.html#ref-jocher2026yolo26" role="doc-biblioref">Jocher et al. 2026</a>)</span>. <strong>pliman</strong>’s C++ decoder automatically recognizes end-to-end ONNX tensor layouts (<em>e.g.</em>, <span class="math inline">\([1, N, 6]\)</span>, <span class="math inline">\([1, N, 38]\)</span>, <span class="math inline">\([1, N, 57]\)</span>) and bypasses NMS, while retaining <code>iou_threshold</code>-controlled NMS for legacy or custom non-end-to-end models. Every call returns a tidy <code>data.frame</code> (<code>id</code>, <code>xmin</code>, <code>ymin</code>, <code>xmax</code>, <code>ymax</code>, <code>label</code>, <code>score</code>, <code>class_id</code>, <code>cx</code>, <code>cy</code>, <code>area</code>) with attached <code>summary</code>, <code>counts</code>, and <code>centroids</code> attributes for immediate use with <code>dplyr</code>, <code>ggplot2</code>, or spatial statistics; <code>filter_nested = TRUE</code> suppresses container duplicates, and <code>image_detect_dl_batch()</code> scales inference across directories with optional background-job (<code>as_job = TRUE</code>) and multi-worker (<code>parallel = TRUE</code>) execution.</p>
+<p>For rotated targets in aerial, forestry, or stacked-object imagery (<em>e.g.</em>, logs, crop rows, grazing livestock), passing an oriented bounding box (OBB) model (<code>yolo26n-obb</code> to <code>yolo26x-obb</code>) predicts five-parameter rotated geometries <span class="math inline">\((x, y, w, h, \theta)\)</span>, returning corner coordinates (<code>x1</code>–<code>x4</code>, <code>y1</code>–<code>y4</code>), orientation <code>angle</code>, and exact quadrilateral <code>area</code> via the Shoelace formula; pose models (<code>yolo26*-pose</code>) similarly emit anatomical keypoints. Finally, to prevent small-object loss when megapixel canopy or aerial imagery is downscaled to <span class="math inline">\(640 \times 640\)</span>, <code>image_detect_sahi()</code> implements Slicing-Aided Hyper Inference [SAHI; <span class="citation" data-cites="akyon2022sahi">Akyon, Altinuc, and Temizel (<a href="references.html#ref-akyon2022sahi" role="doc-biblioref">2022</a>)</span>] natively in C++. Overlapping tiles are inferred at native resolution (optionally paired with <code>full_image_inference = TRUE</code> for large objects) and reconciled using intersection over smaller area, <span class="math inline">\(\mathrm{IOS}(A,B) = |A \cap B| / \min(|A|,|B|)\)</span>, with greedy non-maximum merging (<code>GREEDY_NMM</code>) and seam reconciliation (<code>seam_merging = TRUE</code>). Merging is repeated over the merged boxes until no further boxes can be merged, so that the pieces of an object cut by several tiles end up in a single box, and boxes of different classes that overlap almost completely (IoU <span class="math inline">\(\geq\)</span> <code>cross_class_iou</code>, 0.7 by default) are treated as the same object, which removes duplicates such as a pickup labeled <em>car</em> in one tile and <em>truck</em> in another while keeping genuinely overlapping objects (<em>e.g.</em>, a rider and a motorcycle). In automated annotation pipelines, conditional SAHI (<code>sahi_if</code>, <code>sahi_metric</code>, <code>sahi_if_empty</code>) triggers tiling only when full-image confidence or object counts fall below user-defined thresholds.</p>
+<p>For specialized phenotyping targets absent from general-purpose COCO/DOTA vocabularies (<em>e.g.</em>, seeds, capsules, lesions, or floral organs), users can supply local custom <code>.onnx</code>/<code>.pt</code> weights or retrieve domain-specific models hosted in the NEPEM Hugging Face model zoo using <code>pliman_download_model()</code>, which caches the weights locally for subsequent offline calls. All detection workflows are illustrated in Case Study 2 of the article.</p>
+</section>
+<section id="sec-detection-principles" class="level2" data-number="3.2">
+<h2 data-number="3.2" class="anchored" data-anchor-id="sec-detection-principles"><span class="header-section-number">3.2</span> Principles</h2>
+<p>Single-stage detectors reframe detection as dense regression. The image is passed once through a convolutional and attention-based backbone; a feature pyramid supplies representations at several spatial strides; and at every location of every pyramid level the network predicts a box geometry and a class distribution. In anchor-free generations such as YOLOv8 and YOLO11, box edges are parameterized as discrete distributions whose expectation yields a sub-pixel estimate (<strong>distribution focal loss</strong>, DFL), and because every spatial location proposes a candidate, the raw output is highly redundant and must be reduced by <strong>non-maximum suppression</strong> (NMS): candidates are sorted by confidence and discarded when their intersection-over-union with an already-accepted same-class box exceeds <code>iou_threshold</code>, where</p>
+<p><span class="math display">\[
+\mathrm{IoU}(A,B) \;=\; \frac{|A \cap B|}{|A \cup B|}.
+\]</span></p>
+<p><strong>YOLO26 introduces two architectural departures from that scheme:</strong> it <strong>removes DFL</strong> in favour of direct coordinate regression (<code>reg_max = 1</code>), simplifying the ONNX graph and INT8 quantization, and uses an <strong>end-to-end, NMS-free inference head</strong> trained with one-to-one assignment so each object emits a single prediction directly. In <strong>pliman</strong>’s C++ decoder, end-to-end ONNX outputs (e.g., <code>[1, N, 6]</code>, <code>[1, N, 38]</code>, or <code>[1, N, 57]</code>) are detected automatically and bypass NMS, whereas <code>iou_threshold</code> remains active for YOLOv8/YOLO11/custom non-end-to-end weights, YOLO-World, Grounded-SAM, StarDist, and cross-tile reconciliation in SAHI.</p>
+<p>Two thresholds therefore govern the pipeline and play distinct roles. <code>conf_threshold</code> controls the precision–recall trade-off: raising it removes low-confidence detections, increasing precision at the cost of recall. When NMS is active, <code>iou_threshold</code> controls duplicate suppression: raising it is <em>more permissive</em> of overlapping boxes (appropriate for crowded scenes such as grain piles, stacked logs, or herds) at the risk of admitting duplicates, whereas lowering it suppresses aggressively. For dense phenotyping targets with standard NMS models, <code>iou_threshold</code> between 0.5 and 0.7 is usually a better starting point than the default.</p>
+<blockquote class="blockquote">
+<p><strong>Key references</strong></p>
+<ul>
+<li>Redmon, J., Divvala, S., Girshick, R., &amp; Farhadi, A. (2016). You only look once: unified, real-time object detection. <em>CVPR</em>, 779–788.</li>
+<li>Lin, T.-Y., Goyal, P., Girshick, R., He, K., &amp; Dollár, P. (2017). Focal loss for dense object detection. <em>ICCV</em>, 2980–2988.</li>
+<li>Li, X., Wang, W., Wu, L., Chen, S., Hu, X., Li, J., Tang, J., &amp; Yang, J. (2020). Generalized focal loss: learning qualified and distributed bounding boxes for dense object detection. <em>NeurIPS</em>, 21002–21012.</li>
+<li>Jocher, G., Chaurasia, A., &amp; Qiu, J. (2023–2025). <em>Ultralytics YOLO</em> (YOLOv8 / YOLO11 / YOLO26). Software repository.</li>
+</ul>
+</blockquote>
+</section>
+<section id="sec-detection-models" class="level2" data-number="3.3">
+<h2 data-number="3.3" class="anchored" data-anchor-id="sec-detection-models"><span class="header-section-number">3.3</span> Detection model families</h2>
+<div id="tbl-detection-models" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-tbl figure">
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-detection-models-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Table&nbsp;3.1: Detection architectures registered in the model catalogue. ONNX sizes; <code>.pt</code> variants, used only for training and re-export, are smaller and listed in <a href="12-reproducibility.html#sec-model-zoo" class="quarto-xref"><span>Section 12.6</span></a>.
+</figcaption>
+<div aria-describedby="tbl-detection-models-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<table class="caption-top table">
+<colgroup>
+<col style="width: 16%">
+<col style="width: 16%">
+<col style="width: 16%">
+<col style="width: 16%">
+<col style="width: 16%">
+<col style="width: 16%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Model</th>
+<th style="text-align: left;">Family</th>
+<th style="text-align: left;">Task</th>
+<th style="text-align: right;">Size (MB)</th>
+<th style="text-align: left;">Input</th>
+<th style="text-align: left;">Deployment profile</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;"><code>yolo26n</code></td>
+<td style="text-align: left;">YOLO26 Nano</td>
+<td style="text-align: left;">Detection</td>
+<td style="text-align: right;">9.5</td>
+<td style="text-align: left;">640²</td>
+<td style="text-align: left;">Real-time CPU; edge devices; UAV payloads; video at high frame rate</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>yolo26s</code></td>
+<td style="text-align: left;">YOLO26 Small</td>
+<td style="text-align: left;">Detection</td>
+<td style="text-align: right;">36.5</td>
+<td style="text-align: left;">640²</td>
+<td style="text-align: left;">Balanced default for field laptops</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>yolo26m</code></td>
+<td style="text-align: left;">YOLO26 Medium</td>
+<td style="text-align: left;">Detection</td>
+<td style="text-align: right;">78.2</td>
+<td style="text-align: left;">640²</td>
+<td style="text-align: left;">Dense canopies with overlapping targets</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>yolo26l</code></td>
+<td style="text-align: left;">YOLO26 Large</td>
+<td style="text-align: left;">Detection</td>
+<td style="text-align: right;">95.0</td>
+<td style="text-align: left;">640²</td>
+<td style="text-align: left;">High precision under complex natural illumination</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>yolo26x</code></td>
+<td style="text-align: left;">YOLO26 Extra-Large</td>
+<td style="text-align: left;">Detection</td>
+<td style="text-align: right;">212.9</td>
+<td style="text-align: left;">640²</td>
+<td style="text-align: left;">Maximum accuracy; benchmark reference</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>yolo26n-obb</code> … <code>yolo26x-obb</code></td>
+<td style="text-align: left;">YOLO26 OBB</td>
+<td style="text-align: left;">Oriented boxes</td>
+<td style="text-align: right;">11.5 – 236.5</td>
+<td style="text-align: left;">dynamic</td>
+<td style="text-align: left;">Rotated geometries for aerial, forestry, and stacked-object imagery (<a href="#sec-obb" class="quarto-xref"><span>Section 3.8</span></a>)</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>yolov8s-worldv2</code> … <code>yolov8x-worldv2</code></td>
+<td style="text-align: left;">YOLO-World v2</td>
+<td style="text-align: left;">Open-vocabulary</td>
+<td style="text-align: right;">25.9 – 140.5</td>
+<td style="text-align: left;">640²</td>
+<td style="text-align: left;">Zero-shot detection from a class name list, no retraining (<a href="#sec-world" class="quarto-xref"><span>Section 3.9</span></a>)</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>yolo_nas_s</code>, <code>yolo_nas_l</code></td>
+<td style="text-align: left;">YOLO-NAS</td>
+<td style="text-align: left;">Detection</td>
+<td style="text-align: right;">46.6, 160.4</td>
+<td style="text-align: left;">640²</td>
+<td style="text-align: left;">Architecture-search backbones; quantization-friendly</td>
+</tr>
+</tbody>
+</table>
+</div>
+</figure>
+</div>
+<p>The YOLO26 family is registered in the catalogue and resolves by short name. Weights from the YOLO11 and YOLOv8 generations are not pre-registered individually but are resolved on demand: passing <code>model = "yolo11s"</code> triggers a lookup against the upstream repository, and the resolved weights are then cached like any other model. Custom weights are passed as a file path.</p>
+<p>Note the underscore in <code>yolo_nas_s</code> and <code>yolo_nas_l</code>; hyphenated spellings do not resolve.</p>
+</section>
+<section id="sec-detect-single" class="level2" data-number="3.4">
+<h2 data-number="3.4" class="anchored" data-anchor-id="sec-detect-single"><span class="header-section-number">3.4</span> Single-image detection</h2>
+<div class="cell" data-layout-align="center">
+<div class="sourceCode cell-code" id="cb1"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a>farm <span class="ot">&lt;-</span> <span class="fu">image_import</span>(<span class="st">"data/farm.jpg"</span>)</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>det <span class="ot">&lt;-</span> <span class="fu">image_detect_dl</span>(farm, <span class="at">model =</span> <span class="st">"yolo26x"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output-display">
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="03-detection_files/figure-html/detect-default-1.png" class="img-fluid quarto-figure quarto-figure-center figure-img" style="width:100.0%"></p>
+</figure>
+</div>
+</div>
+<div class="sourceCode cell-code" id="cb2"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="fu">image_combine</span>(farm, <span class="fu">plot</span>(det, <span class="at">cex =</span> <span class="fl">0.8</span>, <span class="at">lwd =</span> <span class="dv">1</span>, <span class="at">rainbow =</span> <span class="cn">FALSE</span>), <span class="at">mar =</span> <span class="dv">0</span>, <span class="at">labels =</span> <span class="fu">c</span>(<span class="st">"a"</span>, <span class="st">"b"</span>), <span class="at">ncol =</span> <span class="dv">1</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output-display">
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="03-detection_files/figure-html/detect-default-2.png" class="img-fluid quarto-figure quarto-figure-center figure-img" style="width:100.0%"></p>
+</figure>
+</div>
+</div>
+</div>
+<section id="sec-detect-return" class="level3" data-number="3.4.1">
+<h3 data-number="3.4.1" class="anchored" data-anchor-id="sec-detect-return"><span class="header-section-number">3.4.1</span> Return structure</h3>
+<p><code>image_detect_dl()</code> returns a <strong>data frame</strong>, one row per detection, with additional information attached as attributes. This is deliberate: detections are tabular data and are immediately usable with <code>dplyr</code>, <code>ggplot2</code>, or <code>stats</code> without extraction steps.</p>
+<div id="tbl-detect-return" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-tbl figure">
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-detect-return-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Table&nbsp;3.2: Columns of the data frame returned by <code>image_detect_dl()</code>.
+</figcaption>
+<div aria-describedby="tbl-detect-return-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Column</th>
+<th style="text-align: left;">Type</th>
+<th style="text-align: left;">Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;"><code>id</code></td>
+<td style="text-align: left;">integer</td>
+<td style="text-align: left;">Sequential detection index within the image</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>xmin</code>, <code>ymin</code>, <code>xmax</code>, <code>ymax</code></td>
+<td style="text-align: left;">numeric</td>
+<td style="text-align: left;">Box corners in original-image pixel coordinates</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>label</code></td>
+<td style="text-align: left;">character</td>
+<td style="text-align: left;">Class name, resolved from model metadata or from <code>labels</code></td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>score</code></td>
+<td style="text-align: left;">numeric</td>
+<td style="text-align: left;">Confidence in <span class="math inline">\([0,1]\)</span></td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>class_id</code></td>
+<td style="text-align: left;">integer</td>
+<td style="text-align: left;">Zero-based class index as emitted by the network</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>cx</code>, <code>cy</code></td>
+<td style="text-align: left;">numeric</td>
+<td style="text-align: left;">Box centroid, convenient for spatial point-pattern analysis</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>area</code></td>
+<td style="text-align: left;">numeric</td>
+<td style="text-align: left;">Bounding-box area in pixels² (axis-aligned width × height, or Shoelace quadrilateral area for OBB)</td>
+</tr>
+</tbody>
+</table>
+</div>
+</figure>
+</div>
+<div id="tbl-detect-attrs" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-tbl figure">
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-detect-attrs-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Table&nbsp;3.3: Attributes attached to the returned data frame.
+</figcaption>
+<div aria-describedby="tbl-detect-attrs-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Attribute</th>
+<th style="text-align: left;">Access</th>
+<th style="text-align: left;">Content</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;"><code>summary</code></td>
+<td style="text-align: left;"><code>attr(det, "summary")</code></td>
+<td style="text-align: left;">Human-readable count summary string</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>counts</code></td>
+<td style="text-align: left;"><code>attr(det, "counts")</code></td>
+<td style="text-align: left;">Per-class count table</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>centroids</code></td>
+<td style="text-align: left;"><code>attr(det, "centroids")</code></td>
+<td style="text-align: left;">Centroid coordinates as <code>id</code>, <code>x</code>, <code>y</code></td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>image</code></td>
+<td style="text-align: left;"><code>attr(det, "image")</code></td>
+<td style="text-align: left;">Source image, when retained</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>heatmap</code>, <code>feature_energy</code>, <code>feature_map</code>, <code>embeddings</code></td>
+<td style="text-align: left;"><code>attr(det, ...)</code></td>
+<td style="text-align: left;">Present only with <code>return_features = TRUE</code> (<a href="10-auxiliary.html#sec-embeddings" class="quarto-xref"><span>Section 10.4.5</span></a>)</td>
+</tr>
+</tbody>
+</table>
+</div>
+</figure>
+</div>
+<div class="cell" data-layout-align="center">
+<div class="sourceCode cell-code" id="cb3"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Total count and per-class counts</span></span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a><span class="fu">nrow</span>(det)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>#&gt; [1] 17</code></pre>
+</div>
+<div class="sourceCode cell-code" id="cb5"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="fu">attr</span>(det, <span class="st">"counts"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output-display">
+<div data-pagedtable="false">
+  <script data-pagedtable-source="" type="application/json">
+{"columns":[{"label":["class"],"name":[1],"type":["chr"],"align":["left"]},{"label":["count"],"name":[2],"type":["int"],"align":["right"]}],"data":[{"1":"cow","2":"2"},{"1":"truck","2":"1"},{"1":"dog","2":"2"},{"1":"car","2":"4"},{"1":"horse","2":"1"},{"1":"person","2":"5"},{"1":"airplane","2":"1"},{"1":"sheep","2":"1"}],"options":{"columns":{"min":{},"max":[10]},"rows":{"min":[10],"max":[10]},"pages":{}}}
+  </script>
+</div>
+</div>
+<div class="sourceCode cell-code" id="cb6"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Detections are an ordinary data frame</span></span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a><span class="fu">subset</span>(det, label <span class="sc">==</span> <span class="st">"cow"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output-display">
+<div data-pagedtable="false">
+  <script data-pagedtable-source="" type="application/json">
+{"columns":[{"label":[""],"name":["_rn_"],"type":[""],"align":["left"]},{"label":["id"],"name":[1],"type":["int"],"align":["right"]},{"label":["xmin"],"name":[2],"type":["dbl"],"align":["right"]},{"label":["ymin"],"name":[3],"type":["dbl"],"align":["right"]},{"label":["xmax"],"name":[4],"type":["dbl"],"align":["right"]},{"label":["ymax"],"name":[5],"type":["dbl"],"align":["right"]},{"label":["label"],"name":[6],"type":["chr"],"align":["left"]},{"label":["score"],"name":[7],"type":["dbl"],"align":["right"]},{"label":["class_id"],"name":[8],"type":["int"],"align":["right"]},{"label":["cx"],"name":[9],"type":["dbl"],"align":["right"]},{"label":["cy"],"name":[10],"type":["dbl"],"align":["right"]},{"label":["area"],"name":[11],"type":["dbl"],"align":["right"]}],"data":[{"1":"1","2":"929.2342","3":"621.2469","4":"1326.1796","5":"993.8141","6":"cow","7":"0.9681","8":"19","9":"1127.7","10":"807.5","11":"147888.8","_rn_":"1"},{"1":"2","2":"480.0019","3":"512.5580","4":"682.1204","5":"662.5386","6":"cow","7":"0.9605","8":"19","9":"581.1","10":"587.5","11":"30313.9","_rn_":"2"}],"options":{"columns":{"min":{},"max":[10]},"rows":{"min":[10],"max":[10]},"pages":{}}}
+  </script>
+</div>
+</div>
+<div class="sourceCode cell-code" id="cb7"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Centroids for spatial analysis</span></span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a>cent <span class="ot">&lt;-</span> <span class="fu">attr</span>(det, <span class="st">"centroids"</span>)</span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a><span class="fu">plot</span>(farm); <span class="fu">points</span>(cent<span class="sc">$</span>x, cent<span class="sc">$</span>y, <span class="at">pch =</span> <span class="dv">16</span>, <span class="at">col =</span> <span class="st">"cyan"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output-display">
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="03-detection_files/figure-html/detect-return-use-1.png" class="img-fluid quarto-figure quarto-figure-center figure-img" style="width:100.0%"></p>
+</figure>
+</div>
+</div>
+</div>
+</section>
+<section id="sec-detect-params" class="level3" data-number="3.4.2">
+<h3 data-number="3.4.2" class="anchored" data-anchor-id="sec-detect-params"><span class="header-section-number">3.4.2</span> Parameters</h3>
+<div id="tbl-detect-params" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-tbl figure">
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-detect-params-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Table&nbsp;3.4: Parameters of <code>image_detect_dl()</code>. Arguments marked † are accepted through <code>...</code> rather than as formal arguments.
+</figcaption>
+<div aria-describedby="tbl-detect-params-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Parameter</th>
+<th style="text-align: left;">Default</th>
+<th style="text-align: left;">Description</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;"><code>img</code></td>
+<td style="text-align: left;"><em>required</em></td>
+<td style="text-align: left;">An <code>Image</code> object, a numeric or raw array, or a path to an image file</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>model</code></td>
+<td style="text-align: left;"><code>"yolo26n"</code></td>
+<td style="text-align: left;">Short name, model-zoo name, or path to custom <code>.onnx</code> / <code>.pt</code> weights</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>conf_threshold</code></td>
+<td style="text-align: left;"><code>0.25</code></td>
+<td style="text-align: left;">Minimum confidence to retain a detection</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>iou_threshold</code></td>
+<td style="text-align: left;"><code>0.4</code></td>
+<td style="text-align: left;">NMS overlap threshold; raise for crowded scenes (<a href="#sec-detection-principles" class="quarto-xref"><span>Section 3.2</span></a>)</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>classes</code></td>
+<td style="text-align: left;"><code>NULL</code></td>
+<td style="text-align: left;">Retain only these class names or indices, e.g.&nbsp;<code>classes = "cow"</code></td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>labels</code></td>
+<td style="text-align: left;"><code>NULL</code></td>
+<td style="text-align: left;">Replacement class names, for relabelling a model’s classes in output and figures</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>col</code></td>
+<td style="text-align: left;"><code>NULL</code></td>
+<td style="text-align: left;">Fixed box colour; ignored when <code>rainbow = TRUE</code> assigns per-class colours</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>rainbow</code></td>
+<td style="text-align: left;"><code>TRUE</code></td>
+<td style="text-align: left;">Assign distinct colours per class or instance</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>lwd</code></td>
+<td style="text-align: left;"><code>2</code></td>
+<td style="text-align: left;">Box border width</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>cex</code></td>
+<td style="text-align: left;"><code>1.5</code></td>
+<td style="text-align: left;">Text scaling for labels and badges</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>pad</code></td>
+<td style="text-align: left;"><code>0</code></td>
+<td style="text-align: left;">Box padding in pixels, applied symmetrically</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>bbox</code></td>
+<td style="text-align: left;"><code>TRUE</code></td>
+<td style="text-align: left;">Draw bounding boxes</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>show_box</code></td>
+<td style="text-align: left;"><code>NULL</code></td>
+<td style="text-align: left;">Explicit override of box drawing; when <code>NULL</code>, follows <code>bbox</code></td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>show_text</code></td>
+<td style="text-align: left;"><code>TRUE</code></td>
+<td style="text-align: left;">Draw the text label</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>show_conf</code></td>
+<td style="text-align: left;"><code>TRUE</code></td>
+<td style="text-align: left;">Append confidence to the label</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>show_class</code></td>
+<td style="text-align: left;"><code>TRUE</code></td>
+<td style="text-align: left;">Include the class name in the label</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>show_id</code></td>
+<td style="text-align: left;"><code>FALSE</code></td>
+<td style="text-align: left;">Include the sequential detection index in the label</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>show_point</code></td>
+<td style="text-align: left;"><code>FALSE</code></td>
+<td style="text-align: left;">Draw a centroid marker</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>point_size</code></td>
+<td style="text-align: left;"><code>1</code></td>
+<td style="text-align: left;">Centroid marker size</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>point_pch</code></td>
+<td style="text-align: left;"><code>16</code></td>
+<td style="text-align: left;">Centroid plotting symbol</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>point_col</code></td>
+<td style="text-align: left;"><code>NULL</code></td>
+<td style="text-align: left;">Centroid marker colour</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>badge</code></td>
+<td style="text-align: left;"><code>TRUE</code></td>
+<td style="text-align: left;">Draw a filled background behind label text, improving legibility over busy imagery</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>badge_pad</code></td>
+<td style="text-align: left;"><code>1.0</code></td>
+<td style="text-align: left;">Internal padding of the label badge</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>return_features</code></td>
+<td style="text-align: left;"><code>FALSE</code></td>
+<td style="text-align: left;">Also compute deep feature embeddings and activation maps (<a href="10-auxiliary.html#sec-embeddings" class="quarto-xref"><span>Section 10.4.5</span></a>)</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>feature_model</code></td>
+<td style="text-align: left;"><code>c("yolo", "clip-vit-b32", "dinov2")</code></td>
+<td style="text-align: left;">Backbone used for embeddings when <code>return_features = TRUE</code></td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>plot_features</code></td>
+<td style="text-align: left;"><code>FALSE</code></td>
+<td style="text-align: left;">Display the spatial activation heatmap</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>filter_nested</code></td>
+<td style="text-align: left;"><code>FALSE</code></td>
+<td style="text-align: left;">Remove detections wholly contained within a larger detection of the same class (<a href="#sec-nested" class="quarto-xref"><span>Section 3.10</span></a>)</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>threads</code></td>
+<td style="text-align: left;"><code>0</code></td>
+<td style="text-align: left;">Intra-operator thread count; <code>0</code> delegates to the runtime</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>engine</code></td>
+<td style="text-align: left;"><code>c("gpu", "cpu")</code></td>
+<td style="text-align: left;">Execution provider; see <a href="01-engine.html#sec-execution-providers" class="quarto-xref"><span>Section 1.3.3.4</span></a> for actual behaviour per platform</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>device_id</code></td>
+<td style="text-align: left;"><code>-1</code></td>
+<td style="text-align: left;">GPU adapter index; <code>-1</code> selects the adapter with most VRAM</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>imgsz</code></td>
+<td style="text-align: left;"><code>NULL</code></td>
+<td style="text-align: left;">Inference resolution; <code>NULL</code> uses the resolution embedded in the model (<a href="#sec-imgsz" class="quarto-xref"><span>Section 3.4.3</span></a>)</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>max_det</code></td>
+<td style="text-align: left;"><code>0</code></td>
+<td style="text-align: left;">Cap on retained detections; <code>0</code> means unlimited</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>verbose</code></td>
+<td style="text-align: left;"><code>TRUE</code></td>
+<td style="text-align: left;">Print progress and per-class counts</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>plot</code></td>
+<td style="text-align: left;"><code>TRUE</code></td>
+<td style="text-align: left;">Render the annotated image</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>dir</code></td>
+<td style="text-align: left;"><code>pliman_model_dir()</code></td>
+<td style="text-align: left;">Weight cache directory</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>save_image</code> †</td>
+<td style="text-align: left;"><code>FALSE</code></td>
+<td style="text-align: left;">Write the annotated image to disk</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>dir_processed</code> †</td>
+<td style="text-align: left;"><code>"./proc"</code></td>
+<td style="text-align: left;">Output directory when <code>save_image = TRUE</code></td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>prefix</code> †</td>
+<td style="text-align: left;"><code>"proc_"</code></td>
+<td style="text-align: left;">Filename prefix for saved images</td>
+</tr>
+</tbody>
+</table>
+</div>
+</figure>
+</div>
+<p>Note that <code>lower_size</code>, <code>upper_size</code>, and <code>size_mode</code> are <strong>not</strong> accepted by <code>image_detect_dl()</code>. Area-based filtering is available in <code>image_detect_sahi()</code> (<a href="#sec-sahi" class="quarto-xref"><span>Section 3.7</span></a>) and in the dataset-construction functions (<a href="07-dataset.html" class="quarto-xref"><span>Chapter 7</span></a>); for a single image, filter the returned data frame directly, which is both explicit and self-documenting:</p>
+<div class="cell" data-layout-align="center">
+<div class="sourceCode cell-code" id="cb8"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a>area <span class="ot">&lt;-</span> det<span class="sc">$</span>area</span>
+<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a>det_mid <span class="ot">&lt;-</span> det[area <span class="sc">&gt;</span> <span class="dv">400</span> <span class="sc">&amp;</span> area <span class="sc">&lt;</span> <span class="dv">50000</span>, ]</span>
+<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a><span class="fu">nrow</span>(det_mid)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>#&gt; [1] 12</code></pre>
+</div>
+</div>
+</section>
+<section id="sec-imgsz" class="level3" data-number="3.4.3">
+<h3 data-number="3.4.3" class="anchored" data-anchor-id="sec-imgsz"><span class="header-section-number">3.4.3</span> Inference resolution</h3>
+<p><code>imgsz</code> sets the resolution at which the network sees the image. Larger values resolve smaller objects at a cost that grows roughly with the square of the dimension. Two constraints apply.</p>
+<p>First, a model exported with <strong>static</strong> input dimensions cannot run at another resolution. <strong>pliman</strong> detects this, and if a matching <code>.pt</code> file is present it offers to re-export the model with dynamic axes automatically; otherwise it falls back to the model’s native resolution and warns. Exporting with <code>yolo_export(model, dynamic = TRUE)</code> avoids the issue permanently.</p>
+<p>Second, raising <code>imgsz</code> is not a substitute for tiling. Beyond roughly 1280 pixels, sliced inference (<a href="#sec-sahi" class="quarto-xref"><span>Section 3.7</span></a>) recovers small objects more effectively than whole-image upscaling, because it preserves the object-to-receptive-field ratio the network was trained on rather than merely supplying more pixels.</p>
+</section>
+</section>
+<section id="sec-detect-custom" class="level2" data-number="3.5">
+<h2 data-number="3.5" class="anchored" data-anchor-id="sec-detect-custom"><span class="header-section-number">3.5</span> Custom and fine-tuned models</h2>
+<p>Pre-trained backbones recognize general visual categories; phenotyping requires recognizing organs, cultivars, symptoms, and structures absent from any general dataset. Custom weights — produced by <code>yolo_train()</code> (<a href="08-training.html#sec-train-local" class="quarto-xref"><span>Section 8.4</span></a>), trained in the cloud (<a href="08-training.html#sec-train-cloud" class="quarto-xref"><span>Section 8.5</span></a>), or retrieved from the model zoo (<a href="08-training.html#sec-model-share" class="quarto-xref"><span>Section 8.8</span></a>) — are passed exactly like built-in models.</p>
+<p>The example below uses a flax capsule detector published to the model zoo and retrievable with <code>pliman_download_model("flax_capsule_det")</code>. It also illustrates a visualization choice specific to counting work: replacing boxes with centroid markers produces an uncluttered figure from which the spatial arrangement of hundreds of targets can actually be read, which boxes at this density obscure.</p>
+<div class="cell" data-layout-align="center">
+<div class="sourceCode cell-code" id="cb10"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a><span class="co"># download an available model or a local file</span></span>
+<span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a><span class="fu">pliman_download_model</span>(<span class="st">"flax_capsule_det.onnx"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>#&gt; [1] "C:/Users/tiago/AppData/Roaming/R/data/R/pliman/models/flax_capsule_det.onnx"</code></pre>
+</div>
+<div class="sourceCode cell-code" id="cb12"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a>cap <span class="ot">&lt;-</span> <span class="fu">image_import</span>(<span class="st">"data/flax_capsule.jpg"</span>)</span>
+<span id="cb12-2"><a href="#cb12-2" aria-hidden="true" tabindex="-1"></a><span class="co"># Standard annotated detection</span></span>
+<span id="cb12-3"><a href="#cb12-3" aria-hidden="true" tabindex="-1"></a>cap_res <span class="ot">&lt;-</span> <span class="fu">image_detect_dl</span>(cap, <span class="at">model =</span> <span class="st">"flax_capsule_det"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output-display">
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="03-detection_files/figure-html/detect-custom-1.png" class="img-fluid quarto-figure quarto-figure-center figure-img" style="width:100.0%"></p>
+</figure>
+</div>
+</div>
+<div class="sourceCode cell-code" id="cb13"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a><span class="fu">image_combine</span>(cap, cap_res, <span class="at">labels =</span> <span class="fu">c</span>(<span class="st">"a"</span>, <span class="st">"b"</span>), <span class="at">ncol =</span> <span class="dv">1</span>, <span class="at">mar =</span> <span class="fl">0.02</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output-display">
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="03-detection_files/figure-html/detect-custom-2.png" class="img-fluid quarto-figure quarto-figure-center figure-img" style="width:100.0%"></p>
+</figure>
+</div>
+</div>
+<div class="sourceCode cell-code" id="cb14"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Centroid-only rendering for dense counting figures</span></span>
+<span id="cb14-2"><a href="#cb14-2" aria-hidden="true" tabindex="-1"></a><span class="fu">image_detect_dl</span>(cap, </span>
+<span id="cb14-3"><a href="#cb14-3" aria-hidden="true" tabindex="-1"></a>                <span class="at">model =</span> <span class="st">"flax_capsule_det"</span>,</span>
+<span id="cb14-4"><a href="#cb14-4" aria-hidden="true" tabindex="-1"></a>                <span class="at">conf_threshold =</span> <span class="fl">0.50</span>,</span>
+<span id="cb14-5"><a href="#cb14-5" aria-hidden="true" tabindex="-1"></a>                <span class="at">show_text =</span> <span class="cn">FALSE</span>,</span>
+<span id="cb14-6"><a href="#cb14-6" aria-hidden="true" tabindex="-1"></a>                <span class="at">show_box  =</span> <span class="cn">FALSE</span>,</span>
+<span id="cb14-7"><a href="#cb14-7" aria-hidden="true" tabindex="-1"></a>                <span class="at">show_point =</span> <span class="cn">TRUE</span>,</span>
+<span id="cb14-8"><a href="#cb14-8" aria-hidden="true" tabindex="-1"></a>                <span class="at">point_size =</span> <span class="dv">1</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output-display">
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="03-detection_files/figure-html/detect-custom-3.png" class="img-fluid quarto-figure quarto-figure-center figure-img" style="width:100.0%"></p>
+</figure>
+</div>
+</div>
+</div>
+</section>
+<section id="sec-batch" class="level2" data-number="3.6">
+<h2 data-number="3.6" class="anchored" data-anchor-id="sec-batch"><span class="header-section-number">3.6</span> Batch inference over directories</h2>
+<p>Phenotyping experiments generate hundreds to tens of thousands of images. <code>image_detect_dl_batch()</code> processes a directory or a vector of paths, accumulating a tidy per-detection table, a per-image summary, and an aggregate per-class summary, with optional annotated-image export and optional process-level parallelism.</p>
+<div class="cell" data-layout-align="center">
+<div class="sourceCode cell-code" id="cb15"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a>cows <span class="ot">&lt;-</span> <span class="fu">image_detect_dl_batch</span>(</span>
+<span id="cb15-2"><a href="#cb15-2" aria-hidden="true" tabindex="-1"></a>  <span class="at">data          =</span> <span class="st">"data/cows"</span>,            <span class="co"># directory, or vector of file paths</span></span>
+<span id="cb15-3"><a href="#cb15-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">model         =</span> <span class="st">"yolo26x"</span>,</span>
+<span id="cb15-4"><a href="#cb15-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">save_image    =</span> <span class="cn">TRUE</span>,                   <span class="co"># write annotated copies</span></span>
+<span id="cb15-5"><a href="#cb15-5" aria-hidden="true" tabindex="-1"></a>  <span class="at">dir_processed =</span> <span class="fu">file.path</span>(<span class="fu">tempdir</span>(), <span class="st">"cows_proc"</span>),</span>
+<span id="cb15-6"><a href="#cb15-6" aria-hidden="true" tabindex="-1"></a>  <span class="at">verbose       =</span> <span class="cn">TRUE</span></span>
+<span id="cb15-7"><a href="#cb15-7" aria-hidden="true" tabindex="-1"></a>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>#&gt;  label total_count mean_per_img   pct mean_score
+#&gt;    cow          53         7.57 91.38     0.7962
+#&gt;    car           4         0.57  6.90     0.6657
+#&gt;  truck           1         0.14  1.72     0.3412</code></pre>
+</div>
+<div class="sourceCode cell-code" id="cb17"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a>cows                    <span class="co"># compact console summary</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>#&gt;  label total_count mean_per_img   pct mean_score
+#&gt;    cow          53         7.57 91.38     0.7962
+#&gt;    car           4         0.57  6.90     0.6657
+#&gt;  truck           1         0.14  1.72     0.3412</code></pre>
+</div>
+<div class="sourceCode cell-code" id="cb19"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb19-1"><a href="#cb19-1" aria-hidden="true" tabindex="-1"></a><span class="fu">head</span>(cows<span class="sc">$</span>predictions)  <span class="co"># one row per detection, with an image identifier</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output-display">
+<div data-pagedtable="false">
+  <script data-pagedtable-source="" type="application/json">
+{"columns":[{"label":[""],"name":["_rn_"],"type":[""],"align":["left"]},{"label":["img"],"name":[1],"type":["chr"],"align":["left"]},{"label":["id"],"name":[2],"type":["int"],"align":["right"]},{"label":["xmin"],"name":[3],"type":["dbl"],"align":["right"]},{"label":["ymin"],"name":[4],"type":["dbl"],"align":["right"]},{"label":["xmax"],"name":[5],"type":["dbl"],"align":["right"]},{"label":["ymax"],"name":[6],"type":["dbl"],"align":["right"]},{"label":["label"],"name":[7],"type":["chr"],"align":["left"]},{"label":["score"],"name":[8],"type":["dbl"],"align":["right"]},{"label":["class_id"],"name":[9],"type":["int"],"align":["right"]},{"label":["cx"],"name":[10],"type":["dbl"],"align":["right"]},{"label":["cy"],"name":[11],"type":["dbl"],"align":["right"]},{"label":["area"],"name":[12],"type":["dbl"],"align":["right"]}],"data":[{"1":"cow3.jpg","2":"1","3":"592.300964","4":"399.8118","5":"1201.59180","6":"858.7437","7":"cow","8":"0.9719","9":"19","10":"896.9","11":"629.3","12":"279623.0","_rn_":"1"},{"1":"cow3.jpg","2":"2","3":"376.835632","4":"436.8198","5":"626.85632","6":"595.6537","7":"cow","8":"0.9593","9":"19","10":"501.8","11":"516.2","12":"39711.8","_rn_":"2"},{"1":"cow3.jpg","2":"3","3":"80.302139","4":"448.9846","5":"249.48621","6":"582.7376","7":"cow","8":"0.9585","9":"19","10":"164.9","11":"515.9","12":"22628.9","_rn_":"3"},{"1":"cow3.jpg","2":"4","3":"648.676392","4":"446.9867","5":"695.65118","6":"490.7783","7":"cow","8":"0.8497","9":"19","10":"672.2","11":"468.9","12":"2057.1","_rn_":"4"},{"1":"cow3.jpg","2":"5","3":"9.253185","4":"465.3725","5":"85.56758","6":"507.5316","7":"cow","8":"0.8384","9":"19","10":"47.4","11":"486.5","12":"3217.3","_rn_":"5"},{"1":"cow3.jpg","2":"6","3":"282.815491","4":"458.1031","5":"331.94666","6":"492.4182","7":"cow","8":"0.8130","9":"19","10":"307.4","11":"475.3","12":"1685.9","_rn_":"6"}],"options":{"columns":{"min":{},"max":[10]},"rows":{"min":[10],"max":[10]},"pages":{}}}
+  </script>
+</div>
+</div>
+<div class="sourceCode cell-code" id="cb20"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb20-1"><a href="#cb20-1" aria-hidden="true" tabindex="-1"></a>cows<span class="sc">$</span>summary            <span class="co"># one row per image</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output-display">
+<div data-pagedtable="false">
+  <script data-pagedtable-source="" type="application/json">
+{"columns":[{"label":["img"],"name":[1],"type":["chr"],"align":["left"]},{"label":["num_objects"],"name":[2],"type":["int"],"align":["right"]},{"label":["mean_score"],"name":[3],"type":["dbl"],"align":["right"]},{"label":["count_car"],"name":[4],"type":["int"],"align":["right"]},{"label":["count_cow"],"name":[5],"type":["int"],"align":["right"]},{"label":["count_truck"],"name":[6],"type":["int"],"align":["right"]}],"data":[{"1":"cow3.jpg","2":"10","3":"0.7713","4":"0","5":"10","6":"0"},{"1":"cow4.jpg","2":"3","3":"0.9524","4":"0","5":"3","6":"0"},{"1":"cow5.jpg","2":"9","3":"0.7209","4":"2","5":"6","6":"1"},{"1":"cow6.jpg","2":"15","3":"0.7243","4":"2","5":"13","6":"0"},{"1":"cow7.jpg","2":"6","3":"0.8786","4":"0","5":"6","6":"0"},{"1":"cow8.jpg","2":"4","3":"0.8894","4":"0","5":"4","6":"0"},{"1":"cow9.jpg","2":"11","3":"0.7684","4":"0","5":"11","6":"0"}],"options":{"columns":{"min":{},"max":[10]},"rows":{"min":[10],"max":[10]},"pages":{}}}
+  </script>
+</div>
+</div>
+<div class="sourceCode cell-code" id="cb21"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb21-1"><a href="#cb21-1" aria-hidden="true" tabindex="-1"></a>cows<span class="sc">$</span>class_summary      <span class="co"># counts, percentages and mean scores per class</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output-display">
+<div data-pagedtable="false">
+  <script data-pagedtable-source="" type="application/json">
+{"columns":[{"label":["label"],"name":[1],"type":["chr"],"align":["left"]},{"label":["total_count"],"name":[2],"type":["int"],"align":["right"]},{"label":["mean_per_img"],"name":[3],"type":["dbl"],"align":["right"]},{"label":["pct"],"name":[4],"type":["dbl"],"align":["right"]},{"label":["mean_score"],"name":[5],"type":["dbl"],"align":["right"]}],"data":[{"1":"cow","2":"53","3":"7.57","4":"91.38","5":"0.7962"},{"1":"car","2":"4","3":"0.57","4":"6.90","5":"0.6657"},{"1":"truck","2":"1","3":"0.14","4":"1.72","5":"0.3412"}],"options":{"columns":{"min":{},"max":[10]},"rows":{"min":[10],"max":[10]},"pages":{}}}
+  </script>
+</div>
+</div>
+<div class="sourceCode cell-code" id="cb22"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb22-1"><a href="#cb22-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Inspect one annotated output</span></span>
+<span id="cb22-2"><a href="#cb22-2" aria-hidden="true" tabindex="-1"></a><span class="fu">image_import</span>(<span class="fu">file.path</span>(<span class="fu">tempdir</span>(), <span class="st">"cows_proc"</span>, <span class="st">"proc_cow6.jpg"</span>)) <span class="sc">|&gt;</span> <span class="fu">plot</span>()</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output-display">
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="03-detection_files/figure-html/detect-batch-1.png" class="img-fluid quarto-figure quarto-figure-center figure-img" style="width:100.0%"></p>
+</figure>
+</div>
+</div>
+</div>
+<div id="tbl-batch-params" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-tbl figure">
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-batch-params-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Table&nbsp;3.5: Parameters of <code>image_detect_dl_batch()</code>. Arguments of <code>image_detect_dl()</code> not listed here — including <code>model</code>, <code>conf_threshold</code>, <code>iou_threshold</code>, <code>classes</code>, <code>labels</code>, <code>engine</code>, <code>threads</code>, <code>filter_nested</code>, and <code>return_features</code> — are forwarded through <code>...</code> and behave exactly as documented in <a href="#tbl-detect-params" class="quarto-xref">Table&nbsp;<span>3.4</span></a>.
+</figcaption>
+<div aria-describedby="tbl-batch-params-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Parameter</th>
+<th style="text-align: left;">Default</th>
+<th style="text-align: left;">Description</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;"><code>data</code></td>
+<td style="text-align: left;"><em>required</em></td>
+<td style="text-align: left;">Directory path, vector of image paths, or list of <code>Image</code> objects</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>pattern</code></td>
+<td style="text-align: left;"><code>NULL</code></td>
+<td style="text-align: left;">Regular expression filtering filenames, e.g.&nbsp;<code>"\\.jpg$"</code></td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>path</code></td>
+<td style="text-align: left;"><code>NULL</code></td>
+<td style="text-align: left;">Base path prepended to <code>data</code> when <code>data</code> holds bare filenames</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>parallel</code></td>
+<td style="text-align: left;"><code>FALSE</code></td>
+<td style="text-align: left;">Distribute images across worker processes (<a href="01-engine.html#sec-daemons" class="quarto-xref"><span>Section 1.4.6</span></a>)</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>sahi</code></td>
+<td style="text-align: left;"><code>FALSE</code></td>
+<td style="text-align: left;">Apply sliced inference to every image (<a href="#sec-sahi" class="quarto-xref"><span>Section 3.7</span></a>)</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>slice_height</code>, <code>slice_width</code></td>
+<td style="text-align: left;"><code>640</code></td>
+<td style="text-align: left;">Tile dimensions when <code>sahi = TRUE</code></td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>overlap_height_ratio</code>, <code>overlap_width_ratio</code></td>
+<td style="text-align: left;"><code>0.20</code></td>
+<td style="text-align: left;">Fractional tile overlap</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>match_metric</code></td>
+<td style="text-align: left;"><code>"IOS"</code></td>
+<td style="text-align: left;">Metric for merging detections across tiles: <code>"IOS"</code> or <code>"IOU"</code></td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>match_threshold</code></td>
+<td style="text-align: left;"><code>0.50</code></td>
+<td style="text-align: left;">Merge threshold for cross-tile reconciliation</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>postprocess_type</code></td>
+<td style="text-align: left;"><code>"GREEDY_NMM"</code></td>
+<td style="text-align: left;">Cross-tile post-processing: greedy non-maximum merging, or <code>"NMS"</code></td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>show_point</code></td>
+<td style="text-align: left;"><code>FALSE</code></td>
+<td style="text-align: left;">Render centroid markers in exported images</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>keep_images</code></td>
+<td style="text-align: left;"><code>FALSE</code></td>
+<td style="text-align: left;">Retain each source image in the result; raises memory use substantially</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>save_image</code></td>
+<td style="text-align: left;"><code>FALSE</code></td>
+<td style="text-align: left;">Write annotated images to <code>dir_processed</code></td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>dir_processed</code></td>
+<td style="text-align: left;"><code>"./proc"</code></td>
+<td style="text-align: left;">Output directory for annotated images</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>prefix</code></td>
+<td style="text-align: left;"><code>"proc_"</code></td>
+<td style="text-align: left;">Filename prefix for annotated images</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>imgsz</code></td>
+<td style="text-align: left;"><code>NULL</code></td>
+<td style="text-align: left;">Inference resolution</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>as_job</code></td>
+<td style="text-align: left;"><code>FALSE</code></td>
+<td style="text-align: left;">Run as a non-blocking RStudio background job, keeping the console usable</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>verbose</code></td>
+<td style="text-align: left;"><code>TRUE</code></td>
+<td style="text-align: left;">Progress bar and telemetry</td>
+</tr>
+</tbody>
+</table>
+</div>
+</figure>
+</div>
+<p>For long runs, <code>as_job = TRUE</code> dispatches the work to an RStudio background job. This is the recommended mode for datasets of more than a few hundred images: the console remains available, and a crash in the job does not lose the session.</p>
+</section>
+<section id="sec-sahi" class="level2" data-number="3.7">
+<h2 data-number="3.7" class="anchored" data-anchor-id="sec-sahi"><span class="header-section-number">3.7</span> Sliced inference for small objects</h2>
+<section id="sec-sahi-problem" class="level3" data-number="3.7.1">
+<h3 data-number="3.7.1" class="anchored" data-anchor-id="sec-sahi-problem"><span class="header-section-number">3.7.1</span> The small-object problem</h3>
+<p>A 24-megapixel photograph of a crop canopy resized to <span class="math inline">\(640 \times 640\)</span> for inference loses a factor of roughly eight in linear resolution. A capsule occupying 40 pixels in the original occupies five after resizing — below the effective receptive field of the detection head, and effectively invisible. This is the single most common cause of disappointing detection performance in high-resolution agricultural imagery, and it is not solved by a larger model.</p>
+<p><strong>Slicing-aided hyper inference</strong> (SAHI) addresses it directly: the image is divided into overlapping tiles, each tile is processed at the network’s native resolution, and detections are mapped back into global coordinates and reconciled. Objects are presented to the network at a scale comparable to its training distribution.</p>
+</section>
+<section id="sec-sahi-merge" class="level3" data-number="3.7.2">
+<h3 data-number="3.7.2" class="anchored" data-anchor-id="sec-sahi-merge"><span class="header-section-number">3.7.2</span> Cross-tile reconciliation</h3>
+<p>Overlapping tiles produce duplicate and fragmented detections that must be merged. Standard IoU is poorly suited to this, because an object truncated at a tile boundary yields a fragment whose IoU with the complete detection is low even though one clearly contains the other. <strong>pliman</strong> therefore defaults to <strong>intersection over smaller area</strong> (IOS),</p>
+<p><span class="math display">\[
+\mathrm{IOS}(A,B) \;=\; \frac{|A \cap B|}{\min(|A|,\,|B|)},
+\]</span></p>
+<p>which is near one when a fragment is contained in a complete detection, and merges them correctly. <code>postprocess_type = "GREEDY_NMM"</code> performs greedy non-maximum <em>merging</em>: matched candidates are fused into their spatial union and assigned the maximum confidence of the group, rather than one being discarded. Whole-image inference is additionally executed by default (<code>full_image_inference = TRUE</code>) so that objects larger than a tile are still detected, and its detections absorb the slice fragments they contain.</p>
+<div class="cell" data-layout-align="center">
+<div class="sourceCode cell-code" id="cb23"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb23-1"><a href="#cb23-1" aria-hidden="true" tabindex="-1"></a>aerial <span class="ot">&lt;-</span> <span class="fu">image_import</span>(<span class="st">"data/small_vehicles.jpg"</span>) </span>
+<span id="cb23-2"><a href="#cb23-2" aria-hidden="true" tabindex="-1"></a>aerial <span class="ot">&lt;-</span> <span class="fu">image_superres_dl</span>(aerial)</span>
+<span id="cb23-3"><a href="#cb23-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb23-4"><a href="#cb23-4" aria-hidden="true" tabindex="-1"></a>normal <span class="ot">&lt;-</span> </span>
+<span id="cb23-5"><a href="#cb23-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">image_detect_dl</span>(aerial, </span>
+<span id="cb23-6"><a href="#cb23-6" aria-hidden="true" tabindex="-1"></a>                  <span class="at">model =</span> <span class="st">"yolo26x"</span>,</span>
+<span id="cb23-7"><a href="#cb23-7" aria-hidden="true" tabindex="-1"></a>                  <span class="at">show_text =</span> <span class="cn">FALSE</span>,</span>
+<span id="cb23-8"><a href="#cb23-8" aria-hidden="true" tabindex="-1"></a>                  <span class="at">rainbow =</span> <span class="cn">FALSE</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output-display">
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="03-detection_files/figure-html/sahi-detect-1.png" class="img-fluid quarto-figure quarto-figure-center figure-img" style="width:100.0%"></p>
+</figure>
+</div>
+</div>
+<div class="sourceCode cell-code" id="cb24"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb24-1"><a href="#cb24-1" aria-hidden="true" tabindex="-1"></a>sahi_res <span class="ot">&lt;-</span> <span class="fu">image_detect_sahi</span>(</span>
+<span id="cb24-2"><a href="#cb24-2" aria-hidden="true" tabindex="-1"></a>  <span class="at">img                  =</span> aerial,</span>
+<span id="cb24-3"><a href="#cb24-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">model                =</span> <span class="st">"yolo26x"</span>,</span>
+<span id="cb24-4"><a href="#cb24-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">show_text =</span> <span class="cn">FALSE</span>,</span>
+<span id="cb24-5"><a href="#cb24-5" aria-hidden="true" tabindex="-1"></a>  <span class="at">rainbow =</span> <span class="cn">FALSE</span></span>
+<span id="cb24-6"><a href="#cb24-6" aria-hidden="true" tabindex="-1"></a>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output-display">
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="03-detection_files/figure-html/sahi-detect-2.png" class="img-fluid quarto-figure quarto-figure-center figure-img" style="width:100.0%"></p>
+</figure>
+</div>
+</div>
+<div class="sourceCode cell-code" id="cb25"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb25-1"><a href="#cb25-1" aria-hidden="true" tabindex="-1"></a><span class="co"># (a) original, (b) whole-image detection, (c) sliced inference</span></span>
+<span id="cb25-2"><a href="#cb25-2" aria-hidden="true" tabindex="-1"></a><span class="fu">image_combine</span>(aerial,</span>
+<span id="cb25-3"><a href="#cb25-3" aria-hidden="true" tabindex="-1"></a>              <span class="fu">plot</span>(normal, <span class="at">lwd =</span> <span class="fl">0.7</span>),</span>
+<span id="cb25-4"><a href="#cb25-4" aria-hidden="true" tabindex="-1"></a>              <span class="fu">plot</span>(sahi_res, <span class="at">lwd =</span> <span class="fl">0.7</span>),</span>
+<span id="cb25-5"><a href="#cb25-5" aria-hidden="true" tabindex="-1"></a>              <span class="at">ncol =</span> <span class="dv">1</span>, <span class="at">mar =</span> <span class="fl">0.02</span>,</span>
+<span id="cb25-6"><a href="#cb25-6" aria-hidden="true" tabindex="-1"></a>              <span class="at">cex =</span> <span class="dv">2</span>,</span>
+<span id="cb25-7"><a href="#cb25-7" aria-hidden="true" tabindex="-1"></a>              <span class="at">labels =</span> <span class="fu">c</span>(<span class="st">"a"</span>, <span class="st">"b"</span>, <span class="st">"c"</span>))</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output-display">
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="03-detection_files/figure-html/sahi-detect-3.png" class="img-fluid quarto-figure quarto-figure-center figure-img" style="width:100.0%"></p>
+</figure>
+</div>
+</div>
+</div>
+<div id="tbl-sahi-params" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-tbl figure">
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-sahi-params-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Table&nbsp;3.6: Parameters of <code>image_detect_sahi()</code> specific to slicing. Rendering and model parameters shared with <code>image_detect_dl()</code> behave as in <a href="#tbl-detect-params" class="quarto-xref">Table&nbsp;<span>3.4</span></a>.
+</figcaption>
+<div aria-describedby="tbl-sahi-params-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Parameter</th>
+<th style="text-align: left;">Default</th>
+<th style="text-align: left;">Description</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;"><code>slice_height</code>, <code>slice_width</code></td>
+<td style="text-align: left;"><code>640</code></td>
+<td style="text-align: left;">Tile size in pixels. Match the model’s native resolution unless objects are very small</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>overlap_height_ratio</code>, <code>overlap_width_ratio</code></td>
+<td style="text-align: left;"><code>0.20</code></td>
+<td style="text-align: left;">Fractional overlap. Must exceed the largest target’s relative size, or boundary objects are never seen whole</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>match_metric</code></td>
+<td style="text-align: left;"><code>c("IOS", "IOU")</code></td>
+<td style="text-align: left;">Cross-tile matching metric; <code>"IOS"</code> handles truncated fragments correctly</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>match_threshold</code></td>
+<td style="text-align: left;"><code>0.50</code></td>
+<td style="text-align: left;">Matching threshold for merging</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>postprocess_type</code></td>
+<td style="text-align: left;"><code>c("GREEDY_NMM", "NMS")</code></td>
+<td style="text-align: left;">Merge fragments into their union, or suppress all but the strongest</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>agnostic_nms</code></td>
+<td style="text-align: left;"><code>FALSE</code></td>
+<td style="text-align: left;">Reconcile across classes rather than within class; useful when classes are visually confusable</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>seam_merging</code></td>
+<td style="text-align: left;"><code>TRUE</code></td>
+<td style="text-align: left;">Additional pass dedicated to detections straddling tile seams</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>full_image_inference</code></td>
+<td style="text-align: left;"><code>TRUE</code></td>
+<td style="text-align: left;">Also run whole-image inference, so objects larger than a tile are detected</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>lower_size</code>, <code>upper_size</code></td>
+<td style="text-align: left;"><code>NULL</code></td>
+<td style="text-align: left;">Area filters applied to final detections</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>size_mode</code></td>
+<td style="text-align: left;"><code>c("relative", "absolute")</code></td>
+<td style="text-align: left;">Interpret area filters as a fraction of image area, or as pixel counts</td>
+</tr>
+</tbody>
+</table>
+</div>
+</figure>
+</div>
+</section>
+<section id="sec-sahi-geometry" class="level3" data-number="3.7.3">
+<h3 data-number="3.7.3" class="anchored" data-anchor-id="sec-sahi-geometry"><span class="header-section-number">3.7.3</span> Choosing slice geometry</h3>
+<p>Three practical rules. <strong>Tile size</strong> should approximate the model’s native input, so that no resampling occurs inside the tile; smaller tiles magnify objects further but multiply inference calls quadratically. <strong>Overlap</strong> must exceed the largest target’s size relative to the tile, otherwise an object can be truncated in every tile that contains it; 0.2 is adequate for small objects, and should be raised when targets approach tile scale. <strong>Cost</strong> scales with the tile count: a <span class="math inline">\(4000 \times 3000\)</span> image at <span class="math inline">\(640\)</span> with 20 % overlap yields roughly <span class="math inline">\(8 \times 6 = 48\)</span> tiles, so a 40 ms inference becomes about two seconds per image. For large surveys, combine SAHI with <code>as_job = TRUE</code> and, on CPU, with process-level parallelism.</p>
+<p>For <strong>sliced instance segmentation</strong> (returning per-tile reconciled polygons and multi-label instance masks in addition to boxes), use <code>image_segment_sahi()</code>. For batch processing across directories, <code>image_detect_sahi_batch()</code> and <code>image_segment_dl_batch()</code> dispatch sliced and whole-image pipelines across image lists or folders. In <code>yolo_dataset_export()</code> and <code>yolo_dataset_autolabel()</code>, <strong>conditional SAHI</strong> (<code>sahi_if</code>, <code>sahi_metric</code>, <code>sahi_if_empty</code>) automatically triggers sliced inference only when full-image confidence or object count falls below a threshold, avoiding unnecessary tiling overhead on easy frames.</p>
+</section>
+</section>
+<section id="sec-obb" class="level2" data-number="3.8">
+<h2 data-number="3.8" class="anchored" data-anchor-id="sec-obb"><span class="header-section-number">3.8</span> Oriented bounding boxes</h2>
+<p>Nadir and oblique imagery contains objects at arbitrary orientation — stacked logs, crop rows, fallen stems, seedling trays, grazing livestock. An axis-aligned box around a diagonal object encloses mostly background and overlaps heavily with its neighbours, which both degrades NMS behaviour and makes box area a poor proxy for object size. Oriented models predict a five-parameter geometry <span class="math inline">\((x, y, w, h, \theta)\)</span>.</p>
+<p>Oriented detection is selected by using an OBB <strong>model</strong>; there is no <code>task</code> argument. The returned data frame carries the rotated corner coordinates <code>x1, y1, …, x4, y4</code> and the angle, in addition to the enclosing axis-aligned box.</p>
+<div class="cell" data-layout-align="center">
+<div class="sourceCode cell-code" id="cb26"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb26-1"><a href="#cb26-1" aria-hidden="true" tabindex="-1"></a>obb <span class="ot">&lt;-</span> <span class="fu">image_import</span>(<span class="st">"data/obb.jpg"</span>)</span>
+<span id="cb26-2"><a href="#cb26-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb26-3"><a href="#cb26-3" aria-hidden="true" tabindex="-1"></a>obbres <span class="ot">&lt;-</span> <span class="fu">image_detect_dl</span>(</span>
+<span id="cb26-4"><a href="#cb26-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">img            =</span> obb,</span>
+<span id="cb26-5"><a href="#cb26-5" aria-hidden="true" tabindex="-1"></a>  <span class="at">model          =</span> <span class="st">"yolo26x-obb"</span>,   <span class="co"># OBB geometry follows from the model</span></span>
+<span id="cb26-6"><a href="#cb26-6" aria-hidden="true" tabindex="-1"></a>  <span class="at">show_text =</span> <span class="cn">FALSE</span>,</span>
+<span id="cb26-7"><a href="#cb26-7" aria-hidden="true" tabindex="-1"></a>  <span class="at">rainbow =</span> <span class="cn">FALSE</span>,</span>
+<span id="cb26-8"><a href="#cb26-8" aria-hidden="true" tabindex="-1"></a>  <span class="at">engine         =</span> <span class="st">"gpu"</span>,</span>
+<span id="cb26-9"><a href="#cb26-9" aria-hidden="true" tabindex="-1"></a>  <span class="at">lwd =</span> <span class="dv">3</span></span>
+<span id="cb26-10"><a href="#cb26-10" aria-hidden="true" tabindex="-1"></a>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output-display">
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="03-detection_files/figure-html/detect-obb-1.png" class="img-fluid quarto-figure quarto-figure-center figure-img" style="width:100.0%"></p>
+</figure>
+</div>
+</div>
+<div class="sourceCode cell-code" id="cb27"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb27-1"><a href="#cb27-1" aria-hidden="true" tabindex="-1"></a><span class="fu">image_combine</span>(obb, <span class="fu">plot</span>(obbres, <span class="at">lwd =</span> <span class="fl">1.5</span>), <span class="at">mar =</span> <span class="dv">0</span>, <span class="at">labels =</span> <span class="fu">c</span>(<span class="st">"a"</span>, <span class="st">"b"</span>), <span class="at">ncol =</span> <span class="dv">1</span>, <span class="at">cex =</span> <span class="dv">2</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output-display">
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="03-detection_files/figure-html/detect-obb-2.png" class="img-fluid quarto-figure quarto-figure-center figure-img" style="width:100.0%"></p>
+</figure>
+</div>
+</div>
+<div class="sourceCode cell-code" id="cb28"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb28-1"><a href="#cb28-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Rotated corners and orientation, in addition to xmin/ymin/xmax/ymax</span></span>
+<span id="cb28-2"><a href="#cb28-2" aria-hidden="true" tabindex="-1"></a><span class="fu">head</span>(obbres[, <span class="fu">c</span>(<span class="st">"x1"</span>, <span class="st">"y1"</span>, <span class="st">"x2"</span>, <span class="st">"y2"</span>, <span class="st">"x3"</span>, <span class="st">"y3"</span>, <span class="st">"x4"</span>, <span class="st">"y4"</span>, <span class="st">"angle"</span>)])</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output-display">
+<div data-pagedtable="false">
+  <script data-pagedtable-source="" type="application/json">
+{"columns":[{"label":[""],"name":["_rn_"],"type":[""],"align":["left"]},{"label":["x1"],"name":[1],"type":["dbl"],"align":["right"]},{"label":["y1"],"name":[2],"type":["dbl"],"align":["right"]},{"label":["x2"],"name":[3],"type":["dbl"],"align":["right"]},{"label":["y2"],"name":[4],"type":["dbl"],"align":["right"]},{"label":["x3"],"name":[5],"type":["dbl"],"align":["right"]},{"label":["y3"],"name":[6],"type":["dbl"],"align":["right"]},{"label":["x4"],"name":[7],"type":["dbl"],"align":["right"]},{"label":["y4"],"name":[8],"type":["dbl"],"align":["right"]},{"label":["angle"],"name":[9],"type":["dbl"],"align":["right"]}],"data":[{"1":"1297.2096","2":"1874.044","3":"1372.9409","4":"1821.099","5":"1349.2433","6":"1787.202","7":"1273.5119","8":"1840.147","9":"0.9606652","_rn_":"1"},{"1":"508.9763","2":"1234.261","3":"584.8684","4":"1178.212","5":"559.2551","6":"1143.531","7":"483.3631","8":"1199.581","9":"0.9346675","_rn_":"2"},{"1":"1203.9032","2":"2187.657","3":"1268.3857","4":"2127.001","5":"1240.7927","6":"2097.668","7":"1176.3101","8":"2158.324","9":"0.8159652","_rn_":"3"},{"1":"1274.1448","2":"1817.558","3":"1350.5604","4":"1764.676","5":"1326.3216","6":"1729.650","7":"1249.9060","8":"1782.532","9":"0.9654427","_rn_":"4"},{"1":"778.7707","2":"1123.837","3":"853.9634","4":"1070.446","5":"830.1814","6":"1036.953","7":"754.9886","8":"1090.344","9":"0.9533494","_rn_":"5"},{"1":"779.7313","2":"1569.995","3":"851.3141","4":"1512.794","5":"823.4034","6":"1477.866","7":"751.8205","8":"1535.067","9":"0.8966103","_rn_":"6"}],"options":{"columns":{"min":{},"max":[10]},"rows":{"min":[10],"max":[10]},"pages":{}}}
+  </script>
+</div>
+</div>
+</div>
+<p>Because the returned object is a data frame, it is rendered by <code>image_detect_dl()</code> itself during the call (<code>plot = TRUE</code>); there is no <code>plot()</code> method to call on the result. To re-render later, retain the image and plot the geometry explicitly.</p>
+<p>Note that the OBB models are exported with dynamic input dimensions, so <code>imgsz</code> is honoured; the DOTA-derived class vocabulary they ship with is aerial-imagery oriented and will usually be replaced by fine-tuning on the study system.</p>
+</section>
+<section id="sec-world" class="level2" data-number="3.9">
+<h2 data-number="3.9" class="anchored" data-anchor-id="sec-world"><span class="header-section-number">3.9</span> Zero-shot open-vocabulary detection</h2>
+<p>YOLO-World detectors accept a vocabulary of class names at inference time and detect those categories without any retraining, by aligning visual features against text embeddings of the supplied names. For exploratory work — surveying what is present in an image set before committing to an annotation schema — this is often the fastest path to a usable result.</p>
+<div class="cell" data-layout-align="center">
+<div class="sourceCode cell-code" id="cb29"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb29-1"><a href="#cb29-1" aria-hidden="true" tabindex="-1"></a>farm <span class="ot">&lt;-</span> <span class="fu">image_import</span>(<span class="st">"data/farm.jpg"</span>)</span>
+<span id="cb29-2"><a href="#cb29-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb29-3"><a href="#cb29-3" aria-hidden="true" tabindex="-1"></a>world_res <span class="ot">&lt;-</span> <span class="fu">image_detect_world</span>(</span>
+<span id="cb29-4"><a href="#cb29-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">img            =</span> farm,</span>
+<span id="cb29-5"><a href="#cb29-5" aria-hidden="true" tabindex="-1"></a>  <span class="at">classes        =</span> <span class="fu">c</span>(<span class="st">"truck"</span>, <span class="st">"dog"</span>, <span class="st">"car"</span>),</span>
+<span id="cb29-6"><a href="#cb29-6" aria-hidden="true" tabindex="-1"></a>  <span class="at">model          =</span> <span class="st">"yolov8l-worldv2"</span>,</span>
+<span id="cb29-7"><a href="#cb29-7" aria-hidden="true" tabindex="-1"></a>  <span class="at">conf_threshold =</span> <span class="fl">0.20</span>,</span>
+<span id="cb29-8"><a href="#cb29-8" aria-hidden="true" tabindex="-1"></a>  <span class="at">iou_threshold  =</span> <span class="fl">0.45</span></span>
+<span id="cb29-9"><a href="#cb29-9" aria-hidden="true" tabindex="-1"></a>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output-display">
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="03-detection_files/figure-html/detect-world-1.png" class="img-fluid quarto-figure quarto-figure-center figure-img" style="width:100.0%"></p>
+</figure>
+</div>
+</div>
+<div class="sourceCode cell-code" id="cb30"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb30-1"><a href="#cb30-1" aria-hidden="true" tabindex="-1"></a>world_res</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output-display">
+<div data-pagedtable="false">
+  <script data-pagedtable-source="" type="application/json">
+{"columns":[{"label":["id"],"name":[1],"type":["int"],"align":["right"]},{"label":["xmin"],"name":[2],"type":["dbl"],"align":["right"]},{"label":["ymin"],"name":[3],"type":["dbl"],"align":["right"]},{"label":["xmax"],"name":[4],"type":["dbl"],"align":["right"]},{"label":["ymax"],"name":[5],"type":["dbl"],"align":["right"]},{"label":["class"],"name":[6],"type":["chr"],"align":["left"]},{"label":["label"],"name":[7],"type":["chr"],"align":["left"]},{"label":["score"],"name":[8],"type":["dbl"],"align":["right"]}],"data":[{"1":"1","2":"96.2","3":"560.1","4":"464.5","5":"823.3","6":"car","7":"car","8":"0.9343"},{"1":"2","2":"186.1","3":"815.1","4":"390.8","5":"1003.6","6":"dog","7":"dog","8":"0.9095"},{"1":"3","2":"1564.8","3":"424.5","4":"1651.1","5":"481.7","6":"car","7":"car","8":"0.9005"},{"1":"4","2":"447.3","3":"825.0","4":"663.7","5":"967.5","6":"dog","7":"dog","8":"0.8786"},{"1":"5","2":"131.8","3":"381.3","4":"450.5","5":"600.4","6":"truck","7":"truck","8":"0.8686"},{"1":"6","2":"1730.5","3":"433.3","4":"1829.5","5":"493.1","6":"car","7":"car","8":"0.8509"},{"1":"7","2":"1423.1","3":"403.7","4":"1489.8","5":"450.4","6":"car","7":"car","8":"0.7750"}],"options":{"columns":{"min":{},"max":[10]},"rows":{"min":[10],"max":[10]},"pages":{}}}
+  </script>
+</div>
+</div>
+</div>
+<p>Open-vocabulary performance is strongly prompt-dependent and systematically weaker than a fine-tuned detector on a specialized target. Class names drawn from everyday language (“cow”, “tractor”) work well; technical or morphological terms (“senescent capsule”, “pycnidium”) usually do not, because the underlying vision–language model has little or no grounding for them. The appropriate role of open-vocabulary detection in a phenotyping programme is therefore as a bootstrap — producing an initial annotation pass to be reviewed and corrected (<a href="07-dataset.html#sec-autolabel" class="quarto-xref"><span>Section 7.6</span></a>) — rather than as a measurement instrument. Any quantitative claim should rest on a fine-tuned, benchmarked model (<a href="08-training.html" class="quarto-xref"><span>Chapter 8</span></a>).</p>
+</section>
+<section id="sec-nested" class="level2" data-number="3.10">
+<h2 data-number="3.10" class="anchored" data-anchor-id="sec-nested"><span class="header-section-number">3.10</span> Removing nested detections</h2>
+<p>Dense scenes produce detections wholly contained within larger detections of the same class: a cluster detected as one object and also as several, or a container detected alongside its contents. <code>filter_nested = TRUE</code> removes larger container bounding boxes that enclose smaller boxes of the same class.</p>
+<div class="cell" data-layout-align="center">
+<div class="sourceCode cell-code" id="cb31"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb31-1"><a href="#cb31-1" aria-hidden="true" tabindex="-1"></a>cows <span class="ot">&lt;-</span> <span class="fu">image_import</span>(<span class="st">"data/cows/cow3.jpg"</span>)</span>
+<span id="cb31-2"><a href="#cb31-2" aria-hidden="true" tabindex="-1"></a>normal <span class="ot">&lt;-</span> <span class="fu">image_detect_dl</span>(cows, <span class="at">model =</span> <span class="st">"yolo26x"</span>, <span class="at">plot =</span> <span class="cn">FALSE</span>)</span>
+<span id="cb31-3"><a href="#cb31-3" aria-hidden="true" tabindex="-1"></a>nested <span class="ot">&lt;-</span> <span class="fu">image_detect_dl</span>(cows, <span class="at">model =</span> <span class="st">"yolo26x"</span>, <span class="at">filter_nested =</span> <span class="cn">TRUE</span>, <span class="at">plot =</span> <span class="cn">FALSE</span>)</span>
+<span id="cb31-4"><a href="#cb31-4" aria-hidden="true" tabindex="-1"></a><span class="fu">image_compare_dl</span>(normal, nested)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output-display">
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="03-detection_files/figure-html/detect-nested-1.png" class="img-fluid quarto-figure quarto-figure-center figure-img" style="width:100.0%"></p>
+</figure>
+</div>
+</div>
+</div>
+</section>
+<section id="sec-res-det-seg" class="level2" data-number="3.11">
+<h2 data-number="3.11" class="anchored" data-anchor-id="sec-res-det-seg"><span class="header-section-number">3.11</span> Article Case Study 2: detection, oriented boxes, custom models and SAHI</h2>
+<p>Two of the scenes used in this section, the rural scene in <a href="#fig-detect-farm" class="quarto-xref">Figure&nbsp;<span>3.1</span></a> (<code>farm.jpg</code>) and the highway scene in <a href="#fig-detect-sahi" class="quarto-xref">Figure&nbsp;<span>3.4</span></a> (<code>small_vehicles.jpg</code>), are synthetic images created with generative AI (<code>farm.jpg</code> with Nano Banana). They were chosen because each gathers many object classes, sizes and distances in a single frame, and they serve only to demonstrate how the functions work: the objects they depict do not exist, there is no ground truth, and the detections and counts reported for them illustrate the behavior of the software rather than measure detection accuracy.</p>
+<p>The detection workflows of this case study, including the custom capsule model, are invoked with a consistent syntax; the full scripts that produce <a href="#fig-detect-farm" class="quarto-xref">Figure&nbsp;<span>3.1</span></a> to <a href="#fig-detect-sahi" class="quarto-xref">Figure&nbsp;<span>3.4</span></a> are in this book:</p>
+<div class="sourceCode" id="cb32"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb32-1"><a href="#cb32-1" aria-hidden="true" tabindex="-1"></a><span class="co"># 1. Single-image detection</span></span>
+<span id="cb32-2"><a href="#cb32-2" aria-hidden="true" tabindex="-1"></a>farm <span class="ot">&lt;-</span> <span class="fu">image_import</span>(<span class="st">"data/farm.jpg"</span>)</span>
+<span id="cb32-3"><a href="#cb32-3" aria-hidden="true" tabindex="-1"></a>det  <span class="ot">&lt;-</span> <span class="fu">image_detect_dl</span>(farm, <span class="at">model =</span> <span class="st">"yolo26x"</span>)</span>
+<span id="cb32-4"><a href="#cb32-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb32-5"><a href="#cb32-5" aria-hidden="true" tabindex="-1"></a><span class="co"># 2. Batch detection over a directory</span></span>
+<span id="cb32-6"><a href="#cb32-6" aria-hidden="true" tabindex="-1"></a>cows <span class="ot">&lt;-</span> <span class="fu">image_detect_dl_batch</span>(</span>
+<span id="cb32-7"><a href="#cb32-7" aria-hidden="true" tabindex="-1"></a>  <span class="at">data    =</span> <span class="st">"data/cows"</span>, <span class="co"># directory or path vector</span></span>
+<span id="cb32-8"><a href="#cb32-8" aria-hidden="true" tabindex="-1"></a>  <span class="at">model   =</span> <span class="st">"yolo26x"</span>,</span>
+<span id="cb32-9"><a href="#cb32-9" aria-hidden="true" tabindex="-1"></a>  <span class="at">verbose =</span> <span class="cn">TRUE</span></span>
+<span id="cb32-10"><a href="#cb32-10" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb32-11"><a href="#cb32-11" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb32-12"><a href="#cb32-12" aria-hidden="true" tabindex="-1"></a><span class="co"># 3. Oriented bounding boxes (OBB)</span></span>
+<span id="cb32-13"><a href="#cb32-13" aria-hidden="true" tabindex="-1"></a>obb <span class="ot">&lt;-</span> <span class="fu">image_import</span>(<span class="st">"data/obb.jpg"</span>)</span>
+<span id="cb32-14"><a href="#cb32-14" aria-hidden="true" tabindex="-1"></a>obb_res <span class="ot">&lt;-</span> <span class="fu">image_detect_dl</span>(obb, <span class="at">model =</span> <span class="st">"yolo26x-obb"</span>,</span>
+<span id="cb32-15"><a href="#cb32-15" aria-hidden="true" tabindex="-1"></a>                           <span class="at">show_text =</span> <span class="cn">FALSE</span>, <span class="at">rainbow =</span> <span class="cn">FALSE</span>)</span>
+<span id="cb32-16"><a href="#cb32-16" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb32-17"><a href="#cb32-17" aria-hidden="true" tabindex="-1"></a><span class="co"># 4. Custom detector from the NEPEM model zoo</span></span>
+<span id="cb32-18"><a href="#cb32-18" aria-hidden="true" tabindex="-1"></a><span class="fu">pliman_download_model</span>(<span class="st">"flax_capsule_det.onnx"</span>)</span>
+<span id="cb32-19"><a href="#cb32-19" aria-hidden="true" tabindex="-1"></a>cap <span class="ot">&lt;-</span> <span class="fu">image_import</span>(<span class="st">"data/flax_capsule.jpg"</span>)</span>
+<span id="cb32-20"><a href="#cb32-20" aria-hidden="true" tabindex="-1"></a>cap_res <span class="ot">&lt;-</span> <span class="fu">image_detect_dl</span>(cap, <span class="at">model =</span> <span class="st">"flax_capsule_det"</span>)</span>
+<span id="cb32-21"><a href="#cb32-21" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb32-22"><a href="#cb32-22" aria-hidden="true" tabindex="-1"></a><span class="co"># 5. Sliced inference (SAHI) for small targets</span></span>
+<span id="cb32-23"><a href="#cb32-23" aria-hidden="true" tabindex="-1"></a>aerial <span class="ot">&lt;-</span> <span class="fu">image_import</span>(<span class="st">"data/small_vehicles.jpg"</span>)</span>
+<span id="cb32-24"><a href="#cb32-24" aria-hidden="true" tabindex="-1"></a>sahi_res <span class="ot">&lt;-</span> <span class="fu">image_detect_sahi</span>(aerial, <span class="at">model =</span> <span class="st">"yolo26x"</span>,</span>
+<span id="cb32-25"><a href="#cb32-25" aria-hidden="true" tabindex="-1"></a>                              <span class="at">show_text =</span> <span class="cn">FALSE</span>, <span class="at">rainbow =</span> <span class="cn">FALSE</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<p>To illustrate multi-class object detection in a heterogeneous agricultural scene without custom fine-tuning, we evaluated <code>image_detect_dl(farm, model = "yolo26x")</code> on the AI-generated multi-species and multi-vehicle rural scene (<span class="math inline">\(1920 \times 1080\)</span> px; <a href="#fig-detect-farm" class="quarto-xref">Figure&nbsp;<span>3.1</span></a>, panel a). In a single forward pass, <strong>pliman</strong> 4.0 detected 17 objects across eight categories (<a href="#fig-detect-farm" class="quarto-xref">Figure&nbsp;<span>3.1</span></a>, panel b): 2 cows (confidence <span class="math inline">\(0.93\)</span>–<span class="math inline">\(0.97\)</span>), 1 truck (<span class="math inline">\(0.95\)</span>), 2 dogs (<span class="math inline">\(0.92\)</span>–<span class="math inline">\(0.94\)</span>), 4 cars (<span class="math inline">\(0.89\)</span>–<span class="math inline">\(0.94\)</span>, including three distant vehicles on the highway), 1 horse (<span class="math inline">\(0.92\)</span>), 5 people (<span class="math inline">\(0.59\)</span>–<span class="math inline">\(0.91\)</span>, including a partially occluded operator leaning against the parked car), 1 airplane (<span class="math inline">\(0.89\)</span>), and 1 sheep (<span class="math inline">\(0.89\)</span>), producing both the annotated overlay and the structured count summary (<em>“pliman detected 2 cows, 1 truck, 2 dogs, 4 cars, 1 horse, 5 people, 1 airplane, and 1 sheep in the image.”</em>).</p>
+<div id="fig-detect-farm" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-detect-farm-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="figures/fig04_detection/fig_detection.jpg" class="img-fluid figure-img">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-detect-farm-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;3.1: Multi-class object detection on an AI-generated rural scene (<code>farm.jpg</code>; synthetic image used for demonstration only) using <code>image_detect_dl(farm, model = "yolo26x")</code>: (a) original image and (b) 17 detected instances across eight classes with bounding boxes and confidence scores.
+</figcaption>
+</figure>
+</div>
+<p>In nadir and oblique aerial surveys, targets frequently appear at arbitrary orientations and in tight spatial arrangements where axis-aligned bounding boxes enclose substantial background and overlap heavily with neighboring objects. <a href="#fig-detect-obb" class="quarto-xref">Figure&nbsp;<span>3.2</span></a> demonstrates oriented bounding box (OBB) detection using <code>image_detect_dl()</code> with <code>model = "yolo26x-obb"</code> on a densely packed aerial vehicle depot (<a href="#fig-detect-obb" class="quarto-xref">Figure&nbsp;<span>3.2</span></a>, panel a). Rather than enclosing diagonal vehicles within oversized axis-aligned rectangles, the rotated five-parameter predictions <span class="math inline">\((x, y, w, h, \theta)\)</span> align tightly with each object’s longitudinal axis, cleanly separating adjacent rows of large buses (blue) and smaller vehicles (green) across varying parking angles (<a href="#fig-detect-obb" class="quarto-xref">Figure&nbsp;<span>3.2</span></a>, panel b). Because the returned <code>data.frame</code> includes both the orientation <code>angle</code> and the exact quadrilateral <code>area</code> computed via the Shoelace formula, this geometry translates directly to agricultural and forestry tasks such as counting stacked logs, delineating tilted crop rows, or measuring canopy-row orientation.</p>
+<div id="fig-detect-obb" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-detect-obb-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="figures/fig05_obb/fig_obb.jpg" class="img-fluid figure-img">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-detect-obb-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;3.2: Oriented bounding box (OBB) detection on a densely packed aerial depot using <code>image_detect_dl(..., model = "yolo26x-obb")</code>: (a) original nadir image with diagonally parked vehicles at varying orientations and (b) rotated detections cleanly separating adjacent large (blue) and small (green) vehicles without axis-aligned overlap.
+</figcaption>
+</figure>
+</div>
+<p>To demonstrate deployment of custom fine-tuned agricultural detectors, <a href="#fig-detect-capsules" class="quarto-xref">Figure&nbsp;<span>3.3</span></a> illustrates <code>flax_capsule_det</code>, a domain-specific flax (<em>Linum usitatissimum</em>) capsule detector retrieved from the NEPEM Hugging Face repository via <code>pliman_download_model()</code>. On a speckled, high-texture mineral background containing dark flecks visually similar to small capsules (<a href="#fig-detect-capsules" class="quarto-xref">Figure&nbsp;<span>3.3</span></a>, panel a), <code>image_detect_dl()</code> localized all 20 capsules with confidence scores between <span class="math inline">\(0.78\)</span> and <span class="math inline">\(0.88\)</span> and zero false positives (<a href="#fig-detect-capsules" class="quarto-xref">Figure&nbsp;<span>3.3</span></a>, panel b). Because the workflow requires only a single download call followed by standard <code>image_detect_dl()</code> inference, collaborators can reproduce specialized organ-counting pipelines across machines without configuring Python environments or manually managing model weights.</p>
+<div id="fig-detect-capsules" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-detect-capsules-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="figures/fig06_capsules/fig_capsules.jpg" class="img-fluid figure-img">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-detect-capsules-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;3.3: Custom model detection of flax capsules using <code>flax_capsule_det</code> from the NEPEM Hugging Face model zoo: (a) original image on a textured speckled surface and (b) all 20 capsules detected by <code>image_detect_dl()</code> with confidence scores of <span class="math inline">\(0.78\)</span>–<span class="math inline">\(0.88\)</span> and zero background false positives.
+</figcaption>
+</figure>
+</div>
+<p>To quantify the benefit of sliced inference on high-resolution imagery, we compared standard whole-image inference (<code>image_detect_dl()</code>) against <code>image_detect_sahi()</code> using <code>yolo26x</code> on the AI-generated <span class="math inline">\(3584 \times 3072\)</span> px highway scene, which spans foreground to horizon-scale vehicles (<a href="#fig-detect-sahi" class="quarto-xref">Figure&nbsp;<span>3.4</span></a>, panel a). When the full frame was downscaled to <span class="math inline">\(640 \times 640\)</span> in a single pass, <code>image_detect_dl()</code> detected 41 objects (22 cars, 7 trucks, 1 bus, 5 motorcycles, and 6 people), capturing foreground and mid-ground traffic but failing to resolve distant vehicles along the upper highway curve and near the overpass (<a href="#fig-detect-sahi" class="quarto-xref">Figure&nbsp;<span>3.4</span></a>, panel b). By partitioning the canvas into 42 overlapping <span class="math inline">\(640 \times 640\)</span> tiles (<span class="math inline">\(4.8\)</span> s inference plus <span class="math inline">\(54\)</span> ms cross-tile reconciliation), <code>image_detect_sahi()</code> returned 78 global detections — <span class="math inline">\(90\%\)</span> more than the whole-image pass — comprising 54 cars (<span class="math inline">\(+145\%\)</span>), 10 trucks, 1 bus, 7 motorcycles, and 6 people (<a href="#fig-detect-sahi" class="quarto-xref">Figure&nbsp;<span>3.4</span></a>, panel c). Crucially, combining tiled inference with <code>full_image_inference = TRUE</code> and IOS-based <code>GREEDY_NMM</code> preserved large foreground vehicles without introducing duplicate boxes across tile boundaries, while unlocking small, distant targets that were invisible at whole-image resolution.</p>
+<div id="fig-detect-sahi" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-detect-sahi-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="figures/fig07_sahi/fig_sahi.jpg" class="img-fluid figure-img">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-detect-sahi-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;3.4: Comparison of whole-image detection versus sliced inference (SAHI) on an AI-generated <span class="math inline">\(3584 \times 3072\)</span> px highway scene (<code>small_vehicles.jpg</code>; synthetic image used for demonstration only) using <code>yolo26x</code>: (a) original image; (b) standard <code>image_detect_dl()</code> (41 detections: 22 cars, 7 trucks, 1 bus, 5 motorcycles, 6 people), missing distant horizon traffic; and (c) <code>image_detect_sahi()</code> across 42 tiles (78 merged detections: 54 cars, 10 trucks, 1 bus, 7 motorcycles, 6 people), recovering small distant vehicles without duplicating foreground targets.
+</figcaption>
+</figure>
+</div>
+</section>
+<section id="sec-args-detection" class="level2" data-number="3.12">
+<h2 data-number="3.12" class="anchored" data-anchor-id="sec-args-detection"><span class="header-section-number">3.12</span> Argument reference</h2>
+<p>The tables below are generated from the help pages of the installed version of <strong>pliman</strong>, so names, defaults and descriptions match the package that renders the book.</p>
+<section id="sec-args-image-detect-dl" class="level3" data-number="3.12.1">
+<h3 data-number="3.12.1" class="anchored" data-anchor-id="sec-args-image-detect-dl"><span class="header-section-number">3.12.1</span> <code>image_detect_dl()</code></h3>
+<div class="cell" data-layout-align="center">
+<div class="cell-output-display">
+<table class="caption-top table table-sm table-striped small">
+<caption>Arguments of <code>image_detect_dl()</code> (generated from the help page of pliman 4.0.0).</caption>
+<colgroup>
+<col style="width: 1%">
+<col style="width: 3%">
+<col style="width: 95%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Argument</th>
+<th style="text-align: left;">Default</th>
+<th style="text-align: left;">Description</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;"><code>img</code></td>
+<td style="text-align: left;"></td>
+<td style="text-align: left;">An <code>Image</code> object, a 2D/3D numeric array, the path (or URL) of an image file, or a list of images. A character vector of paths is processed in batch, as a list.</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>model</code></td>
+<td style="text-align: left;"><code>"yolo26n"</code></td>
+<td style="text-align: left;">Model name or path to a custom ONNX file. Defaults to <code>"yolo26n"</code>. Options include <code>"yolo26n"</code>, <code>"yolo26s"</code>, <code>"yolo26m"</code>, <code>"yolo26l"</code>, <code>"yolo26x"</code>. With <code>model = "sam3"</code> (SAM 3, Meta) or <code>model = "efficientsam3"</code> (distilled FP32 EfficientSAM3, aliases <code>"efficient-sam3"</code>, <code>"esam3"</code>), every instance of a concept is detected without computing masks: the concept is a short English noun phrase in <code>labels</code> (several allowed) and/or exemplars passed in <code>...</code> as <code>prompt</code> (clicks <code>c(x, y)</code> / 2-column matrix, or boxes <code>c(xmin, ymin, xmax, ymax)</code> / data frame), as in <code>image_segment_dl()</code>. <code>iou_threshold</code> defaults to <code>0.7</code> (<code>conf_threshold</code> defaults to <code>0.5</code> for <code>"sam3"</code> and <code>0.25</code> for <code>"efficientsam3"</code>).</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>conf_threshold</code></td>
+<td style="text-align: left;"><code>0.25</code></td>
+<td style="text-align: left;">Minimum confidence score for candidate boxes (default 0.25).</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>iou_threshold</code></td>
+<td style="text-align: left;"><code>0.4</code></td>
+<td style="text-align: left;">IoU threshold for Non-Maximum Suppression (default 0.40).</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>classes</code></td>
+<td style="text-align: left;"><code>NULL</code></td>
+<td style="text-align: left;">Optional character or numeric vector of target classes to keep (e.g., <code>"ship"</code> or <code>c("ship", "large vehicle")</code>). All other detected classes are filtered out. Defaults to <code>NULL</code> (keep all).</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>labels</code></td>
+<td style="text-align: left;"><code>NULL</code></td>
+<td style="text-align: left;">Optional character vector of class names (defaults to standard 80 COCO classes).</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>col</code></td>
+<td style="text-align: left;"><code>NULL</code></td>
+<td style="text-align: left;">Optional color or palette for bounding boxes.</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>rainbow</code></td>
+<td style="text-align: left;"><code>TRUE</code></td>
+<td style="text-align: left;">Logical. If <code>TRUE</code> (the default), assigns a distinct, unique color to each detected object. If <code>FALSE</code>, objects of the same class share the exact same color.</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>lwd</code></td>
+<td style="text-align: left;"><code>2</code></td>
+<td style="text-align: left;">Line width for bounding boxes (default 2).</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>cex</code></td>
+<td style="text-align: left;"><code>1.5</code></td>
+<td style="text-align: left;">Size factor for label text (default <code>1.5</code>). Use smaller values (e.g., <code>cex = 0.2</code> or <code>0.5</code>) to reduce text size for dense scenes or many objects.</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>pad</code></td>
+<td style="text-align: left;"><code>0</code></td>
+<td style="text-align: left;">Padding added to expand bounding boxes around detected objects (default <code>0</code>). Can be an absolute number of pixels (e.g., <code>pad = 10</code>), a relative expansion fraction when between 0 and 1 (e.g., <code>pad = 0.05</code> for 5% margin), or a length-2 vector <code>c(pad_x, pad_y)</code>.</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>bbox</code></td>
+<td style="text-align: left;"><code>TRUE</code></td>
+<td style="text-align: left;">Logical. Whether to draw bounding boxes (default <code>TRUE</code>).</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>show_text</code></td>
+<td style="text-align: left;"><code>TRUE</code></td>
+<td style="text-align: left;">Logical. Whether to display text labels on bounding boxes (default <code>TRUE</code>).</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>show_conf</code></td>
+<td style="text-align: left;"><code>TRUE</code></td>
+<td style="text-align: left;">Logical. Whether to display confidence scores in labels (default <code>TRUE</code>).</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>show_class</code></td>
+<td style="text-align: left;"><code>TRUE</code></td>
+<td style="text-align: left;">Logical. Whether to display class names in labels (default <code>TRUE</code>).</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>show_id</code></td>
+<td style="text-align: left;"><code>FALSE</code></td>
+<td style="text-align: left;">Logical. Whether to display object IDs (<code>#1</code>, <code>#2</code>, …) in labels (default <code>FALSE</code>).</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>show_point</code></td>
+<td style="text-align: left;"><code>FALSE</code></td>
+<td style="text-align: left;">Logical. Whether to show a point at the centroid of each detected object. Defaults to <code>FALSE</code>.</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>show_box</code></td>
+<td style="text-align: left;"><code>NULL</code></td>
+<td style="text-align: left;">Logical. Whether to draw bounding boxes. Defaults to <code>NULL</code> (TRUE unless <code>show_point = TRUE</code> and all text displays are <code>FALSE</code>).</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>point_size</code></td>
+<td style="text-align: left;"><code>1</code></td>
+<td style="text-align: left;">Numeric. Size (<code>cex</code>) of the centroid point when <code>show_point = TRUE</code>. Defaults to <code>1</code>.</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>point_pch</code></td>
+<td style="text-align: left;"><code>16</code></td>
+<td style="text-align: left;">Integer. Plotting symbol (<code>pch</code>) for the centroid point. Defaults to <code>16</code> (filled circle).</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>point_col</code></td>
+<td style="text-align: left;"><code>NULL</code></td>
+<td style="text-align: left;">Character. Color of the centroid point. Defaults to <code>NULL</code> (matches the object color / rainbow).</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>badge</code></td>
+<td style="text-align: left;"><code>TRUE</code></td>
+<td style="text-align: left;">Logical. Whether to draw a solid background badge behind label text (default <code>TRUE</code>). If <code>FALSE</code>, only the text is drawn directly.</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>badge_pad</code></td>
+<td style="text-align: left;"><code>1</code></td>
+<td style="text-align: left;">Padding multiplier controlling the background badge size around label text (default <code>1.0</code>). Use <code>badge_pad = 0</code> for a badge fitting tightly to the text.</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>return_features</code></td>
+<td style="text-align: left;"><code>FALSE</code></td>
+<td style="text-align: left;">Logical. If <code>TRUE</code>, extracts deep feature representations for detected bounding boxes and the global image. Attaches <code>"features"</code> (an N D matrix of per-object deep embeddings, 512-D for CLIP or 384-D for DINOv2) and <code>"feature_map"</code> (dense spatial 3-component PCA false-color <code>Image</code>) as attributes to the returned object. Defaults to <code>FALSE</code>.</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>feature_model</code></td>
+<td style="text-align: left;"><code>c("yolo", "clip-vit-b32", "dinov2")</code></td>
+<td style="text-align: left;">Foundation model used for feature representation when <code>return_features = TRUE</code>. Options are <code>"clip-vit-b32"</code> (default, OpenAI CLIP ViT-B/32 producing 512-D semantic embeddings) or <code>"dinov2"</code> (Meta DINOv2-S ViT producing 384-D self-supervised patch embeddings).</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>plot_features</code></td>
+<td style="text-align: left;"><code>FALSE</code></td>
+<td style="text-align: left;">Logical. If <code>TRUE</code> and <code>return_features = TRUE</code>, visualizes the dense spatial PCA feature map. Defaults to <code>FALSE</code>.</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>filter_nested</code></td>
+<td style="text-align: left;"><code>FALSE</code></td>
+<td style="text-align: left;">Logical. If <code>TRUE</code>, removes larger container bounding boxes that enclose smaller boxes of the same class. Defaults to <code>FALSE</code>.</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>threads</code></td>
+<td style="text-align: left;"><code>0</code></td>
+<td style="text-align: left;">Number of CPU threads (default 0 for auto-tuning).</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>engine</code></td>
+<td style="text-align: left;"><code>c("gpu", "cpu")</code></td>
+<td style="text-align: left;">Execution engine: <code>"cpu"</code> or <code>"gpu"</code> (DirectML).</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>device_id</code></td>
+<td style="text-align: left;"><code>-1</code></td>
+<td style="text-align: left;">GPU device ID (default -1 for auto).</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>verbose</code></td>
+<td style="text-align: left;"><code>TRUE</code></td>
+<td style="text-align: left;">Logical. Whether to show progress messages.</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>plot</code></td>
+<td style="text-align: left;"><code>TRUE</code></td>
+<td style="text-align: left;">Logical. Whether to plot the original image with bounding boxes.</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>dir</code></td>
+<td style="text-align: left;"><code>pliman_model_dir()</code></td>
+<td style="text-align: left;">Model directory (default <code>pliman_model_dir()</code>).</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>imgsz</code></td>
+<td style="text-align: left;"><code>NULL</code></td>
+<td style="text-align: left;">Target input image resolution for YOLO inference (e.g., <code>640</code>, <code>960</code>, or <code>1024</code>). If <code>NULL</code> (default), pliman automatically inspects the ONNX model metadata for native training resolution and falls back to <code>640</code> if unspecified. Useful when running models exported with dynamic resolution.</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>max_det</code></td>
+<td style="text-align: left;"><code>0</code></td>
+<td style="text-align: left;">Integer. Maximum number of detections kept after non-maximum suppression (highest scores first). <code>0</code> (default) keeps all detections, which is the right choice for dense scenes such as seed or grain counting.</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>first_plane</code></td>
+<td style="text-align: left;"><code>FALSE</code></td>
+<td style="text-align: left;">Logical or numeric. If <code>TRUE</code>, keeps only the objects on the first (front) plane of the scene, e.g.&nbsp;the ends of the logs on the face of a stack, discarding objects visible behind it. The image is run through Depth Anything V2 (relative disparity, see <code>image_depth_dl()</code>) and the median disparity inside the central half of each box is computed; because inverse depth is linear in the image coordinates for a planar surface, a plane fitted to these values describes the front face even when it is seen obliquely. Objects are split into front and back groups (Otsu threshold on the raw disparity or on the residuals to that plane, whichever is clearer) and the back group is removed only when the two groups are well separated. A number sets that separation (difference of the group means divided by the pooled standard deviation; <code>TRUE</code> uses <code>5</code>): lower values also remove objects slightly behind the front face. Images with fewer than 8 objects are not filtered; YOLO-World models are not affected. Defaults to <code>FALSE</code>. See also the same argument of <code>video_detect_dl()</code>.</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>output</code></td>
+<td style="text-align: left;"><code>NULL</code></td>
+<td style="text-align: left;">Optional file path to save the image with the overlay of the result (boxes, masks and labels, as drawn by <code>plot()</code>). The format follows the extension: <code>png</code>, <code>jpg</code>/<code>jpeg</code>, <code>tif</code>/<code>tiff</code>, <code>bmp</code>, <code>pdf</code> or <code>svg</code>. Missing folders are created. Defaults to <code>NULL</code> (nothing is saved). The result is returned as usual.</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>width, height</code></td>
+<td style="text-align: left;"><code>NULL</code></td>
+<td style="text-align: left;">Size of the saved image, in <code>units</code>. By default the size of the analysed image, so each image pixel is one pixel of the file. With only one of them, the other follows the aspect ratio of the image.</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>units</code></td>
+<td style="text-align: left;"><code>c("px", "in", "cm", "mm")</code></td>
+<td style="text-align: left;">Units of <code>width</code> and <code>height</code>: <code>"px"</code> (default), <code>"in"</code>, <code>"cm"</code> or <code>"mm"</code>.</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>dpi</code></td>
+<td style="text-align: left;"><code>300</code></td>
+<td style="text-align: left;">Resolution of the saved image, in dots per inch (default <code>300</code>). It sets the physical size of a raster file and converts <code>width</code>/<code>height</code> given in inches, cm or mm into pixels. Text, line widths and points are sized in points, so they look thicker in pixels at higher <code>dpi</code>; lower <code>dpi</code> (e.g.&nbsp;<code>96</code>) gives finer lines on large images.</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>...</code></td>
+<td style="text-align: left;"></td>
+<td style="text-align: left;">Additional arguments passed to <code>graphics::plot()</code>.</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+</section>
+<section id="sec-args-image-detect-dl-batch" class="level3" data-number="3.12.2">
+<h3 data-number="3.12.2" class="anchored" data-anchor-id="sec-args-image-detect-dl-batch"><span class="header-section-number">3.12.2</span> <code>image_detect_dl_batch()</code></h3>
+<div class="cell" data-layout-align="center">
+<div class="cell-output-display">
+<table class="caption-top table table-sm table-striped small">
+<caption>Arguments of <code>image_detect_dl_batch()</code> (generated from the help page of pliman 4.0.0).</caption>
+<colgroup>
+<col style="width: 6%">
+<col style="width: 4%">
+<col style="width: 88%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Argument</th>
+<th style="text-align: left;">Default</th>
+<th style="text-align: left;">Description</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;"><code>data</code></td>
+<td style="text-align: left;"></td>
+<td style="text-align: left;">Input data. Can be: - A character string representing a directory path containing images (e.g., <code>"flax_grains"</code>). - A character pattern to match image files in <code>path</code> or the current directory (e.g., <code>"-"</code>, <code>"^img_"</code>). - A character vector of image file paths. - A list of <code>Image</code> objects or numeric arrays.</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>pattern</code></td>
+<td style="text-align: left;"><code>NULL</code></td>
+<td style="text-align: left;">Optional regex pattern to filter image filenames when <code>data</code> is a directory path.</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>path</code></td>
+<td style="text-align: left;"><code>NULL</code></td>
+<td style="text-align: left;">Optional directory path to search when <code>data</code> is a pattern. Defaults to <code>"."</code>.</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>parallel</code></td>
+<td style="text-align: left;"><code>FALSE</code></td>
+<td style="text-align: left;">Logical. If <code>TRUE</code>, runs inference in parallel across images using <code>mirai</code>. Defaults to <code>FALSE</code>.</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>sahi</code></td>
+<td style="text-align: left;"><code>FALSE</code></td>
+<td style="text-align: left;">Logical. If <code>TRUE</code>, uses SAHI (Slicing Aided Hyper Inference) for tiled detection on large or high-resolution images. Defaults to <code>FALSE</code>.</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>slice_height</code></td>
+<td style="text-align: left;"><code>640</code></td>
+<td style="text-align: left;">Integer. Height of sliding window slices when <code>sahi = TRUE</code>. Defaults to <code>640</code>.</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>slice_width</code></td>
+<td style="text-align: left;"><code>640</code></td>
+<td style="text-align: left;">Integer. Width of sliding window slices when <code>sahi = TRUE</code>. Defaults to <code>640</code>.</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>overlap_height_ratio</code></td>
+<td style="text-align: left;"><code>0.2</code></td>
+<td style="text-align: left;">Numeric scalar between 0 and 0.5. Vertical slice overlap fraction when <code>sahi = TRUE</code>. Defaults to <code>0.20</code>.</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>overlap_width_ratio</code></td>
+<td style="text-align: left;"><code>0.2</code></td>
+<td style="text-align: left;">Numeric scalar between 0 and 0.5. Horizontal slice overlap fraction when <code>sahi = TRUE</code>. Defaults to <code>0.20</code>.</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>match_metric</code></td>
+<td style="text-align: left;"><code>"IOS"</code></td>
+<td style="text-align: left;">Character string. Box merging overlap metric used when <code>sahi = TRUE</code> (<code>"IOS"</code> or <code>"IOU"</code>). Defaults to <code>"IOS"</code>.</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>match_threshold</code></td>
+<td style="text-align: left;"><code>0.5</code></td>
+<td style="text-align: left;">Numeric scalar. Overlap threshold for merging slice detections when <code>sahi = TRUE</code>. Defaults to <code>0.50</code>.</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>postprocess_type</code></td>
+<td style="text-align: left;"><code>"GREEDY_NMM"</code></td>
+<td style="text-align: left;">Character string. Post-processing algorithm used when <code>sahi = TRUE</code> (<code>"GREEDY_NMM"</code> or <code>"NMS"</code>). Defaults to <code>"GREEDY_NMM"</code>.</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>show_point</code></td>
+<td style="text-align: left;"><code>FALSE</code></td>
+<td style="text-align: left;">Logical. Whether to show a point at the centroid of each detected object. Defaults to <code>FALSE</code>.</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>keep_images</code></td>
+<td style="text-align: left;"><code>FALSE</code></td>
+<td style="text-align: left;">Logical. Whether to keep the full original images attached as attributes in <code>$results</code>. Defaults to <code>FALSE</code> to prevent excessive RAM consumption during large batches (saving gigabytes of memory).</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>save_image</code></td>
+<td style="text-align: left;"><code>FALSE</code></td>
+<td style="text-align: left;">Logical. Whether to save annotated prediction images with bounding boxes to disk. Defaults to <code>FALSE</code>.</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>dir_processed</code></td>
+<td style="text-align: left;"><code>"./proc"</code></td>
+<td style="text-align: left;">Character string. Directory where annotated images should be saved when <code>save_image = TRUE</code>. Defaults to <code>"./proc"</code>.</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>prefix</code></td>
+<td style="text-align: left;"><code>"proc_"</code></td>
+<td style="text-align: left;">Character string. Prefix prepended to saved output filenames. Defaults to <code>"proc_"</code>.</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>verbose</code></td>
+<td style="text-align: left;"><code>TRUE</code></td>
+<td style="text-align: left;">Logical. Whether to show progress bars, timing, and formatted CLI summaries. Defaults to <code>TRUE</code>.</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>imgsz</code></td>
+<td style="text-align: left;"><code>NULL</code></td>
+<td style="text-align: left;">Target input image resolution for YOLO inference (e.g., <code>640</code>, <code>960</code>, or <code>1024</code>). If <code>NULL</code> (default), inferred automatically or defaults to <code>640</code>.</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>as_job</code></td>
+<td style="text-align: left;"><code>FALSE</code></td>
+<td style="text-align: left;">Logical. If <code>TRUE</code> and running inside RStudio, runs the batch detection process in an RStudio Background Job. Defaults to <code>FALSE</code>.</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>...</code></td>
+<td style="text-align: left;"></td>
+<td style="text-align: left;">Additional arguments passed to <code>image_detect_dl()</code> (e.g., <code>model</code>, <code>conf_threshold</code>, <code>iou_threshold</code>, <code>classes</code>, <code>labels</code>, <code>col</code>, <code>rainbow</code>, <code>lwd</code>, <code>cex</code>, <code>badge</code>, <code>engine</code>, <code>device_id</code>).</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+</section>
+<section id="sec-args-image-detect-sahi" class="level3" data-number="3.12.3">
+<h3 data-number="3.12.3" class="anchored" data-anchor-id="sec-args-image-detect-sahi"><span class="header-section-number">3.12.3</span> <code>image_detect_sahi()</code></h3>
+<div class="cell" data-layout-align="center">
+<div class="cell-output-display">
+<table class="caption-top table table-sm table-striped small">
+<caption>Arguments of <code>image_detect_sahi()</code> (generated from the help page of pliman 4.0.0).</caption>
+<colgroup>
+<col style="width: 5%">
+<col style="width: 5%">
+<col style="width: 88%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Argument</th>
+<th style="text-align: left;">Default</th>
+<th style="text-align: left;">Description</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;"><code>img</code></td>
+<td style="text-align: left;"></td>
+<td style="text-align: left;">An <code>image</code> object, a 3D array, or the path (or URL) of an image file.</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>model</code></td>
+<td style="text-align: left;"><code>"yolo26n"</code></td>
+<td style="text-align: left;">YOLO ONNX model name or file path (e.g., <code>"yolo26n"</code>, <code>"yolov8s.onnx"</code>).</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>slice_height</code></td>
+<td style="text-align: left;"><code>640</code></td>
+<td style="text-align: left;">Integer. Height of sliding window slices. Defaults to <code>640</code>.</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>slice_width</code></td>
+<td style="text-align: left;"><code>640</code></td>
+<td style="text-align: left;">Integer. Width of sliding window slices. Defaults to <code>640</code>.</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>overlap_height_ratio</code></td>
+<td style="text-align: left;"><code>0.2</code></td>
+<td style="text-align: left;">Numeric scalar between 0 and 0.5. Height overlap fraction. Defaults to <code>0.20</code>.</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>overlap_width_ratio</code></td>
+<td style="text-align: left;"><code>0.2</code></td>
+<td style="text-align: left;">Numeric scalar between 0 and 0.5. Width overlap fraction. Defaults to <code>0.20</code>.</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>conf_threshold</code></td>
+<td style="text-align: left;"><code>0.25</code></td>
+<td style="text-align: left;">Numeric scalar between 0 and 1. Minimum detection confidence. Defaults to <code>0.25</code>.</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>iou_threshold</code></td>
+<td style="text-align: left;"><code>0.45</code></td>
+<td style="text-align: left;">Numeric scalar between 0 and 1. Threshold for cross-slice matching. Defaults to <code>0.45</code>.</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>match_metric</code></td>
+<td style="text-align: left;"><code>c("IOS", "IOU")</code></td>
+<td style="text-align: left;">Character. Overlap metric: <code>"IOS"</code> (Intersection over Smaller area, default) or <code>"IOU"</code> (Intersection over Union). <code>"IOS"</code> is strongly recommended for SAHI because it naturally merges fragments and sub-slices with larger parent detections.</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>postprocess_type</code></td>
+<td style="text-align: left;"><code>c("GREEDY_NMM", "NMS")</code></td>
+<td style="text-align: left;">Character. Post-processing merge strategy: <code>"GREEDY_NMM"</code> (default, Non-Maximum Merging, unifying overlapping pieces into single encompassing boxes) or <code>"NMS"</code> (standard Non-Maximum Suppression). With <code>"GREEDY_NMM"</code>, merging is repeated over the merged boxes until no more boxes can be merged, so the pieces of an object cut by several slices end up in a single box.</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>match_threshold</code></td>
+<td style="text-align: left;"><code>0.5</code></td>
+<td style="text-align: left;">Numeric scalar between 0 and 1. Threshold for merging candidates. Defaults to <code>0.50</code>.</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>classes</code></td>
+<td style="text-align: left;"><code>NULL</code></td>
+<td style="text-align: left;">Optional character or integer vector of class names or IDs to keep (e.g., <code>"car"</code> or <code>c("car", "truck")</code>). Detections belonging to other classes are discarded before post-processing. Defaults to <code>NULL</code> (all classes kept).</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>agnostic_nms</code></td>
+<td style="text-align: left;"><code>FALSE</code></td>
+<td style="text-align: left;">Logical. If <code>TRUE</code>, bounding boxes and masks from different classes compete during post-processing suppression. Defaults to <code>FALSE</code>.</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>cross_class_iou</code></td>
+<td style="text-align: left;"><code>0.7</code></td>
+<td style="text-align: left;">Numeric in <code>(0, 1)</code>. Merging is done separately for each class, so the same object detected with different classes in different slices (e.g.&nbsp;a pickup as <code>"car"</code> in one slice and <code>"truck"</code> in another) would produce two overlapping boxes. After merging, boxes of different classes whose IoU is at least <code>cross_class_iou</code> are treated as the same object and only the most confident one is kept. The default (<code>0.7</code>) removes these duplicates while keeping different objects that overlap, such as a person riding a motorcycle. Set to <code>NULL</code> or <code>1</code> to disable. Ignored when <code>agnostic_nms = TRUE</code>.</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>seam_merging</code></td>
+<td style="text-align: left;"><code>TRUE</code></td>
+<td style="text-align: left;">Logical. If <code>TRUE</code> (default), seamlessly detects and merges objects that have been sliced in half across tile cut boundaries.</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>full_image_inference</code></td>
+<td style="text-align: left;"><code>TRUE</code></td>
+<td style="text-align: left;">Logical. If <code>TRUE</code> (default), runs an additional detection pass on the resized full canvas to capture objects larger than individual slices.</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>lower_size</code></td>
+<td style="text-align: left;"><code>NULL</code></td>
+<td style="text-align: left;">Optional numeric value to filter out small detected objects. When <code>size_mode = "relative"</code> (default), objects with a bounding box area less than <code>lower_size</code> times the mean area of all candidate boxes are removed (e.g., <code>lower_size = 0.2</code> removes objects smaller than 20% of the average object size). When <code>size_mode = "absolute"</code>, objects with an area (in pixels) below <code>lower_size</code> are removed. Defaults to <code>NULL</code> (no lower size filter).</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>upper_size</code></td>
+<td style="text-align: left;"><code>NULL</code></td>
+<td style="text-align: left;">Optional numeric value to filter out abnormally large detected objects. When <code>size_mode = "relative"</code> (default), objects with a bounding box area greater than <code>upper_size</code> times the mean area of all candidate boxes are removed (e.g., <code>upper_size = 2.0</code> removes objects larger than 200% of the average object size). When <code>size_mode = "absolute"</code>, objects with an area (in pixels) above <code>upper_size</code> are removed. Defaults to <code>NULL</code> (no upper size filter).</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>size_mode</code></td>
+<td style="text-align: left;"><code>c("relative", "absolute")</code></td>
+<td style="text-align: left;">Character string specifying how <code>lower_size</code> and <code>upper_size</code> are interpreted. <code>"relative"</code> (default) treats values as proportions/multiples of the mean bounding box area. <code>"absolute"</code> treats values as area in pixels.</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>cex</code></td>
+<td style="text-align: left;"><code>1</code></td>
+<td style="text-align: left;">Numeric character expansion for labels and badges. Defaults to <code>1.0</code>.</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>pad</code></td>
+<td style="text-align: left;"><code>1</code></td>
+<td style="text-align: left;">Numeric padding around bounding box labels or badges. Defaults to <code>1.0</code>.</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>bbox</code></td>
+<td style="text-align: left;"><code>TRUE</code></td>
+<td style="text-align: left;">Logical. If <code>TRUE</code> (default), draws bounding boxes.</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>show_box</code></td>
+<td style="text-align: left;"><code>NULL</code></td>
+<td style="text-align: left;">Logical. Explicitly control whether bounding boxes are drawn. Defaults to <code>TRUE</code> (or value of <code>bbox</code>). Supported aliases: <code>box</code>, <code>boxes</code>, <code>show_boxes</code>.</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>show_point</code></td>
+<td style="text-align: left;"><code>FALSE</code></td>
+<td style="text-align: left;">Logical. If <code>TRUE</code>, draws points at the centroid of each detected object. Defaults to <code>FALSE</code>. Supported aliases: <code>points</code>, <code>point</code>, <code>show_points</code>.</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>point_size</code></td>
+<td style="text-align: left;"><code>1.5</code></td>
+<td style="text-align: left;">Numeric. Size (cex) of centroid points when <code>show_point = TRUE</code>. Defaults to <code>1.5</code>. Supported aliases: <code>marker_size</code>, <code>point_cex</code>.</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>point_pch</code></td>
+<td style="text-align: left;"><code>16</code></td>
+<td style="text-align: left;">Integer. Symbol code for centroid points. Defaults to <code>16</code> (filled circle). Supported alias: <code>marker_pch</code>.</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>point_col</code></td>
+<td style="text-align: left;"><code>NULL</code></td>
+<td style="text-align: left;">Color for centroid points. Defaults to <code>NULL</code> (uses matching box/instance color). Supported alias: <code>marker_col</code>.</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>show_text</code></td>
+<td style="text-align: left;"><code>TRUE</code></td>
+<td style="text-align: left;">Logical. Display text labels on bounding boxes. Defaults to <code>TRUE</code>.</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>show_conf</code></td>
+<td style="text-align: left;"><code>TRUE</code></td>
+<td style="text-align: left;">Logical. Display confidence score on labels/badges. Defaults to <code>TRUE</code>.</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>show_class</code></td>
+<td style="text-align: left;"><code>TRUE</code></td>
+<td style="text-align: left;">Logical. Display class name on labels/badges. Defaults to <code>TRUE</code>.</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>show_id</code></td>
+<td style="text-align: left;"><code>FALSE</code></td>
+<td style="text-align: left;">Logical. Display instance ID number. Defaults to <code>FALSE</code>.</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>badge</code></td>
+<td style="text-align: left;"><code>TRUE</code></td>
+<td style="text-align: left;">Logical. Display rounded badge background behind text labels. Defaults to <code>TRUE</code>.</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>rainbow</code></td>
+<td style="text-align: left;"><code>TRUE</code></td>
+<td style="text-align: left;">Logical. If <code>TRUE</code> (default), each object gets its own color. If <code>FALSE</code>, objects of the same class share one color, with a different color for each class.</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>plot</code></td>
+<td style="text-align: left;"><code>TRUE</code></td>
+<td style="text-align: left;">Logical. Display global detections overlaid on the full image. Defaults to <code>TRUE</code>.</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>verbose</code></td>
+<td style="text-align: left;"><code>TRUE</code></td>
+<td style="text-align: left;">Logical. Show progress bar and tile metrics. Defaults to <code>TRUE</code>.</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>imgsz</code></td>
+<td style="text-align: left;"><code>NULL</code></td>
+<td style="text-align: left;">Target input image resolution for YOLO inference (e.g., <code>640</code>, <code>960</code>, or <code>1024</code>). Default is <code>NULL</code>.</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>first_plane</code></td>
+<td style="text-align: left;"><code>FALSE</code></td>
+<td style="text-align: left;">Logical or numeric. Keeps only the objects on the first (front) plane of the scene; see <code>image_detect_dl()</code>. The filter runs once, on the merged detections of the whole image (not on each slice). Elongated images, such as mosaics from <code>video_mosaic()</code>, are processed in overlapping square windows. Defaults to <code>FALSE</code>.</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>output, width, height, units, dpi</code></td>
+<td style="text-align: left;"><code>NULL; c("px", "in", "cm", "mm"); 300</code></td>
+<td style="text-align: left;">Save the image with the overlay of the result; see <code>image_detect_dl()</code>. By default the file has the size of the analysed image.</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>...</code></td>
+<td style="text-align: left;"></td>
+<td style="text-align: left;">Additional arguments passed to <code>image_detect_dl()</code>. <code>col</code> (a single color, a vector of colors, or a vector named by class) and <code>lwd</code> (box line width, default <code>2</code>) are also used to draw the plot.</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+</section>
+<section id="sec-args-image-detect-sahi-batch" class="level3" data-number="3.12.4">
+<h3 data-number="3.12.4" class="anchored" data-anchor-id="sec-args-image-detect-sahi-batch"><span class="header-section-number">3.12.4</span> <code>image_detect_sahi_batch()</code></h3>
+<div class="cell" data-layout-align="center">
+<div class="cell-output-display">
+<table class="caption-top table table-sm table-striped small">
+<caption>Arguments of <code>image_detect_sahi_batch()</code> (generated from the help page of pliman 4.0.0).</caption>
+<colgroup>
+<col style="width: 6%">
+<col style="width: 3%">
+<col style="width: 90%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Argument</th>
+<th style="text-align: left;">Default</th>
+<th style="text-align: left;">Description</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;"><code>data</code></td>
+<td style="text-align: left;"></td>
+<td style="text-align: left;">Input data. Can be: - A character string representing a directory path containing images (e.g., <code>"drone_orthos"</code>). - A character pattern to match image files in <code>path</code> or the current directory (e.g., <code>"-"</code>, <code>"^img_"</code>). - A character vector of image file paths. - A list of <code>Image</code> objects or numeric arrays.</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>pattern</code></td>
+<td style="text-align: left;"><code>NULL</code></td>
+<td style="text-align: left;">Optional regex pattern to filter image filenames when <code>data</code> is a directory path.</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>path</code></td>
+<td style="text-align: left;"><code>NULL</code></td>
+<td style="text-align: left;">Optional directory path to search when <code>data</code> is a pattern. Defaults to <code>"."</code>.</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>slice_height</code></td>
+<td style="text-align: left;"><code>640</code></td>
+<td style="text-align: left;">Integer. Height of sliding window slices. Defaults to <code>640</code>.</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>slice_width</code></td>
+<td style="text-align: left;"><code>640</code></td>
+<td style="text-align: left;">Integer. Width of sliding window slices. Defaults to <code>640</code>.</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>overlap_height_ratio</code></td>
+<td style="text-align: left;"><code>0.2</code></td>
+<td style="text-align: left;">Numeric scalar between 0 and 0.5. Height overlap fraction. Defaults to <code>0.20</code>.</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>overlap_width_ratio</code></td>
+<td style="text-align: left;"><code>0.2</code></td>
+<td style="text-align: left;">Numeric scalar between 0 and 0.5. Width overlap fraction. Defaults to <code>0.20</code>.</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>parallel</code></td>
+<td style="text-align: left;"><code>FALSE</code></td>
+<td style="text-align: left;">Logical. If <code>TRUE</code>, runs inference in parallel across images using <code>mirai</code>. Defaults to <code>FALSE</code>.</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>show_point</code></td>
+<td style="text-align: left;"><code>FALSE</code></td>
+<td style="text-align: left;">Logical. Whether to show a point at the centroid of each detected object. Defaults to <code>FALSE</code>.</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>keep_images</code></td>
+<td style="text-align: left;"><code>FALSE</code></td>
+<td style="text-align: left;">Logical. Whether to keep the full original images attached as attributes in <code>$results</code>. Defaults to <code>FALSE</code> to prevent excessive RAM consumption during large batches (saving gigabytes of memory).</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>save_image</code></td>
+<td style="text-align: left;"><code>FALSE</code></td>
+<td style="text-align: left;">Logical. Whether to save annotated prediction images with bounding boxes to disk. Defaults to <code>FALSE</code>.</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>dir_processed</code></td>
+<td style="text-align: left;"><code>"./proc"</code></td>
+<td style="text-align: left;">Character string. Directory where annotated images should be saved when <code>save_image = TRUE</code>. Defaults to <code>"./proc"</code>.</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>prefix</code></td>
+<td style="text-align: left;"><code>"proc_"</code></td>
+<td style="text-align: left;">Character string. Prefix prepended to saved output filenames. Defaults to <code>"proc_"</code>.</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>verbose</code></td>
+<td style="text-align: left;"><code>TRUE</code></td>
+<td style="text-align: left;">Logical. Whether to show progress bars, timing, and formatted CLI summaries. Defaults to <code>TRUE</code>.</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>as_job</code></td>
+<td style="text-align: left;"><code>FALSE</code></td>
+<td style="text-align: left;">Logical. If <code>TRUE</code> and running inside RStudio, runs the batch detection process in an RStudio Background Job. Defaults to <code>FALSE</code>.</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>...</code></td>
+<td style="text-align: left;"></td>
+<td style="text-align: left;">Additional arguments passed to <code>image_detect_sahi()</code> (e.g., <code>model</code>, <code>conf_threshold</code>, <code>iou_threshold</code>, <code>match_metric</code>, <code>postprocess_type</code>, <code>match_threshold</code>, <code>classes</code>, <code>agnostic_nms</code>, <code>seam_merging</code>, <code>full_image_inference</code>, <code>lower_size</code>, <code>upper_size</code>, <code>size_mode</code>, <code>cex</code>, <code>badge</code>, <code>rainbow</code>, <code>lwd</code>).</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+</section>
+<section id="sec-args-image-detect-world" class="level3" data-number="3.12.5">
+<h3 data-number="3.12.5" class="anchored" data-anchor-id="sec-args-image-detect-world"><span class="header-section-number">3.12.5</span> <code>image_detect_world()</code></h3>
+<div class="cell" data-layout-align="center">
+<div class="cell-output-display">
+<table class="caption-top table table-sm table-striped small">
+<caption>Arguments of <code>image_detect_world()</code> (generated from the help page of pliman 4.0.0).</caption>
+<colgroup>
+<col style="width: 4%">
+<col style="width: 9%">
+<col style="width: 86%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Argument</th>
+<th style="text-align: left;">Default</th>
+<th style="text-align: left;">Description</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;"><code>img</code></td>
+<td style="text-align: left;"></td>
+<td style="text-align: left;">An <code>Image</code> object, a 2D/3D numeric array, the path (or URL) of an image file, or a list of images. A character vector of paths is processed in batch, as a list.</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>classes</code></td>
+<td style="text-align: left;"><code>c("object")</code></td>
+<td style="text-align: left;">A character vector of object classes or a comma-separated string (e.g.&nbsp;<code>c("dog", "frisbee")</code>).</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>conf_threshold</code></td>
+<td style="text-align: left;"><code>0.25</code></td>
+<td style="text-align: left;">Minimum confidence threshold (default 0.25).</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>iou_threshold</code></td>
+<td style="text-align: left;"><code>0.45</code></td>
+<td style="text-align: left;">IoU threshold for NMS (default 0.45).</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>model</code></td>
+<td style="text-align: left;"><code>"yolov8s-world"</code></td>
+<td style="text-align: left;">Model name or weights path (default <code>"yolov8s-world"</code>).</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>rainbow</code></td>
+<td style="text-align: left;"><code>TRUE</code></td>
+<td style="text-align: left;">Logical. If <code>TRUE</code>, gives each detected object instance a distinct, vibrant color. If <code>FALSE</code> (default), objects of the same class share the exact same color.</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>col</code></td>
+<td style="text-align: left;"><code>NULL</code></td>
+<td style="text-align: left;">Optional color or palette for bounding boxes.</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>lwd</code></td>
+<td style="text-align: left;"><code>2</code></td>
+<td style="text-align: left;">Bounding box line width (default 2).</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>cex</code></td>
+<td style="text-align: left;"><code>1</code></td>
+<td style="text-align: left;">Size factor for bounding box label text (default <code>1.0</code>).</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>pad</code></td>
+<td style="text-align: left;"><code>0</code></td>
+<td style="text-align: left;">Padding multiplier controlling the box padding around label text (default <code>0</code>).</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>bbox</code></td>
+<td style="text-align: left;"><code>TRUE</code></td>
+<td style="text-align: left;">Logical. Whether to draw bounding boxes around detected objects (default <code>TRUE</code>).</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>badge_pad</code></td>
+<td style="text-align: left;"><code>1</code></td>
+<td style="text-align: left;">Padding multiplier controlling the background badge size around label text (default <code>1.0</code>).</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>show_text</code></td>
+<td style="text-align: left;"><code>TRUE</code></td>
+<td style="text-align: left;">Logical. Whether to display text labels on bounding boxes (default <code>TRUE</code>).</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>show_conf</code></td>
+<td style="text-align: left;"><code>TRUE</code></td>
+<td style="text-align: left;">Logical. Whether to display confidence scores in labels (default <code>TRUE</code>).</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>show_class</code></td>
+<td style="text-align: left;"><code>TRUE</code></td>
+<td style="text-align: left;">Logical. Whether to display class names in labels (default <code>TRUE</code>).</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>show_id</code></td>
+<td style="text-align: left;"><code>FALSE</code></td>
+<td style="text-align: left;">Logical. Whether to display object IDs (<code>#1</code>, <code>#2</code>, …) in labels (default <code>FALSE</code>).</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>show_point</code></td>
+<td style="text-align: left;"><code>FALSE</code></td>
+<td style="text-align: left;">Logical. Whether to show a point at the centroid of each detected object. Defaults to <code>FALSE</code>.</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>show_box</code></td>
+<td style="text-align: left;"><code>NULL</code></td>
+<td style="text-align: left;">Logical. Whether to draw bounding boxes. Defaults to <code>NULL</code> (TRUE unless <code>show_point = TRUE</code> and all text displays are <code>FALSE</code>).</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>point_size</code></td>
+<td style="text-align: left;"><code>1</code></td>
+<td style="text-align: left;">Numeric. Size (<code>cex</code>) of the centroid point when <code>show_point = TRUE</code>. Defaults to <code>1</code>.</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>point_pch</code></td>
+<td style="text-align: left;"><code>16</code></td>
+<td style="text-align: left;">Integer. Plotting symbol (<code>pch</code>) for the centroid point. Defaults to <code>16</code> (filled circle).</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>point_col</code></td>
+<td style="text-align: left;"><code>NULL</code></td>
+<td style="text-align: left;">Character. Color of the centroid point. Defaults to <code>NULL</code> (matches the object color / rainbow).</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>badge</code></td>
+<td style="text-align: left;"><code>TRUE</code></td>
+<td style="text-align: left;">Logical. Whether to draw a solid background badge behind label text (default <code>TRUE</code>). If <code>FALSE</code>, only the text is drawn directly.</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>return_features</code></td>
+<td style="text-align: left;"><code>FALSE</code></td>
+<td style="text-align: left;">Logical. If <code>TRUE</code>, extracts deep feature representations for detected bounding boxes and the global image. Attaches <code>"features"</code> (an N D matrix of per-object deep embeddings, 512-D for CLIP or 384-D for DINOv2) and <code>"feature_map"</code> (dense spatial 3-component PCA false-color <code>Image</code>) as attributes to the returned object. Defaults to <code>FALSE</code>.</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>feature_model</code></td>
+<td style="text-align: left;"><code>c("yolo", "clip-vit-b32", "dinov2")</code></td>
+<td style="text-align: left;">Foundation model used for feature representation when <code>return_features = TRUE</code>. Options are <code>"clip-vit-b32"</code> (default, OpenAI CLIP ViT-B/32 producing 512-D semantic embeddings) or <code>"dinov2"</code> (Meta DINOv2-S ViT producing 384-D self-supervised patch embeddings).</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>plot_features</code></td>
+<td style="text-align: left;"><code>FALSE</code></td>
+<td style="text-align: left;">Logical. If <code>TRUE</code> and <code>return_features = TRUE</code>, visualizes the dense spatial PCA feature map. Defaults to <code>FALSE</code>.</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>plot</code></td>
+<td style="text-align: left;"><code>TRUE</code></td>
+<td style="text-align: left;">Logical. If <code>TRUE</code> (default), displays the image with annotated bounding boxes.</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>auto_install</code></td>
+<td style="text-align: left;"><code>TRUE</code></td>
+<td style="text-align: left;">Logical. If <code>TRUE</code>, sets up required Python libraries if not already available.</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>verbose</code></td>
+<td style="text-align: left;"><code>TRUE</code></td>
+<td style="text-align: left;">Logical. Whether to display progress messages.</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>dir</code></td>
+<td style="text-align: left;"><code>pliman_model_dir()</code></td>
+<td style="text-align: left;">Directory where models are stored (default <code>pliman_model_dir()</code>).</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>...</code></td>
+<td style="text-align: left;"></td>
+<td style="text-align: left;">Additional plotting parameters.</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+
+
+<div id="refs" class="references csl-bib-body hanging-indent" data-entry-spacing="0" role="list" style="display: none">
+<div id="ref-akyon2022sahi" class="csl-entry" role="listitem">
+Akyon, Fatih Cagatay, Sinan Onur Altinuc, and Alptekin Temizel. 2022. <span>“Slicing Aided Hyper Inference and Fine-Tuning for Small Object Detection.”</span> In <em>2022 <span>IEEE</span> International Conference on Image Processing (<span>ICIP</span>)</em>, 966–70. <a href="https://doi.org/10.1109/ICIP46590.2022.9897365">https://doi.org/10.1109/ICIP46590.2022.9897365</a>.
+</div>
+<div id="ref-jocher2026yolo26" class="csl-entry" role="listitem">
+Jocher, Glenn, Jing Qiu, Mengyu Liu, Shuai Lyu, Fatih Cagatay Akyon, and Muhammet Esat Kalfaoglu. 2026. <span>“Ultralytics <span>YOLO26</span>: Unified Real-Time End-to-End Vision Models.”</span> <a href="https://doi.org/10.48550/arXiv.2606.03748">https://doi.org/10.48550/arXiv.2606.03748</a>.
+</div>
+</div>
+</section>
+</section>
+
+</main> <!-- /main -->
+<script id="quarto-html-after-body" type="application/javascript">
+window.document.addEventListener("DOMContentLoaded", function (event) {
+  const toggleBodyColorMode = (bsSheetEl) => {
+    const mode = bsSheetEl.getAttribute("data-mode");
+    const bodyEl = window.document.querySelector("body");
+    if (mode === "dark") {
+      bodyEl.classList.add("quarto-dark");
+      bodyEl.classList.remove("quarto-light");
+    } else {
+      bodyEl.classList.add("quarto-light");
+      bodyEl.classList.remove("quarto-dark");
+    }
+  }
+  const toggleBodyColorPrimary = () => {
+    const bsSheetEl = window.document.querySelector("link#quarto-bootstrap");
+    if (bsSheetEl) {
+      toggleBodyColorMode(bsSheetEl);
+    }
+  }
+  toggleBodyColorPrimary();  
+  const icon = "";
+  const anchorJS = new window.AnchorJS();
+  anchorJS.options = {
+    placement: 'right',
+    icon: icon
+  };
+  anchorJS.add('.anchored');
+  const isCodeAnnotation = (el) => {
+    for (const clz of el.classList) {
+      if (clz.startsWith('code-annotation-')) {                     
+        return true;
+      }
+    }
+    return false;
+  }
+  const onCopySuccess = function(e) {
+    // button target
+    const button = e.trigger;
+    // don't keep focus
+    button.blur();
+    // flash "checked"
+    button.classList.add('code-copy-button-checked');
+    var currentTitle = button.getAttribute("title");
+    button.setAttribute("title", "Copied!");
+    let tooltip;
+    if (window.bootstrap) {
+      button.setAttribute("data-bs-toggle", "tooltip");
+      button.setAttribute("data-bs-placement", "left");
+      button.setAttribute("data-bs-title", "Copied!");
+      tooltip = new bootstrap.Tooltip(button, 
+        { trigger: "manual", 
+          customClass: "code-copy-button-tooltip",
+          offset: [0, -8]});
+      tooltip.show();    
+    }
+    setTimeout(function() {
+      if (tooltip) {
+        tooltip.hide();
+        button.removeAttribute("data-bs-title");
+        button.removeAttribute("data-bs-toggle");
+        button.removeAttribute("data-bs-placement");
+      }
+      button.setAttribute("title", currentTitle);
+      button.classList.remove('code-copy-button-checked');
+    }, 1000);
+    // clear code selection
+    e.clearSelection();
+  }
+  const getTextToCopy = function(trigger) {
+      const codeEl = trigger.previousElementSibling.cloneNode(true);
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+  }
+  const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+    text: getTextToCopy
+  });
+  clipboard.on('success', onCopySuccess);
+  if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+    // For code content inside modals, clipBoardJS needs to be initialized with a container option
+    // TODO: Check when it could be a function (https://github.com/zenorocha/clipboard.js/issues/860)
+    const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+      text: getTextToCopy,
+      container: window.document.getElementById('quarto-embedded-source-code-modal')
+    });
+    clipboardModal.on('success', onCopySuccess);
+  }
+    var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+    var mailtoRegex = new RegExp(/^mailto:/);
+      var filterRegex = new RegExp("https:\/\/nepem-ufsc\.github\.io\/pliman_dl\/");
+    var isInternal = (href) => {
+        return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+    }
+    // Inspect non-navigation links and adorn them if external
+ 	var links = window.document.querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+    for (var i=0; i<links.length; i++) {
+      const link = links[i];
+      if (!isInternal(link.href)) {
+        // undo the damage that might have been done by quarto-nav.js in the case of
+        // links that we want to consider external
+        if (link.dataset.originalHref !== undefined) {
+          link.href = link.dataset.originalHref;
+        }
+          // target, if specified
+          link.setAttribute("target", "_blank");
+          if (link.getAttribute("rel") === null) {
+            link.setAttribute("rel", "noopener");
+          }
+      }
+    }
+  function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+    const config = {
+      allowHTML: true,
+      maxWidth: 500,
+      delay: 100,
+      arrow: false,
+      appendTo: function(el) {
+          return el.parentElement;
+      },
+      interactive: true,
+      interactiveBorder: 10,
+      theme: 'quarto',
+      placement: 'bottom-start',
+    };
+    if (contentFn) {
+      config.content = contentFn;
+    }
+    if (onTriggerFn) {
+      config.onTrigger = onTriggerFn;
+    }
+    if (onUntriggerFn) {
+      config.onUntrigger = onUntriggerFn;
+    }
+    window.tippy(el, config); 
+  }
+  const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+  for (var i=0; i<noterefs.length; i++) {
+    const ref = noterefs[i];
+    tippyHover(ref, function() {
+      // use id or data attribute instead here
+      let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+      try { href = new URL(href).hash; } catch {}
+      const id = href.replace(/^#\/?/, "");
+      const note = window.document.getElementById(id);
+      if (note) {
+        return note.innerHTML;
+      } else {
+        return "";
+      }
+    });
+  }
+  const xrefs = window.document.querySelectorAll('a.quarto-xref');
+  const processXRef = (id, note) => {
+    // Strip column container classes
+    const stripColumnClz = (el) => {
+      el.classList.remove("page-full", "page-columns");
+      if (el.children) {
+        for (const child of el.children) {
+          stripColumnClz(child);
+        }
+      }
+    }
+    stripColumnClz(note)
+    if (id === null || id.startsWith('sec-')) {
+      // Special case sections, only their first couple elements
+      const container = document.createElement("div");
+      if (note.children && note.children.length > 2) {
+        container.appendChild(note.children[0].cloneNode(true));
+        for (let i = 1; i < note.children.length; i++) {
+          const child = note.children[i];
+          if (child.tagName === "P" && child.innerText === "") {
+            continue;
+          } else {
+            container.appendChild(child.cloneNode(true));
+            break;
+          }
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(container);
+        }
+        return container.innerHTML
+      } else {
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        return note.innerHTML;
+      }
+    } else {
+      // Remove any anchor links if they are present
+      const anchorLink = note.querySelector('a.anchorjs-link');
+      if (anchorLink) {
+        anchorLink.remove();
+      }
+      if (window.Quarto?.typesetMath) {
+        window.Quarto.typesetMath(note);
+      }
+      // TODO in 1.5, we should make sure this works without a callout special case
+      if (note.classList.contains("callout")) {
+        return note.outerHTML;
+      } else {
+        return note.innerHTML;
+      }
+    }
+  }
+  for (var i=0; i<xrefs.length; i++) {
+    const xref = xrefs[i];
+    tippyHover(xref, undefined, function(instance) {
+      instance.disable();
+      let url = xref.getAttribute('href');
+      let hash = undefined; 
+      if (url.startsWith('#')) {
+        hash = url;
+      } else {
+        try { hash = new URL(url).hash; } catch {}
+      }
+      if (hash) {
+        const id = hash.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note !== null) {
+          try {
+            const html = processXRef(id, note.cloneNode(true));
+            instance.setContent(html);
+          } finally {
+            instance.enable();
+            instance.show();
+          }
+        } else {
+          // See if we can fetch this
+          fetch(url.split('#')[0])
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.getElementById(id);
+            if (note !== null) {
+              const html = processXRef(id, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      } else {
+        // See if we can fetch a full url (with no hash to target)
+        // This is a special case and we should probably do some content thinning / targeting
+        fetch(url)
+        .then(res => res.text())
+        .then(html => {
+          const parser = new DOMParser();
+          const htmlDoc = parser.parseFromString(html, "text/html");
+          const note = htmlDoc.querySelector('main.content');
+          if (note !== null) {
+            // This should only happen for chapter cross references
+            // (since there is no id in the URL)
+            // remove the first header
+            if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+              note.children[0].remove();
+            }
+            const html = processXRef(null, note);
+            instance.setContent(html);
+          } 
+        }).finally(() => {
+          instance.enable();
+          instance.show();
+        });
+      }
+    }, function(instance) {
+    });
+  }
+      let selectedAnnoteEl;
+      const selectorForAnnotation = ( cell, annotation) => {
+        let cellAttr = 'data-code-cell="' + cell + '"';
+        let lineAttr = 'data-code-annotation="' +  annotation + '"';
+        const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+        return selector;
+      }
+      const selectCodeLines = (annoteEl) => {
+        const doc = window.document;
+        const targetCell = annoteEl.getAttribute("data-target-cell");
+        const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+        const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+        const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+        const lineIds = lines.map((line) => {
+          return targetCell + "-" + line;
+        })
+        let top = null;
+        let height = null;
+        let parent = null;
+        if (lineIds.length > 0) {
+            //compute the position of the single el (top and bottom and make a div)
+            const el = window.document.getElementById(lineIds[0]);
+            top = el.offsetTop;
+            height = el.offsetHeight;
+            parent = el.parentElement.parentElement;
+          if (lineIds.length > 1) {
+            const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+            const bottom = lastEl.offsetTop + lastEl.offsetHeight;
+            height = bottom - top;
+          }
+          if (top !== null && height !== null && parent !== null) {
+            // cook up a div (if necessary) and position it 
+            let div = window.document.getElementById("code-annotation-line-highlight");
+            if (div === null) {
+              div = window.document.createElement("div");
+              div.setAttribute("id", "code-annotation-line-highlight");
+              div.style.position = 'absolute';
+              parent.appendChild(div);
+            }
+            div.style.top = top - 2 + "px";
+            div.style.height = height + 4 + "px";
+            div.style.left = 0;
+            let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+            if (gutterDiv === null) {
+              gutterDiv = window.document.createElement("div");
+              gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+              gutterDiv.style.position = 'absolute';
+              const codeCell = window.document.getElementById(targetCell);
+              const gutter = codeCell.querySelector('.code-annotation-gutter');
+              gutter.appendChild(gutterDiv);
+            }
+            gutterDiv.style.top = top - 2 + "px";
+            gutterDiv.style.height = height + 4 + "px";
+          }
+          selectedAnnoteEl = annoteEl;
+        }
+      };
+      const unselectCodeLines = () => {
+        const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+        elementsIds.forEach((elId) => {
+          const div = window.document.getElementById(elId);
+          if (div) {
+            div.remove();
+          }
+        });
+        selectedAnnoteEl = undefined;
+      };
+        // Handle positioning of the toggle
+    window.addEventListener(
+      "resize",
+      throttle(() => {
+        elRect = undefined;
+        if (selectedAnnoteEl) {
+          selectCodeLines(selectedAnnoteEl);
+        }
+      }, 10)
+    );
+    function throttle(fn, ms) {
+    let throttle = false;
+    let timer;
+      return (...args) => {
+        if(!throttle) { // first call gets through
+            fn.apply(this, args);
+            throttle = true;
+        } else { // all the others get throttled
+            if(timer) clearTimeout(timer); // cancel #2
+            timer = setTimeout(() => {
+              fn.apply(this, args);
+              timer = throttle = false;
+            }, ms);
+        }
+      };
+    }
+      // Attach click handler to the DT
+      const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+      for (const annoteDlNode of annoteDls) {
+        annoteDlNode.addEventListener('click', (event) => {
+          const clickedEl = event.target;
+          if (clickedEl !== selectedAnnoteEl) {
+            unselectCodeLines();
+            const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+            if (activeEl) {
+              activeEl.classList.remove('code-annotation-active');
+            }
+            selectCodeLines(clickedEl);
+            clickedEl.classList.add('code-annotation-active');
+          } else {
+            // Unselect the line
+            unselectCodeLines();
+            clickedEl.classList.remove('code-annotation-active');
+          }
+        });
+      }
+  const findCites = (el) => {
+    const parentEl = el.parentElement;
+    if (parentEl) {
+      const cites = parentEl.dataset.cites;
+      if (cites) {
+        return {
+          el,
+          cites: cites.split(' ')
+        };
+      } else {
+        return findCites(el.parentElement)
+      }
+    } else {
+      return undefined;
+    }
+  };
+  var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+  for (var i=0; i<bibliorefs.length; i++) {
+    const ref = bibliorefs[i];
+    const citeInfo = findCites(ref);
+    if (citeInfo) {
+      tippyHover(citeInfo.el, function() {
+        var popup = window.document.createElement('div');
+        citeInfo.cites.forEach(function(cite) {
+          var citeDiv = window.document.createElement('div');
+          citeDiv.classList.add('hanging-indent');
+          citeDiv.classList.add('csl-entry');
+          var biblioDiv = window.document.getElementById('ref-' + cite);
+          if (biblioDiv) {
+            citeDiv.innerHTML = biblioDiv.innerHTML;
+          }
+          popup.appendChild(citeDiv);
+        });
+        return popup.innerHTML;
+      });
+    }
+  }
+});
+</script>
+<nav class="page-navigation">
+  <div class="nav-page nav-page-previous">
+      <a href="./02-salient.html" class="pagination-link" aria-label="Salient segmentation">
+        <i class="bi bi-arrow-left-short"></i> <span class="nav-page-text"><span class="chapter-number">2</span>&nbsp; <span class="chapter-title">Salient segmentation</span></span>
+      </a>          
+  </div>
+  <div class="nav-page nav-page-next">
+      <a href="./04-segmentation.html" class="pagination-link" aria-label="Segmentation">
+        <span class="nav-page-text"><span class="chapter-number">4</span>&nbsp; <span class="chapter-title">Segmentation</span></span> <i class="bi bi-arrow-right-short"></i>
+      </a>
+  </div>
+</nav>
+</div> <!-- /content -->
+
+
+
+
+<footer class="footer"><div class="nav-footer"><div class="nav-footer-center"><div class="toc-actions d-sm-block d-md-none"><ul><li><a href="https://github.com/NEPEM-UFSC/pliman_dl/issues/new" class="toc-action"><i class="bi bi-github"></i>Report an issue</a></li></ul></div></div></div></footer></body></html>

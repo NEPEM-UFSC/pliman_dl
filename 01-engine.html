@@ -1,0 +1,1502 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.5.57">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+
+<title>1&nbsp; The inference engine – Native deep learning in R with pliman 4.0</title>
+<style>
+code{white-space: pre-wrap;}
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: min(4vw, 1.5em);}
+div.column{flex: auto; overflow-x: auto;}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+/* CSS for syntax highlighting */
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { display: inline-block; text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+  }
+pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+</style>
+
+
+<script src="site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="site_libs/quarto-nav/headroom.min.js"></script>
+<script src="site_libs/clipboard/clipboard.min.js"></script>
+<script src="site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="site_libs/quarto-search/fuse.min.js"></script>
+<script src="site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="./">
+<link href="./02-salient.html" rel="next">
+<link href="./index.html" rel="prev">
+<script src="site_libs/quarto-html/quarto.js"></script>
+<script src="site_libs/quarto-html/popper.min.js"></script>
+<script src="site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="site_libs/quarto-html/anchor.min.js"></script>
+<link href="site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="site_libs/quarto-html/quarto-syntax-highlighting.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<script src="site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="site_libs/bootstrap/bootstrap.min.css" rel="stylesheet" id="quarto-bootstrap" data-mode="light">
+<script id="quarto-search-options" type="application/json">{
+  "location": "sidebar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "start",
+  "type": "textbox",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "show-item-context": false,
+  "language": {
+    "search-no-results-text": "No results",
+    "search-matching-documents-text": "matching documents",
+    "search-copy-link-title": "Copy link to search",
+    "search-hide-matches-text": "Hide additional matches",
+    "search-more-match-text": "more match in this document",
+    "search-more-matches-text": "more matches in this document",
+    "search-clear-button-title": "Clear",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "Cancel",
+    "search-submit-button-title": "Submit",
+    "search-label": "Search"
+  }
+}</script>
+<script src="site_libs/quarto-diagram/mermaid.min.js"></script>
+<script src="site_libs/quarto-diagram/mermaid-init.js"></script>
+<link href="site_libs/quarto-diagram/mermaid.css" rel="stylesheet">
+<link href="site_libs/pagedtable-1.1/css/pagedtable.css" rel="stylesheet">
+
+<script src="site_libs/pagedtable-1.1/js/pagedtable.js"></script>
+
+
+  <script src="https://cdnjs.cloudflare.com/polyfill/v3/polyfill.min.js?features=es6"></script>
+  <script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml-full.js" type="text/javascript"></script>
+
+<script type="text/javascript">
+const typesetMath = (el) => {
+  if (window.MathJax) {
+    // MathJax Typeset
+    window.MathJax.typeset([el]);
+  } else if (window.katex) {
+    // KaTeX Render
+    var mathElements = el.getElementsByClassName("math");
+    var macros = [];
+    for (var i = 0; i < mathElements.length; i++) {
+      var texText = mathElements[i].firstChild;
+      if (mathElements[i].tagName == "SPAN") {
+        window.katex.render(texText.data, mathElements[i], {
+          displayMode: mathElements[i].classList.contains('display'),
+          throwOnError: false,
+          macros: macros,
+          fleqn: false
+        });
+      }
+    }
+  }
+}
+window.Quarto = {
+  typesetMath
+};
+</script>
+
+</head>
+
+<body class="nav-sidebar floating">
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top">
+  <nav class="quarto-secondary-nav">
+    <div class="container-fluid d-flex">
+      <button type="button" class="quarto-btn-toggle btn" data-bs-toggle="collapse" role="button" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+        <i class="bi bi-layout-text-sidebar-reverse"></i>
+      </button>
+        <nav class="quarto-page-breadcrumbs" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="./01-engine.html">The engine</a></li><li class="breadcrumb-item"><a href="./01-engine.html"><span class="chapter-number">1</span>&nbsp; <span class="chapter-title">The inference engine</span></a></li></ol></nav>
+        <a class="flex-grow-1" role="navigation" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">      
+        </a>
+      <button type="button" class="btn quarto-search-button" aria-label="Search" onclick="window.quartoOpenSearch();">
+        <i class="bi bi-search"></i>
+      </button>
+    </div>
+  </nav>
+</header>
+<!-- content -->
+<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article">
+<!-- sidebar -->
+  <nav id="quarto-sidebar" class="sidebar collapse collapse-horizontal quarto-sidebar-collapse-item sidebar-navigation floating overflow-auto">
+    <div class="pt-lg-2 mt-2 text-left sidebar-header">
+    <div class="sidebar-title mb-0 py-0">
+      <a href="./">Native deep learning in R with pliman 4.0</a> 
+        <div class="sidebar-tools-main">
+    <a href="https://github.com/NEPEM-UFSC/pliman_dl" title="Source Code" class="quarto-navigation-tool px-1" aria-label="Source Code"><i class="bi bi-github"></i></a>
+</div>
+    </div>
+      </div>
+        <div class="mt-2 flex-shrink-0 align-items-center">
+        <div class="sidebar-search">
+        <div id="quarto-search" class="" title="Search"></div>
+        </div>
+        </div>
+    <div class="sidebar-menu-container"> 
+    <ul class="list-unstyled mt-1">
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Preface</span></a>
+  </div>
+</li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="true">
+ <span class="menu-text">The engine</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-1" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./01-engine.html" class="sidebar-item-text sidebar-link active">
+ <span class="menu-text"><span class="chapter-number">1</span>&nbsp; <span class="chapter-title">The inference engine</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="true">
+ <span class="menu-text">Tasks</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-2" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./02-salient.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">2</span>&nbsp; <span class="chapter-title">Salient segmentation</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./03-detection.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">3</span>&nbsp; <span class="chapter-title">Object detection</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./04-segmentation.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">4</span>&nbsp; <span class="chapter-title">Segmentation</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./05-prompted.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">5</span>&nbsp; <span class="chapter-title">Prompted segmentation</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./06-review.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">6</span>&nbsp; <span class="chapter-title">Reviewing predictions</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" role="navigation" aria-expanded="true">
+ <span class="menu-text">Custom models</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-3" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./07-dataset.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">7</span>&nbsp; <span class="chapter-title">Building datasets</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./08-training.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">8</span>&nbsp; <span class="chapter-title">Training custom models</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-4" role="navigation" aria-expanded="true">
+ <span class="menu-text">Video and beyond</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-4" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-4" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./09-video.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">9</span>&nbsp; <span class="chapter-title">Video and tracking</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./10-auxiliary.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">10</span>&nbsp; <span class="chapter-title">Auxiliary pipelines</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-5" role="navigation" aria-expanded="true">
+ <span class="menu-text">Evidence and reference</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-5" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-5" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./11-benchmark.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">11</span>&nbsp; <span class="chapter-title">Benchmark against Python</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./12-reproducibility.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">12</span>&nbsp; <span class="chapter-title">Reproducibility and reference</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./references.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">References</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+    </ul>
+    </div>
+</nav>
+<div id="quarto-sidebar-glass" class="quarto-sidebar-collapse-item" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item"></div>
+<!-- margin-sidebar -->
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+        <nav id="TOC" role="doc-toc" class="toc-active">
+    <h2 id="toc-title">Table of contents</h2>
+   
+  <ul>
+  <li><a href="#sec-article-layers" id="toc-sec-article-layers" class="nav-link active" data-scroll-target="#sec-article-layers"><span class="header-section-number">1.1</span> How a call runs through the engine</a></li>
+  <li><a href="#sec-article-tasks" id="toc-sec-article-tasks" class="nav-link" data-scroll-target="#sec-article-tasks"><span class="header-section-number">1.2</span> One image, eight questions</a></li>
+  <li><a href="#sec-design" id="toc-sec-design" class="nav-link" data-scroll-target="#sec-design"><span class="header-section-number">1.3</span> Design rationale and execution model</a>
+  <ul class="collapse">
+  <li><a href="#sec-barrier" id="toc-sec-barrier" class="nav-link" data-scroll-target="#sec-barrier"><span class="header-section-number">1.3.1</span> The dependency barrier in reproducible bioimage analysis</a></li>
+  <li><a href="#sec-principles" id="toc-sec-principles" class="nav-link" data-scroll-target="#sec-principles"><span class="header-section-number">1.3.2</span> Design principles</a></li>
+  <li><a href="#sec-engine" id="toc-sec-engine" class="nav-link" data-scroll-target="#sec-engine"><span class="header-section-number">1.3.3</span> The embedded inference engine</a></li>
+  </ul></li>
+  <li><a href="#sec-install" id="toc-sec-install" class="nav-link" data-scroll-target="#sec-install"><span class="header-section-number">1.4</span> Installation, hardware verification and performance baseline</a>
+  <ul class="collapse">
+  <li><a href="#sec-onnx-setup" id="toc-sec-onnx-setup" class="nav-link" data-scroll-target="#sec-onnx-setup"><span class="header-section-number">1.4.1</span> One-step environment configuration</a></li>
+  <li><a href="#sec-model-cache" id="toc-sec-model-cache" class="nav-link" data-scroll-target="#sec-model-cache"><span class="header-section-number">1.4.2</span> The model cache</a></li>
+  <li><a href="#sec-gpu-info" id="toc-sec-gpu-info" class="nav-link" data-scroll-target="#sec-gpu-info"><span class="header-section-number">1.4.3</span> Graphics hardware inventory</a></li>
+  <li><a href="#sec-session-control" id="toc-sec-session-control" class="nav-link" data-scroll-target="#sec-session-control"><span class="header-section-number">1.4.4</span> Inspecting and controlling the session cache</a></li>
+  <li><a href="#sec-benchmarking" id="toc-sec-benchmarking" class="nav-link" data-scroll-target="#sec-benchmarking"><span class="header-section-number">1.4.5</span> Performance baseline and benchmarking protocol</a></li>
+  <li><a href="#sec-daemons" id="toc-sec-daemons" class="nav-link" data-scroll-target="#sec-daemons"><span class="header-section-number">1.4.6</span> Parallel batch execution</a></li>
+  </ul></li>
+  <li><a href="#sec-args-engine" id="toc-sec-args-engine" class="nav-link" data-scroll-target="#sec-args-engine"><span class="header-section-number">1.5</span> Argument reference</a>
+  <ul class="collapse">
+  <li><a href="#sec-args-onnx-setup" id="toc-sec-args-onnx-setup" class="nav-link" data-scroll-target="#sec-args-onnx-setup"><span class="header-section-number">1.5.1</span> <code>onnx_setup()</code></a></li>
+  <li><a href="#sec-args-pliman-download-model" id="toc-sec-args-pliman-download-model" class="nav-link" data-scroll-target="#sec-args-pliman-download-model"><span class="header-section-number">1.5.2</span> <code>pliman_download_model()</code></a></li>
+  <li><a href="#sec-args-yolo-benchmark" id="toc-sec-args-yolo-benchmark" class="nav-link" data-scroll-target="#sec-args-yolo-benchmark"><span class="header-section-number">1.5.3</span> <code>yolo_benchmark()</code></a></li>
+  </ul></li>
+  </ul>
+<div class="toc-actions"><ul><li><a href="https://github.com/NEPEM-UFSC/pliman_dl/issues/new" class="toc-action"><i class="bi bi-github"></i>Report an issue</a></li></ul></div></nav>
+    </div>
+<!-- main -->
+<main class="content" id="quarto-document-content">
+
+<header id="title-block-header" class="quarto-title-block default"><nav class="quarto-page-breadcrumbs quarto-title-breadcrumbs d-none d-lg-block" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="./01-engine.html">The engine</a></li><li class="breadcrumb-item"><a href="./01-engine.html"><span class="chapter-number">1</span>&nbsp; <span class="chapter-title">The inference engine</span></a></li></ol></nav>
+<div class="quarto-title">
+<h1 class="title"><span id="sec-engine-chapter" class="quarto-section-identifier"><span class="chapter-number">1</span>&nbsp; <span class="chapter-title">The inference engine</span></span></h1>
+</div>
+
+
+
+<div class="quarto-title-meta">
+
+    
+  
+    
+  </div>
+  
+
+
+</header>
+
+
+<section id="sec-article-layers" class="level2" data-number="1.1">
+<h2 data-number="1.1" class="anchored" data-anchor-id="sec-article-layers"><span class="header-section-number">1.1</span> How a call runs through the engine</h2>
+<p>Figure 1 of the article summarizes how a deep learning call travels through <strong>pliman</strong> 4.0. The design separates three execution layers: R, a compiled C++/OpenMP engine accessed through <code>Rcpp</code>, and the ONNX Runtime library. Each layer does what it is best at: R handles the user interface, model management and result objects; C++ handles every pixel- and tensor-level operation; and ONNX Runtime runs the neural network on the available hardware.</p>
+<p>In the R layer, a task function (step 1 in Fig. 1 of the article; <em>e.g.</em>, <code>image_detect_dl()</code> or <code>image_segment_dl()</code>) receives a single image, a video file or camera stream, or a folder of images, and resolves the requested model from its short name (step 2). Model files are downloaded once into a local model directory (<code>pliman_model_dir()</code>) and reused offline afterwards. For very large images, the user can opt for sliced inference (step 3), in which the image is split into overlapping tiles plus an optional whole-image pass (<a href="03-detection.html#sec-sahi" class="quarto-xref"><span>Section 3.7</span></a>).</p>
+<p>All numerically intensive work runs in the second layer, compiled C++ code parallelized with OpenMP. <strong>pliman</strong> stores images as <span class="math inline">\([\text{width}, \text{height}, \text{channel}]\)</span> arrays, following the <code>EBImage</code> convention, whereas ONNX models expect <span class="math inline">\([N, C, H, W]\)</span> tensors. The pre-processing step (step 4) therefore resizes the image (with letterboxing when the model requires it), normalizes the pixel values and transposes the axes in a single pass. Raw network outputs return to C++ for post-processing (step 6): box decoding, non-maximum suppression or merging, mask assembly and up-sampling, contour extraction and, for video, multi-object tracking, after which the next frame re-enters the same inference session.</p>
+<p>In the third layer, inference runs in an ONNX Runtime session (step 5). ONNX Runtime is not linked when the package is built: its shared library is installed once with <code>onnx_setup()</code> and loaded at run time through its C API. This keeps the R package independent of the runtime version and lets the same code run on the CPU or on GPUs through DirectML (Windows), CUDA and TensorRT (NVIDIA), CoreML (Apple silicon) or OpenVINO (Intel), falling back to the CPU when a GPU provider cannot be used. Because creating a session, and compiling its graph on a GPU, is the most expensive part of a call, sessions are kept in memory in a least-recently-used cache (<code>pliman_max_sessions()</code>), and optimized CPU graphs can also be cached on disk (<code>pliman_onnx_graph_cache()</code>). Only the first call to a model pays the loading cost; subsequent images, tiles and video frames reuse the same session.</p>
+<p>Results return to R as ordinary objects (step 7): data frames of boxes with labels and scores, label masks, polygon contours and per-class counts, which also carry the image and the plotting settings so that <code>plot()</code> can redraw them with different options. These outputs (step 8) feed <strong>pliman</strong>’s morphometric and phytopathometric functions, publication figures, or new training datasets. The last case closes the loop shown on the right of Fig. 1 of the article: the dataset tools (automatic labeling, interactive review, augmentation and tiling) support training custom detectors, which are exported to ONNX (optionally with FP16 or INT8 weights) and join the model zoo, becoming available to every task function in the same way as the pre-trained models.</p>
+</section>
+<section id="sec-article-tasks" class="level2" data-number="1.2">
+<h2 data-number="1.2" class="anchored" data-anchor-id="sec-article-tasks"><span class="header-section-number">1.2</span> One image, eight questions</h2>
+<p>The engine of Fig. 1 of the article is shared by a set of task modules, each answering a different question about an image. Fig. 2 of the article applies eight of them to the same scene, a synthetic rural photograph with people, cattle, dogs, vehicles, grass, trees, a road and sky, chosen because a single image then contains both countable objects and continuous surfaces. Each card gives the question the task answers, the call that produced the panel and what the result contains. The cards are grouped by the kind of answer they return, which is also the order in which the modules are presented in the following sections.</p>
+<p>The first group isolates the foreground or the objects. Salient segmentation (panel 1; <code>image_segment_dl()</code> and <code>image_binary_dl()</code> with U<span class="math inline">\(^2\)</span>-Net, RMBG-1.4/2.0, BEN2, BiRefNet or IS-Net) asks only <em>what is the main object</em> and returns one binary mask, an RGBA cut-out and the contour, without class labels; in a crowded scene such as this one, <em>main</em> is whatever the network judges most prominent, here the cow and the person standing behind it at the center of the frame, while the other people and animals are left out. Object detection (panel 2; <code>image_detect_dl()</code> and its sliced version <code>image_detect_sahi()</code>, with YOLO26, YOLO-World or YOLO-NAS) returns one labeled box per object, which is enough for counting. Instance segmentation (panel 3; YOLO26-seg or StarDist) adds the pixels of each object and, from them, 36 size and shape descriptors per object. Pose estimation (panel 4; <code>image_pose_dl()</code> with <code>yolo26*-pose</code> models) goes one level further inside each person and locates 17 body keypoints. The four panels form a hierarchy in which each answer contains the previous one: the same 17 objects are boxed in panel 2 and outlined in panel 3, and the 5 people of panel 4 are the 5 people of panels 2 and 3.</p>
+<p>The second group describes every pixel. Semantic segmentation (panel 5; <code>image_segment_dl()</code> with <code>-sem</code> models) assigns a class to each pixel but does not separate individuals, so cover fractions are immediate but animals or plants that touch merge into one region. Panoptic segmentation (panel 6; <code>image_panoptic_dl()</code> with Mask2Former) removes this limitation: countable objects keep their own masks, while grass, trees, road, dirt and sky become one region each. The two pixel-level panels also show how much the answer depends on the vocabulary of the training data. The semantic weights follow the urban Cityscapes classes and have no animals, so the cattle and dogs of panel 5 are mapped to the nearest known class, whereas the COCO vocabulary of panel 6 contains animals and labels them correctly (Case Study 3 of the article). Depth estimation (panel 7; <code>image_depth_dl()</code> with Depth Anything V2) answers a geometric rather than a semantic question, <em>how far is each pixel</em>, and returns a relative depth map in which the people and animals in the foreground stand out from the pasture and the horizon. Finally, prompted segmentation (panel 8; <code>image_segment_dl()</code> with Grounded-SAM, SAM 2.1 or PerSAM) does not depend on a fixed list of classes: the user describes the target, here with the word <em>“dog”</em>, and the masks can be exported directly as YOLO labels (<code>yolo_dataset_export()</code>) to train a specialized model.</p>
+<p>Three practical points follow from the figure. First, all tasks share one syntax, an <code>Image</code> object and a model short name; changing the analysis means changing the <code>model</code> argument, or the function, not the workflow, and every result returns as a data frame plus a label image or map that <code>plot()</code> redraws and that downstream <strong>pliman</strong> functions accept. Second, the tasks are not interchangeable: the question of the study, not the most recent architecture, should decide the module. Counting plants or animals needs detection; measuring organs needs instance masks; estimating cover needs a pixel-level class map; and a scene that requires both counts and cover is the case for panoptic segmentation. A richer answer also costs more: the panoptic model runs at <span class="math inline">\(1024 \times 1024\)</span> px and is several times slower than the YOLO models (<a href="04-segmentation.html#sec-panoptic" class="quarto-xref"><span>Section 4.4</span></a>). Third, every panel reflects the training data of a generic model. The objects found, and their labels, depend on the classes the model knows and on its thresholds, and a prompted model depends on the wording of the prompt: in preliminary tests, a broader prompt such as <em>“animal”</em> also returned the airplane. The panels therefore demonstrate the interface and the kind of output of each module, not its accuracy for agronomic targets, which requires models trained or prompted for the target material and validation against manual measurements (Section 3 of the article). Video tracking, scene text recognition and image restoration, which use the same engine but operate on video streams or as auxiliary steps, are described in <a href="09-video.html" class="quarto-xref"><span>Chapter 9</span></a>.</p>
+</section>
+<section id="sec-design" class="level2" data-number="1.3">
+<h2 data-number="1.3" class="anchored" data-anchor-id="sec-design"><span class="header-section-number">1.3</span> Design rationale and execution model</h2>
+<section id="sec-barrier" class="level3" data-number="1.3.1">
+<h3 data-number="1.3.1" class="anchored" data-anchor-id="sec-barrier"><span class="header-section-number">1.3.1</span> The dependency barrier in reproducible bioimage analysis</h3>
+<p>Deep learning has become indispensable to quantitative phenotyping, but deploying it from R has historically required bridging into the Python scientific stack. The conventional route — <code>reticulate</code> binding to PyTorch, TensorFlow, or Ultralytics — imposes a dependency chain whose failure modes are familiar to anyone who maintains analytical pipelines across more than one machine:</p>
+<ol type="1">
+<li><strong>Environment drift.</strong> A Conda or <code>venv</code> environment that resolves correctly today may resolve differently in six months, because transitive dependency pins are rarely complete. Analyses that were reproducible at submission can fail at revision.</li>
+<li><strong>Driver and toolkit coupling.</strong> GPU execution through CUDA couples the analysis to a specific combination of driver version, CUDA toolkit, cuDNN build, and framework build. Mismatches produce errors that are opaque to domain scientists.</li>
+<li><strong>Vendor lock-in.</strong> CUDA-based stacks exclude AMD and Intel GPUs entirely, which are common in the institutional laptops and workstations available to field-oriented research groups.</li>
+<li><strong>Institutional friction.</strong> Installing a Python toolchain is frequently blocked on managed or shared computers, precisely the machines on which teaching and collaborative analysis occur.</li>
+<li><strong>Reviewer burden.</strong> A reviewer asked to verify an analysis must reconstruct the entire environment before executing a single line of code.</li>
+</ol>
+<p>The consequence is not merely inconvenience. It is a systematic bias in which computational methods are adopted by groups with dedicated informatics support and remain inaccessible to others, and in which published pipelines decay faster than the papers that describe them.</p>
+</section>
+<section id="sec-principles" class="level3" data-number="1.3.2">
+<h3 data-number="1.3.2" class="anchored" data-anchor-id="sec-principles"><span class="header-section-number">1.3.2</span> Design principles</h3>
+<p>The deep-learning stack in <strong>pliman</strong> was built around five commitments.</p>
+<p><strong>Inference requires nothing beyond the R package.</strong> The ONNX Runtime inference engine is implemented as C++ compiled into the package itself. Running a foundation model requires <code>install.packages("pliman")</code> and nothing else. There is no Python interpreter, no Conda environment, no <code>reticulate</code> dependency, and no separately installed CUDA toolkit anywhere in the inference path.</p>
+<p><strong>Model weights are data, not code.</strong> Weights are distributed as ONNX graphs, downloaded on demand, and cached per user (<a href="#sec-model-cache" class="quarto-xref"><span>Section 1.4.2</span></a>). A model is identified by a short stable name; the same name resolves to the same weights on every machine, which makes a published analysis script portable without bundling hundreds of megabytes alongside it.</p>
+<p><strong>Heavy computation belongs in C++.</strong> Preprocessing, tensor conversion, mask decoding, non-maximum suppression, contour extraction, morphometry, tracking, and video frame handling are all implemented in compiled code and parallelized with OpenMP. R orchestrates; it does not iterate over pixels.</p>
+<p><strong>The annotation bottleneck is a first-class problem.</strong> For most research groups the binding constraint is not model architecture but the cost of producing labelled data. A substantial part of the framework (<a href="07-dataset.html" class="quarto-xref"><span>Chapter 7</span></a>) is therefore devoted to reducing annotation from hours of manual box-drawing to a small number of guided clicks, followed by auditable review.</p>
+<p><strong>Capabilities are stated honestly.</strong> Acceleration availability depends on the operating system and hardware. <a href="#sec-execution-providers" class="quarto-xref"><span>Section 1.3.3.4</span></a> states exactly what is and is not supported, because documentation that overstates hardware support produces irreproducible timings and misleads readers planning hardware purchases.</p>
+</section>
+<section id="sec-engine" class="level3" data-number="1.3.3">
+<h3 data-number="1.3.3" class="anchored" data-anchor-id="sec-engine"><span class="header-section-number">1.3.3</span> The embedded inference engine</h3>
+<p>Inference is executed by Microsoft ONNX Runtime, loaded dynamically at first use from a shared library in the package’s own cache directory and accessed through its stable C API. Loading is dynamic rather than compile-time: the package builds and installs without the runtime present, and the runtime is fetched on demand by <code>onnx_setup()</code> (<a href="#sec-onnx-setup" class="quarto-xref"><span>Section 1.4.1</span></a>). The design has several consequences worth understanding, because they govern observed performance.</p>
+<section id="sec-session-cache" class="level4">
+<h4 class="anchored" data-anchor-id="sec-session-cache">Session caching and reuse</h4>
+<p>Constructing an ONNX Runtime session is expensive: the graph is parsed, optimized, and — on GPU execution providers — compiled into device kernels. For a large model this can take several seconds, which would dominate per-image cost in a batch of hundreds of images and make per-frame cost prohibitive in video.</p>
+<p><strong>pliman</strong> therefore maintains a process-wide cache of live sessions keyed by the model path, the requested thread count, and the target device. Repeated calls with the same configuration reuse the warm session. The cache is managed as a least-recently-used (LRU) structure whose capacity defaults to eight sessions and is configurable (<a href="#sec-session-control" class="quarto-xref"><span>Section 1.4.4</span></a>), allowing several models — for instance a detector, a segmenter, and an embedding backbone used in the same composite workflow — to remain resident simultaneously. Sessions are invalidated automatically when the underlying weight file changes on disk, so re-exporting a model during development does not silently reuse stale weights.</p>
+<p>A practical implication: the first call to a given model in a session is markedly slower than subsequent calls. Benchmarks that fail to discard this first call systematically overestimate per-image cost (<a href="#sec-benchmarking" class="quarto-xref"><span>Section 1.4.5</span></a>).</p>
+</section>
+<section id="sec-warmup" class="level4">
+<h4 class="anchored" data-anchor-id="sec-warmup">Graph optimization and warm-up</h4>
+<p>Sessions are created with full graph optimization enabled, which fuses operators and eliminates redundant computation. On GPU sessions whose input dimensions are fully static, a single inference pass on a zero-filled tensor is executed at session creation so that device kernel compilation and memory allocation occur at load time rather than inflating the first real inference. This matters most in video, where an uncompiled kernel on the first frame would otherwise appear as a spurious latency spike in the reported frame rate.</p>
+</section>
+<section id="sec-threads" class="level4">
+<h4 class="anchored" data-anchor-id="sec-threads">Thread model</h4>
+<p>CPU execution is multi-threaded within each operator. The <code>threads</code> argument present throughout the deep-learning functions maps to the runtime’s intra-operator thread count, with <code>threads = 0</code> delegating the choice to the runtime (typically all available cores). Independent operators are executed sequentially rather than in parallel, which trades a small amount of latency for substantially more predictable memory behaviour.</p>
+<p>Two interactions deserve attention. First, when inference is combined with R-level parallelism — the <code>parallel = TRUE</code> option of the batch functions (<a href="03-detection.html#sec-batch" class="quarto-xref"><span>Section 3.6</span></a>) — each worker process would otherwise claim all cores, oversubscribing the machine; the batch functions therefore divide the physical core count among workers automatically. Second, idle runtime worker threads busy-wait by default, which lowers latency for back-to-back inference but consumes CPU that other processes could use. Setting the environment variable <code>PLIMAN_ORT_SPIN=0</code> disables this behaviour, which is preferable when several R sessions share a machine (<a href="12-reproducibility.html#sec-env-vars" class="quarto-xref"><span>Section 12.7</span></a>).</p>
+</section>
+<section id="sec-execution-providers" class="level4">
+<h4 class="anchored" data-anchor-id="sec-execution-providers">Execution providers: what is supported</h4>
+<p>Hardware acceleration is selected through <code>pliman_gpu_provider()</code> and inspected with <code>onnx_available_providers()</code>. In <strong>pliman</strong> 4.0.0, GPU execution supports <strong>DirectML</strong> (Windows, vendor-neutral across NVIDIA, AMD, and Intel), <strong>CUDA</strong> and <strong>TensorRT</strong> (Windows and Linux, via <code>onnx_install(engine = "cuda")</code>), <strong>CoreML</strong> (macOS), and <strong>OpenVINO</strong>. By default (<code>"auto"</code>), Windows uses DirectML (zero extra toolchain) or CUDA/TensorRT when installed; if a requested provider cannot initialize, <strong>pliman</strong> falls back cleanly along the chain CUDA <span class="math inline">\(\rightarrow\)</span> DirectML <span class="math inline">\(\rightarrow\)</span> CPU and reports the active backend in <code>pliman_session_info()</code>.</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 25%">
+<col style="width: 25%">
+<col style="width: 25%">
+<col style="width: 25%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Platform</th>
+<th style="text-align: left;"><code>engine = "gpu"</code></th>
+<th style="text-align: left;">Supported GPU backends</th>
+<th style="text-align: left;">Notes</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">Windows</td>
+<td style="text-align: left;">Accelerated</td>
+<td style="text-align: left;">DirectML (default), CUDA, TensorRT, OpenVINO</td>
+<td style="text-align: left;">Device selected by largest dedicated VRAM unless <code>device_id</code> is given</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Linux</td>
+<td style="text-align: left;">Accelerated with CUDA/TRT; otherwise CPU</td>
+<td style="text-align: left;">CUDA, TensorRT, OpenVINO</td>
+<td style="text-align: left;">Requires <code>onnx_install(engine = "cuda")</code> for NVIDIA GPUs; otherwise falls back to multi-threaded CPU</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">macOS (Intel or Apple Silicon)</td>
+<td style="text-align: left;">CoreML or CPU</td>
+<td style="text-align: left;">CoreML, CPU</td>
+<td style="text-align: left;">Falls back to multi-threaded CPU when CoreML cannot accelerate a graph</td>
+</tr>
+</tbody>
+</table>
+<p>Three clarifications follow from this, and they apply to every subsequent section:</p>
+<ul>
+<li><strong>DirectML requires no vendor toolkit; CUDA/TensorRT are opt-in.</strong> Out of the box on Windows, <code>engine = "gpu"</code> runs through DirectML with no CUDA toolkit required. Installing the CUDA runtime build via <code>onnx_install(engine = "cuda")</code> enables NVIDIA CUDA and TensorRT execution providers for substantially higher throughput on large models.</li>
+<li><strong><code>engine = "gpu"</code> is always portable.</strong> If no supported GPU provider is available on a machine, the call falls back to the multi-threaded CPU provider with a message. Scripts remain portable across operating systems, though absolute timings are not comparable across backends.</li>
+<li><strong>SAM 2.1 placement is controlled by <code>sam_device</code>.</strong> Both <code>image_segment_dl()</code> and <code>yolo_dataset_export()</code> accept <code>sam_device = c("auto", "gpu", "cpu")</code> (and the session option <code>pliman.gsam_sam_device</code>). Under <code>"auto"</code>, CUDA/TensorRT and GPUs with more than 6 GB VRAM execute SAM 2.1 on the GPU, whereas GPUs with under 6 GB VRAM under DirectML keep Grounding DINO on the GPU and run SAM 2.1 on the CPU for stability and VRAM headroom.</li>
+</ul>
+<p>Note finally that <em>training</em> is architecturally distinct from inference. Local training via <code>yolo_train()</code> (<a href="08-training.html#sec-train-local" class="quarto-xref"><span>Section 8.4</span></a>) delegates to the Ultralytics toolchain and therefore does require Python, which it can install and manage automatically. The Python-free guarantee applies to inference, which is where it matters for reproducing a published analysis: a reader can execute every inference example in this book without a Python installation, and can train either locally or in the cloud (<a href="08-training.html#sec-train-cloud" class="quarto-xref"><span>Section 8.5</span></a>) without one.</p>
+</section>
+<section id="sec-architecture-diagram" class="level4">
+<h4 class="anchored" data-anchor-id="sec-architecture-diagram">Architecture overview</h4>
+<p><a href="#fig-architecture" class="quarto-xref">Figure&nbsp;<span>1.1</span></a> summarizes how the layers described above fit together.</p>
+<div class="cell" data-layout-align="center">
+<div class="cell-output-display">
+<div id="fig-architecture" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-architecture-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<div>
+<pre class="mermaid mermaid-js" data-label="fig-architecture">%%{init: {'theme': 'base', 'themeVariables': {'fontFamily': 'system-ui, -apple-system, sans-serif', 'fontSize': '13px', 'lineColor': '#475569'}}}%%
+flowchart TB
+  subgraph UL["R User Interface"]
+    direction LR
+    U1["&lt;b&gt;Detection &amp;amp; Segmentation&lt;/b&gt;&lt;br/&gt;image_detect_dl() · image_segment_dl()"]
+    U2["&lt;b&gt;Annotation &amp;amp; Datasets&lt;/b&gt;&lt;br/&gt;yolo_fewshot_fit() · yolo_dataset_*()"]
+    U3["&lt;b&gt;Video &amp;amp; Tracking&lt;/b&gt;&lt;br/&gt;video_detect_dl()"]
+    U4["&lt;b&gt;Restoration, Depth, OCR, 3D&lt;/b&gt;&lt;br/&gt;image_*_dl() · gs_*()"]
+  end
+
+  subgraph OL["Orchestration Layer (R)"]
+    direction LR
+    O1["&lt;b&gt;Model Resolution&lt;/b&gt;&lt;br/&gt;&amp;amp; weight cache"]
+    O2["&lt;b&gt;Pre / Post-Processing&lt;/b&gt;&lt;br/&gt;dispatch"]
+    O3["&lt;b&gt;Visual Rendering&lt;/b&gt;&lt;br/&gt;&amp;amp; morphometry"]
+  end
+
+  subgraph WL["Weights"]
+    direction LR
+    W1["&lt;b&gt;ONNX Model Zoo&lt;/b&gt;&lt;br/&gt;&lt;i&gt;cached per user&lt;/i&gt;"]
+  end
+
+  subgraph CL["Compiled Layer (C++ / OpenMP)"]
+    direction LR
+    C1["&lt;b&gt;Tensor Preprocessing&lt;/b&gt;&lt;br/&gt;resize · letterbox · normalize"]
+    C2["&lt;b&gt;ONNX Runtime Engine&lt;/b&gt;&lt;br/&gt;LRU session cache · graph opt"]
+    C3["&lt;b&gt;Post-Processing&lt;/b&gt;&lt;br/&gt;NMS · mask decode · contours"]
+    C4["&lt;b&gt;Tracking · Video I/O&lt;/b&gt;&lt;br/&gt;frame prefetch · encoding"]
+  end
+
+  subgraph HL["Execution Providers"]
+    direction LR
+    H1["&lt;b&gt;GPU Providers&lt;/b&gt;&lt;br/&gt;&lt;i&gt;DirectML · CUDA · TensorRT · CoreML · OpenVINO&lt;/i&gt;"]
+    H2["&lt;b&gt;CPU&lt;/b&gt;&lt;br/&gt;&lt;i&gt;multi-threaded · all platforms&lt;/i&gt;"]
+  end
+
+  UL --&gt; OL
+  OL --&gt; CL
+  O1 --&gt; W1
+  W1 --&gt; C2
+  C2 --&gt; H1
+  C2 --&gt; H2
+
+  classDef rNode fill:#ffffff,stroke:#3b82f6,stroke-width:1.5px,color:#0f172a,rx:6,ry:6
+  classDef oNode fill:#ffffff,stroke:#6366f1,stroke-width:1.5px,color:#0f172a,rx:6,ry:6
+  classDef wNode fill:#ffffff,stroke:#d97706,stroke-width:1.5px,color:#0f172a,rx:6,ry:6
+  classDef cNode fill:#ffffff,stroke:#059669,stroke-width:1.5px,color:#0f172a,rx:6,ry:6
+  classDef hNode fill:#ffffff,stroke:#475569,stroke-width:1.5px,color:#0f172a,rx:6,ry:6
+
+  class U1,U2,U3,U4 rNode
+  class O1,O2,O3 oNode
+  class W1 wNode
+  class C1,C2,C3,C4 cNode
+  class H1,H2 hNode
+
+  style UL fill:#eff6ff,stroke:#93c5fd,stroke-width:1.5px,color:#1e3a8a
+  style OL fill:#eef2ff,stroke:#a5b4fc,stroke-width:1.5px,color:#312e81
+  style WL fill:#fffbeb,stroke:#fcd34d,stroke-width:1.5px,color:#78350f
+  style CL fill:#ecfdf5,stroke:#6ee7b7,stroke-width:1.5px,color:#064e3b
+  style HL fill:#f8fafc,stroke:#cbd5e1,stroke-width:1.5px,color:#0f172a
+</pre>
+</div>
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-architecture-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;1.1: Layered architecture of the pliman deep-learning stack. R-level functions orchestrate; all per-pixel and per-tensor computation occurs in compiled C++. Model weights are cached per user and resolved by stable short names, so analysis scripts remain portable without bundling weights.
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+</section>
+</section>
+</section>
+<section id="sec-install" class="level2" data-number="1.4">
+<h2 data-number="1.4" class="anchored" data-anchor-id="sec-install"><span class="header-section-number">1.4</span> Installation, hardware verification and performance baseline</h2>
+<section id="sec-onnx-setup" class="level3" data-number="1.4.1">
+<h3 data-number="1.4.1" class="anchored" data-anchor-id="sec-onnx-setup"><span class="header-section-number">1.4.1</span> One-step environment configuration</h3>
+<p><code>onnx_setup()</code> performs the complete first-run configuration of the deep-learning environment. It is idempotent: running it again verifies the existing installation without re-downloading. The function performs five tasks in sequence.</p>
+<ol type="1">
+<li><strong>Resolves and creates the model cache directory</strong> (<a href="#sec-model-cache" class="quarto-xref"><span>Section 1.4.2</span></a>).</li>
+<li><strong>Inventories the graphics hardware.</strong> On Windows it enumerates DirectX 12 adapters through DXGI, reporting each adapter’s name, dedicated VRAM, and whether it is discrete or integrated. When <code>nvidia-smi</code> is present, the adapter name and driver version are additionally reported for diagnostic completeness.</li>
+<li><strong>Downloads and verifies the ONNX Runtime shared libraries</strong>, both the CPU build and — on Windows — the DirectML build, placing them in the package’s own binary directory.</li>
+<li><strong>Pre-fetches foundational weights</strong> so that subsequent analyses are not interrupted by downloads.</li>
+<li><strong>Executes a self-test</strong> (<code>test = TRUE</code>): a real tensor is allocated, a session is constructed, and a forward pass is verified to produce finite, correctly shaped output. This distinguishes a genuine installation from one that merely has files on disk.</li>
+</ol>
+<div class="cell" data-layout-align="center">
+<div class="sourceCode cell-code" id="cb1"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(pliman)</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="co"># First-run configuration: resolves hardware, installs the runtime,</span></span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a><span class="co"># caches foundational weights, and verifies a real forward pass.</span></span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a><span class="fu">onnx_setup</span>(</span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>  <span class="at">models  =</span> <span class="fu">c</span>(<span class="st">"u2netp"</span>, <span class="st">"yolo26s"</span>, <span class="st">"dinov2"</span>),</span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a>  <span class="at">engine  =</span> <span class="st">"auto"</span>,   <span class="co"># DirectML when a DirectX 12 GPU is present, otherwise CPU</span></span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a>  <span class="at">test    =</span> <span class="cn">TRUE</span>,</span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a>  <span class="at">verbose =</span> <span class="cn">TRUE</span></span>
+<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</div>
+<div id="tbl-onnx-setup" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-tbl figure">
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-onnx-setup-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Table&nbsp;1.1: Parameters of <code>onnx_setup()</code>. The aliases <code>pliman_setup_onnx()</code>, <code>pliman_configure_dl()</code>, and <code>setup_onnx()</code> refer to the same function.
+</figcaption>
+<div aria-describedby="tbl-onnx-setup-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Parameter</th>
+<th style="text-align: left;">Default</th>
+<th style="text-align: left;">Description</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;"><code>models</code></td>
+<td style="text-align: left;"><code>c("u2netp", "yolo26s", "dinov2")</code></td>
+<td style="text-align: left;">Weights to pre-fetch. Any model name from <a href="12-reproducibility.html#sec-model-zoo" class="quarto-xref"><span>Section 12.6</span></a> is accepted; <code>"all"</code> fetches the entire zoo (tens of gigabytes — not recommended).</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>dir</code></td>
+<td style="text-align: left;"><code>pliman_model_dir()</code></td>
+<td style="text-align: left;">Destination directory for weights.</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>force</code></td>
+<td style="text-align: left;"><code>FALSE</code></td>
+<td style="text-align: left;">Re-download weights and runtime libraries even when valid copies exist. Use after a suspected corrupt download.</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>engine</code></td>
+<td style="text-align: left;"><code>c("auto", "gpu", "cpu")</code></td>
+<td style="text-align: left;"><code>"auto"</code> selects DirectML when a DirectX 12 GPU is detected on Windows and CPU otherwise. This is the only function in the package whose <code>engine</code> argument accepts <code>"auto"</code>; the inference functions accept <code>"gpu"</code> and <code>"cpu"</code> only.</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>test</code></td>
+<td style="text-align: left;"><code>TRUE</code></td>
+<td style="text-align: left;">Execute the forward-pass self-test.</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>verbose</code></td>
+<td style="text-align: left;"><code>TRUE</code></td>
+<td style="text-align: left;">Print the full hardware inventory and configuration report.</td>
+</tr>
+</tbody>
+</table>
+</div>
+</figure>
+</div>
+</section>
+<section id="sec-model-cache" class="level3" data-number="1.4.2">
+<h3 data-number="1.4.2" class="anchored" data-anchor-id="sec-model-cache"><span class="header-section-number">1.4.2</span> The model cache</h3>
+<p>Weights are stored outside the package installation, in a persistent per-user directory resolved by <code>pliman_model_dir()</code>. The location follows the R convention for user data (<code>tools::R_user_dir("pliman", "data")/models</code>) and therefore survives package upgrades and R minor-version upgrades. It can be relocated — for example onto a fast local disk, or onto shared storage so that a laboratory’s machines share one copy of the weights — by passing a path to <code>pliman_model_dir()</code> or by setting the <code>pliman.model_dir</code> option.</p>
+<div class="cell" data-layout-align="center">
+<div class="sourceCode cell-code" id="cb2"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Where weights are cached on this machine</span></span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="fu">pliman_model_dir</span>()</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>#&gt; [1] "C:/Users/tiago/AppData/Roaming/R/data/R/pliman/models"</code></pre>
+</div>
+<div class="sourceCode cell-code" id="cb4"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Catalogue of available models with sizes, input resolutions, and cache status</span></span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>models <span class="ot">&lt;-</span> <span class="fu">pliman_available_models</span>()</span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a><span class="fu">head</span>(models, <span class="dv">15</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output-display">
+<div data-pagedtable="false">
+  <script data-pagedtable-source="" type="application/json">
+{"columns":[{"label":[""],"name":["_rn_"],"type":[""],"align":["left"]},{"label":["model"],"name":[1],"type":["chr"],"align":["left"]},{"label":["size_mb"],"name":[2],"type":["dbl"],"align":["right"]},{"label":["input_size"],"name":[3],"type":["chr"],"align":["left"]},{"label":["downloaded"],"name":[4],"type":["lgl"],"align":["right"]},{"label":["description"],"name":[5],"type":["chr"],"align":["left"]},{"label":["filename"],"name":[6],"type":["chr"],"align":["left"]},{"label":["url"],"name":[7],"type":["chr"],"align":["left"]},{"label":["path"],"name":[8],"type":["chr"],"align":["left"]}],"data":[{"1":"u2netp","2":"4.6","3":"320x320","4":"TRUE","5":"U2-Net Portable: Ultra-lightweight (~4.6 MB) and fast for CPU","6":"u2netp.onnx","7":"https://huggingface.co/datasets/NEPEM-UFSC/dl_models/resolve/main/u2netp.onnx","8":"C:/Users/tiago/AppData/Roaming/R/data/R/pliman/models/u2netp.onnx","_rn_":"1"},{"1":"birefnet-lite","2":"213.6","3":"1024x1024","4":"TRUE","5":"BiRefNet Lite: Bilateral Reference Network for High-Resolution Dichotomous Segmentation (1024x1024)","6":"birefnet-lite.onnx","7":"https://huggingface.co/datasets/NEPEM-UFSC/dl_models/resolve/main/birefnet-lite.onnx","8":"C:/Users/tiago/AppData/Roaming/R/data/R/pliman/models/birefnet-lite.onnx","_rn_":"2"},{"1":"isnet-general-use","2":"178.6","3":"1024x1024","4":"TRUE","5":"IS-Net: High-resolution (1024x1024) boundary matting (best for leaf contours & lesions)","6":"isnet-general-use.onnx","7":"https://huggingface.co/datasets/NEPEM-UFSC/dl_models/resolve/main/isnet-general-use.onnx","8":"C:/Users/tiago/AppData/Roaming/R/data/R/pliman/models/isnet-general-use.onnx","_rn_":"3"},{"1":"rmbg-1.4","2":"176.1","3":"1024x1024","4":"TRUE","5":"BRIA RMBG 1.4: State-of-the-Art background removal (1024x1024, alias 'rmbg')","6":"rmbg-1.4.onnx","7":"https://huggingface.co/datasets/NEPEM-UFSC/dl_models/resolve/main/rmbg-1.4.onnx","8":"C:/Users/tiago/AppData/Roaming/R/data/R/pliman/models/rmbg-1.4.onnx","_rn_":"4"},{"1":"rmbg-2.0","2":"976.9","3":"1024x1024","4":"TRUE","5":"BRIA RMBG 2.0: Next-Gen BiRefNet-based background removal (1024x1024)","6":"rmbg-2.0.onnx","7":"https://huggingface.co/datasets/NEPEM-UFSC/dl_models/resolve/main/rmbg-2.0.onnx","8":"C:/Users/tiago/AppData/Roaming/R/data/R/pliman/models/rmbg-2.0.onnx","_rn_":"5"},{"1":"silueta","2":"44.2","3":"320x320","4":"TRUE","5":"Silueta: Compact model optimized for high accuracy and low latency (320x320)","6":"silueta.onnx","7":"https://huggingface.co/datasets/NEPEM-UFSC/dl_models/resolve/main/silueta.onnx","8":"C:/Users/tiago/AppData/Roaming/R/data/R/pliman/models/silueta.onnx","_rn_":"6"},{"1":"u2net","2":"176.3","3":"320x320","4":"TRUE","5":"U2-Net: Full salient object detection model (320x320)","6":"u2net.onnx","7":"https://huggingface.co/datasets/NEPEM-UFSC/dl_models/resolve/main/u2net.onnx","8":"C:/Users/tiago/AppData/Roaming/R/data/R/pliman/models/u2net.onnx","_rn_":"7"},{"1":"withoutbg","2":"433.4","3":"448x448","4":"TRUE","5":"withoutBG Open Weights: DepthAnythingV2 + ConvNeXt-fused U-Net matting (448x448)","6":"withoutbg.onnx","7":"https://huggingface.co/datasets/NEPEM-UFSC/dl_models/resolve/main/withoutbg.onnx","8":"C:/Users/tiago/AppData/Roaming/R/data/R/pliman/models/withoutbg.onnx","_rn_":"8"},{"1":"sam2.1","2":"120.2","3":"1024x1024","4":"TRUE","5":"Segment Anything Model 2.1 (Hiera-Tiny, Meta AI): Foundation image segmentation (1024x1024)","6":"sam2.1.encoder.onnx","7":"https://huggingface.co/datasets/NEPEM-UFSC/dl_models/resolve/main/sam2.1.encoder.onnx","8":"C:/Users/tiago/AppData/Roaming/R/data/R/pliman/models/sam2.1.encoder.onnx","_rn_":"9"},{"1":"ben2","2":"212.6","3":"1024x1024","4":"TRUE","5":"Boundary-aware Extraction Network (BEN2 Base, Prama LLC): High-accuracy crisp boundary extraction (1024x1024)","6":"ben2.onnx","7":"https://huggingface.co/datasets/NEPEM-UFSC/dl_models/resolve/main/ben2.onnx","8":"C:/Users/tiago/AppData/Roaming/R/data/R/pliman/models/ben2.onnx","_rn_":"10"},{"1":"grounded-sam","2":"314.8","3":"800x800","4":"TRUE","5":"Grounded-SAM: Grounding DINO Tiny + SAM 2.1 zero-shot text-prompted instance segmentation (800x800 & 1024x1024)","6":"groundingdino-tiny.onnx","7":"https://huggingface.co/datasets/NEPEM-UFSC/dl_models/resolve/main/groundingdino-tiny.onnx","8":"C:/Users/tiago/AppData/Roaming/R/data/R/pliman/models/groundingdino-tiny.onnx","_rn_":"11"},{"1":"sam3","2":"1660.0","3":"1008x1008","4":"TRUE","5":"SAM 3 (Segment Anything with Concepts, Meta, SAM License): text- and exemplar-prompted instance segmentation (1008x1008, fp16 for the GPU; int8 is used on the CPU; with the click decoder)","6":"sam3_vision_encoder_fp16.onnx","7":"https://huggingface.co/datasets/NEPEM-UFSC/dl_models/resolve/main/sam3_vision_encoder_fp16.onnx","8":"C:/Users/tiago/AppData/Roaming/R/data/R/pliman/models/sam3_vision_encoder_fp16.onnx","_rn_":"12"},{"1":"efficientsam3","2":"397.0","3":"1008x1008","4":"TRUE","5":"EfficientSAM3 (TinyViT-11M + MobileCLIP-S0, FP32): fast text- and exemplar-prompted instance segmentation and detection (1008x1008)","6":"efficientsam3_vision_encoder.onnx","7":"https://huggingface.co/datasets/NEPEM-UFSC/dl_models/resolve/main/efficientsam3_vision_encoder.onnx","8":"C:/Users/tiago/AppData/Roaming/R/data/R/pliman/models/efficientsam3_vision_encoder.onnx","_rn_":"13"},{"1":"persam","2":"120.2","3":"1024x1024","4":"TRUE","5":"PerSAM: One-shot visual exemplar instance segmentation and counting via SAM 2.1 embeddings (1024x1024)","6":"sam2.1.encoder.onnx","7":"https://huggingface.co/datasets/NEPEM-UFSC/dl_models/resolve/main/sam2.1.encoder.onnx","8":"C:/Users/tiago/AppData/Roaming/R/data/R/pliman/models/sam2.1.encoder.onnx","_rn_":"14"},{"1":"depth-anything-v2","2":"95.5","3":"518x518","4":"TRUE","5":"Depth Anything V2 (Small): Monocular relative 3D depth estimation (518x518)","6":"depth-anything-v2-small.onnx","7":"https://huggingface.co/datasets/NEPEM-UFSC/dl_models/resolve/main/depth-anything-v2-small.onnx","8":"C:/Users/tiago/AppData/Roaming/R/data/R/pliman/models/depth-anything-v2-small.onnx","_rn_":"15"}],"options":{"columns":{"min":{},"max":[10]},"rows":{"min":[10],"max":[10]},"pages":{}}}
+  </script>
+</div>
+</div>
+<div class="sourceCode cell-code" id="cb5"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Fetch a specific model ahead of time (returns the resolved file path)</span></span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a><span class="fu">pliman_download_model</span>(<span class="st">"yolo26x-seg"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>#&gt; [1] "C:/Users/tiago/AppData/Roaming/R/data/R/pliman/models/yolo26x-seg.onnx"</code></pre>
+</div>
+<div class="sourceCode cell-code" id="cb7"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Reclaim disk space: remove one model, a pattern, or everything</span></span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a><span class="co"># pliman_remove_model("yolo26x-seg")</span></span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a><span class="co"># pliman_remove_model(pattern = "obb")</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</div>
+<p><code>pliman_available_models()</code> returns a data frame describing every model known to the framework, including its architecture family, approximate size, expected input resolution, and whether it is already present locally. Because the catalogue is queried from the remote repository and merged with the local inventory, it reflects models added after the installed package was built; <code>refresh = TRUE</code> forces a re-query.</p>
+<p>Model resolution accepts four forms, tried in order, which is what makes a published script portable:</p>
+<ol type="1">
+<li>an <strong>absolute or relative path</strong> to a local <code>.onnx</code> or <code>.pt</code> file;</li>
+<li>a <strong>registered short name</strong> such as <code>"yolo26x-seg"</code> or <code>"rmbg-1.4"</code>;</li>
+<li>a <strong>community model name</strong> published to the model zoo, resolved and downloaded transparently (<a href="08-training.html#sec-model-share" class="quarto-xref"><span>Section 8.8</span></a>);</li>
+<li>a <strong>direct URL</strong>, downloaded and cached.</li>
+</ol>
+</section>
+<section id="sec-gpu-info" class="level3" data-number="1.4.3">
+<h3 data-number="1.4.3" class="anchored" data-anchor-id="sec-gpu-info"><span class="header-section-number">1.4.3</span> Graphics hardware inventory</h3>
+<p><code>pliman_gpu_info()</code> reports the adapters visible to the DirectX 12 subsystem, which is the set of devices available for acceleration. The <code>device_id</code> column supplies the value to pass to the <code>device_id</code> argument of the inference functions when a specific adapter should be used; the default (<code>device_id = -1</code>) selects the adapter with the largest dedicated VRAM, which on a laptop with switchable graphics is normally the discrete GPU rather than the integrated one.</p>
+<div class="cell" data-layout-align="center">
+<div class="sourceCode cell-code" id="cb8"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a><span class="fu">pliman_gpu_info</span>()</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</div>
+<p>On a non-Windows platform, or on a Windows machine without a DirectX 12 adapter, the function reports that no acceleration device is available; inference then proceeds on the multi-threaded CPU provider as described in <a href="#sec-execution-providers" class="quarto-xref"><span>Section 1.3.3.4</span></a>.</p>
+</section>
+<section id="sec-session-control" class="level3" data-number="1.4.4">
+<h3 data-number="1.4.4" class="anchored" data-anchor-id="sec-session-control"><span class="header-section-number">1.4.4</span> Inspecting and controlling the session cache</h3>
+<p>Because sessions are cached and warm sessions dominate throughput (<a href="#sec-session-cache" class="quarto-xref"><span>Section 1.3.3.1</span></a>), it is occasionally useful to inspect the cache — particularly when diagnosing memory pressure on a GPU with limited VRAM, or when confirming that a model actually executed on the device rather than silently falling back to CPU.</p>
+<div class="cell" data-layout-align="center">
+<div class="sourceCode cell-code" id="cb9"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a><span class="co"># One row per live session, most recently used first</span></span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a><span class="fu">pliman_session_info</span>()</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output-display">
+<div data-pagedtable="false">
+  <script data-pagedtable-source="" type="application/json">
+{"columns":[{"label":["model"],"name":[1],"type":["chr"],"align":["left"]},{"label":["gpu"],"name":[2],"type":["lgl"],"align":["right"]},{"label":["requested_gpu"],"name":[3],"type":["lgl"],"align":["right"]},{"label":["device_id"],"name":[4],"type":["int"],"align":["right"]},{"label":["threads"],"name":[5],"type":["int"],"align":["right"]},{"label":["n_inputs"],"name":[6],"type":["int"],"align":["right"]},{"label":["n_outputs"],"name":[7],"type":["int"],"align":["right"]},{"label":["input_dims"],"name":[8],"type":["chr"],"align":["left"]},{"label":["batch_dynamic"],"name":[9],"type":["lgl"],"align":["right"]},{"label":["spatial_dynamic"],"name":[10],"type":["lgl"],"align":["right"]},{"label":["warmed_up"],"name":[11],"type":["lgl"],"align":["right"]},{"label":["fell_back_to_cpu"],"name":[12],"type":["lgl"],"align":["right"]},{"label":["provider"],"name":[13],"type":["chr"],"align":["left"]},{"label":["graph_cache"],"name":[14],"type":["chr"],"align":["left"]},{"label":["create_ms"],"name":[15],"type":["dbl"],"align":["right"]},{"label":["fallback_reason"],"name":[16],"type":["chr"],"align":["left"]},{"label":["vram_pressured"],"name":[17],"type":["lgl"],"align":["right"]},{"label":["lru_rank"],"name":[18],"type":["int"],"align":["right"]},{"label":["key"],"name":[19],"type":["chr"],"align":["left"]}],"data":[],"options":{"columns":{"min":{},"max":[10]},"rows":{"min":[10],"max":[10]},"pages":{}}}
+  </script>
+</div>
+</div>
+</div>
+<p>The returned data frame reports, for each resident session: the model file; whether it is executing on the GPU (<code>gpu</code>); whether GPU execution was <em>requested</em> (<code>requested_gpu</code>) and whether it <strong>fell back to CPU</strong> (<code>fell_back_to_cpu</code>); the device index; the thread count; the number of inputs and outputs; the declared input dimensions; whether batch and spatial dimensions are dynamic; and whether the session was warmed up. The <code>fell_back_to_cpu</code> column is the authoritative answer to “is this really running on my GPU?” — a question that otherwise invites misattributed timings.</p>
+<div class="cell" data-layout-align="center">
+<div class="sourceCode cell-code" id="cb10"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Query the current capacity of the LRU session cache</span></span>
+<span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a><span class="fu">pliman_max_sessions</span>()</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>#&gt; [1] 8</code></pre>
+</div>
+<div class="sourceCode cell-code" id="cb12"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Raise it for composite workflows that alternate among several models</span></span>
+<span id="cb12-2"><a href="#cb12-2" aria-hidden="true" tabindex="-1"></a><span class="fu">pliman_max_sessions</span>(<span class="dv">12</span>)</span>
+<span id="cb12-3"><a href="#cb12-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb12-4"><a href="#cb12-4" aria-hidden="true" tabindex="-1"></a><span class="co"># Release all sessions and cached metadata (frees VRAM and RAM immediately)</span></span>
+<span id="cb12-5"><a href="#cb12-5" aria-hidden="true" tabindex="-1"></a><span class="fu">pliman_clear_sessions</span>()</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</div>
+<p>Raising the cache capacity trades memory for latency and is worthwhile in pipelines that alternate among models — for instance a detector, a segmenter, and an embedding backbone applied to each image in turn. Lowering it, or calling <code>pliman_clear_sessions()</code> between stages, is appropriate on GPUs with 4–6 GB of VRAM when working with large models at high input resolution. The capacity can also be set before the first inference through the <code>PLIMAN_ONNX_MAX_SESSIONS</code> environment variable (<a href="12-reproducibility.html#sec-env-vars" class="quarto-xref"><span>Section 12.7</span></a>).</p>
+<section id="sec-runtime-optimization" class="level4">
+<h4 class="anchored" data-anchor-id="sec-runtime-optimization">Provider selection, graph caching, profiling, and model variants</h4>
+<p>Four runtime utilities complement session caching when tuning throughput on specific hardware:</p>
+<ul>
+<li><strong>Execution provider selection</strong>: <code>onnx_available_providers()</code> lists providers supported by the installed runtime, and <code>pliman_gpu_provider()</code> selects among <code>"auto"</code>, <code>"cuda"</code>, <code>"tensorrt"</code>, <code>"directml"</code>, <code>"coreml"</code>, <code>"openvino"</code>, or <code>"cpu"</code>.</li>
+<li><strong>Optimized graph caching</strong>: <code>pliman_onnx_graph_cache(enable = TRUE)</code> persists ONNX Runtime’s compiled optimization graphs to disk, cutting subsequent CPU session startup times (e.g., SAM 2.1 encoder from ~3.3 s to ~0.18 s; Grounding DINO from ~1.7 s to ~0.7 s) with identical predictions.</li>
+<li><strong>Operator-level profiling</strong>: <code>pliman_onnx_profiling(enable = TRUE)</code> records per-operator execution traces; <code>onnx_profile_summary(file)</code> summarizes operator timings and flags operators that fell back to CPU inside a GPU session.</li>
+<li><strong>Quantized &amp; mixed-precision foundation variants</strong>: <code>pliman_build_model_variant()</code> generates <code>"sam2.1-encoder-int8"</code> (28 MB for CPU), <code>"sam2.1-encoder-fp16"</code> (55 MB), and <code>"groundingdino-fp16"</code> (mixed-precision FP16 with <code>GridSample</code> kept in FP32), selectable via <code>options(pliman.sam_encoder = "int8" | "fp16" | "fp32")</code>. Speedups depend on hardware support (e.g., Tensor Cores for FP16); GPUs without native FP16 cores may incur casting overhead.</li>
+</ul>
+</section>
+</section>
+<section id="sec-benchmarking" class="level3" data-number="1.4.5">
+<h3 data-number="1.4.5" class="anchored" data-anchor-id="sec-benchmarking"><span class="header-section-number">1.4.5</span> Performance baseline and benchmarking protocol</h3>
+<p><code>yolo_benchmark()</code> measures end-to-end inference latency and throughput under a protocol that avoids the three errors that most commonly inflate reported deep-learning performance in applied papers: including session construction in the measurement, including the first (kernel-compiling) inference, and reporting a single run without dispersion.</p>
+<div class="cell" data-layout-align="center">
+<div class="sourceCode cell-code" id="cb13"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Throughput of a detector on the current hardware</span></span>
+<span id="cb13-2"><a href="#cb13-2" aria-hidden="true" tabindex="-1"></a>bench_gpu <span class="ot">&lt;-</span> <span class="fu">yolo_benchmark</span>(</span>
+<span id="cb13-3"><a href="#cb13-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">model   =</span> <span class="st">"yolo26n"</span>,</span>
+<span id="cb13-4"><a href="#cb13-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">img     =</span> <span class="st">"data/farm.jpg"</span>,</span>
+<span id="cb13-5"><a href="#cb13-5" aria-hidden="true" tabindex="-1"></a>  <span class="at">n       =</span> <span class="dv">20</span>,     <span class="co"># measured iterations</span></span>
+<span id="cb13-6"><a href="#cb13-6" aria-hidden="true" tabindex="-1"></a>  <span class="at">warmup  =</span> <span class="dv">3</span>,      <span class="co"># discarded iterations (session build + kernel compilation)</span></span>
+<span id="cb13-7"><a href="#cb13-7" aria-hidden="true" tabindex="-1"></a>  <span class="at">engine  =</span> <span class="st">"gpu"</span></span>
+<span id="cb13-8"><a href="#cb13-8" aria-hidden="true" tabindex="-1"></a>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>#&gt;              stage ms_mean ms_sd ms_min   fps n_objects
+#&gt;    inference (C++)   27.83  5.06  20.04 35.93        17
+#&gt;  image_detect_dl()   22.22  2.42  19.31 45.01        17</code></pre>
+</div>
+<div class="sourceCode cell-code" id="cb15"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a><span class="fu">print</span>(bench_gpu)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>#&gt;              stage ms_mean ms_sd ms_min   fps n_objects
+#&gt;    inference (C++)   27.83  5.06  20.04 35.93        17
+#&gt;  image_detect_dl()   22.22  2.42  19.31 45.01        17</code></pre>
+</div>
+<div class="sourceCode cell-code" id="cb17"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Same model on the CPU provider, for an honest acceleration factor</span></span>
+<span id="cb17-2"><a href="#cb17-2" aria-hidden="true" tabindex="-1"></a>bench_cpu <span class="ot">&lt;-</span> <span class="fu">yolo_benchmark</span>(<span class="at">model =</span> <span class="st">"yolo26n"</span>, <span class="at">img =</span> <span class="st">"data/farm.jpg"</span>,</span>
+<span id="cb17-3"><a href="#cb17-3" aria-hidden="true" tabindex="-1"></a>                            <span class="at">n =</span> <span class="dv">20</span>, <span class="at">warmup =</span> <span class="dv">3</span>, <span class="at">engine =</span> <span class="st">"cpu"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>#&gt;              stage ms_mean ms_sd ms_min   fps n_objects
+#&gt;    inference (C++)   45.68  4.67  40.49 21.89        17
+#&gt;  image_detect_dl()   80.03 28.08  50.14 12.50        17</code></pre>
+</div>
+<div class="sourceCode cell-code" id="cb19"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb19-1"><a href="#cb19-1" aria-hidden="true" tabindex="-1"></a><span class="fu">print</span>(bench_cpu)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>#&gt;              stage ms_mean ms_sd ms_min   fps n_objects
+#&gt;    inference (C++)   45.68  4.67  40.49 21.89        17
+#&gt;  image_detect_dl()   80.03 28.08  50.14 12.50        17</code></pre>
+</div>
+</div>
+<div id="tbl-benchmark" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-tbl figure">
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-benchmark-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Table&nbsp;1.2: Parameters of <code>yolo_benchmark()</code>.
+</figcaption>
+<div aria-describedby="tbl-benchmark-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Parameter</th>
+<th style="text-align: left;">Default</th>
+<th style="text-align: left;">Description</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;"><code>model</code></td>
+<td style="text-align: left;"><code>"yolo26n"</code></td>
+<td style="text-align: left;">Model name or path to benchmark.</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>img</code></td>
+<td style="text-align: left;"><code>NULL</code></td>
+<td style="text-align: left;">Benchmark image. When <code>NULL</code>, a synthetic image is generated, which makes the figure comparable across machines but not representative of a real workload.</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>imgsz</code></td>
+<td style="text-align: left;"><code>NULL</code></td>
+<td style="text-align: left;">Inference resolution. When <code>NULL</code>, the resolution embedded in the model is used.</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>engine</code></td>
+<td style="text-align: left;"><code>c("gpu", "cpu")</code></td>
+<td style="text-align: left;">Execution provider to measure.</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>threads</code></td>
+<td style="text-align: left;"><code>0</code></td>
+<td style="text-align: left;">Intra-operator thread count; <code>0</code> delegates to the runtime.</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>n</code></td>
+<td style="text-align: left;"><code>20</code></td>
+<td style="text-align: left;">Number of measured iterations.</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>warmup</code></td>
+<td style="text-align: left;"><code>3</code></td>
+<td style="text-align: left;">Iterations executed and discarded before measurement begins.</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>device_id</code></td>
+<td style="text-align: left;"><code>-1</code></td>
+<td style="text-align: left;">GPU adapter index; <code>-1</code> selects the adapter with most VRAM.</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>sahi</code></td>
+<td style="text-align: left;"><code>FALSE</code></td>
+<td style="text-align: left;">Benchmark the sliced-inference path (<a href="03-detection.html#sec-sahi" class="quarto-xref"><span>Section 3.7</span></a>) rather than whole-image inference.</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>conf_threshold</code></td>
+<td style="text-align: left;"><code>0.25</code></td>
+<td style="text-align: left;">Confidence threshold, which affects post-processing cost through the number of surviving candidates.</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>verbose</code></td>
+<td style="text-align: left;"><code>TRUE</code></td>
+<td style="text-align: left;">Print the formatted report.</td>
+</tr>
+</tbody>
+</table>
+</div>
+</figure>
+</div>
+<section id="sec-hardware-baseline" class="level4">
+<h4 class="anchored" data-anchor-id="sec-hardware-baseline">What to report in a publication</h4>
+<p>Inference timings are only interpretable alongside the configuration that produced them. When reporting performance obtained with <strong>pliman</strong>, we recommend stating, at minimum: the CPU model and physical core count; the GPU model and VRAM, or explicitly that CPU inference was used; the operating system; the execution provider actually used, as confirmed by the <code>gpu</code> and <code>fell_back_to_cpu</code> columns of <code>pliman_session_info()</code>; the model name and inference resolution (<code>imgsz</code>); the <code>threads</code> setting; the number of warm-up and measured iterations; and a measure of dispersion rather than a single time. The output of <code>sessionInfo()</code> (<a href="12-reproducibility.html#sec-session-info" class="quarto-xref"><span>Section 12.9</span></a>) supplies the software half of this specification, and <code>yolo_benchmark()</code> supplies the rest.</p>
+<p>Two further cautions. First, on laptops, thermal throttling makes the last iterations of a long benchmark systematically slower than the first; a short benchmark repeated after a cool-down is more honest than one long run. Second, GPU acceleration factors depend strongly on model size: for the smallest models the fixed per-call overhead dominates and the GPU advantage is modest, whereas for large models at high resolution it is substantial. Reporting the factor for a single model invites over-generalization.</p>
+</section>
+</section>
+<section id="sec-daemons" class="level3" data-number="1.4.6">
+<h3 data-number="1.4.6" class="anchored" data-anchor-id="sec-daemons"><span class="header-section-number">1.4.6</span> Parallel batch execution</h3>
+<p>Image-level parallelism is available in the batch functions (<a href="03-detection.html#sec-batch" class="quarto-xref"><span>Section 3.6</span></a>) through <code>parallel = TRUE</code>, implemented with the <code>mirai</code> package. Worker processes can be started once and kept warm across several calls, which avoids paying process startup and model loading repeatedly.</p>
+<div class="cell" data-layout-align="center">
+<div class="sourceCode cell-code" id="cb21"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb21-1"><a href="#cb21-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Inspect current persistent workers</span></span>
+<span id="cb21-2"><a href="#cb21-2" aria-hidden="true" tabindex="-1"></a><span class="fu">pliman_daemons</span>()</span>
+<span id="cb21-3"><a href="#cb21-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb21-4"><a href="#cb21-4" aria-hidden="true" tabindex="-1"></a><span class="co"># Start seven warm workers for a heavy batch session</span></span>
+<span id="cb21-5"><a href="#cb21-5" aria-hidden="true" tabindex="-1"></a><span class="fu">pliman_daemons</span>(<span class="dv">7</span>)</span>
+<span id="cb21-6"><a href="#cb21-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb21-7"><a href="#cb21-7" aria-hidden="true" tabindex="-1"></a><span class="co"># ... run several batch calls with parallel = TRUE ...</span></span>
+<span id="cb21-8"><a href="#cb21-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb21-9"><a href="#cb21-9" aria-hidden="true" tabindex="-1"></a><span class="co"># Shut workers down</span></span>
+<span id="cb21-10"><a href="#cb21-10" aria-hidden="true" tabindex="-1"></a><span class="fu">pliman_daemons</span>(<span class="dv">0</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</div>
+<p>Two guidelines follow from the thread model (<a href="#sec-threads" class="quarto-xref"><span>Section 1.3.3.3</span></a>). On the <strong>CPU provider</strong>, total load is the product of worker count and threads per worker; the batch functions divide physical cores among workers automatically when <code>threads = 0</code>, and overriding <code>threads</code> upward while using many workers will oversubscribe the machine and reduce throughput. On the <strong>GPU provider</strong>, each worker opens its own device session, so VRAM consumption scales with worker count and the workers contend for one device; concurrency is therefore capped (two by default, configurable through the <code>pliman.gpu_workers</code> option), and for GPU work a single process processing images sequentially is often faster than several contending ones.</p>
+</section>
+</section>
+<section id="sec-args-engine" class="level2" data-number="1.5">
+<h2 data-number="1.5" class="anchored" data-anchor-id="sec-args-engine"><span class="header-section-number">1.5</span> Argument reference</h2>
+<p>The tables below are generated from the help pages of the installed version of <strong>pliman</strong>, so names, defaults and descriptions match the package that renders the book.</p>
+<section id="sec-args-onnx-setup" class="level3" data-number="1.5.1">
+<h3 data-number="1.5.1" class="anchored" data-anchor-id="sec-args-onnx-setup"><span class="header-section-number">1.5.1</span> <code>onnx_setup()</code></h3>
+<div class="cell" data-layout-align="center">
+<div class="cell-output-display">
+<table class="caption-top table table-sm table-striped small">
+<caption>Arguments of <code>onnx_setup()</code> (generated from the help page of pliman 4.0.0).</caption>
+<colgroup>
+<col style="width: 4%">
+<col style="width: 14%">
+<col style="width: 81%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Argument</th>
+<th style="text-align: left;">Default</th>
+<th style="text-align: left;">Description</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;"><code>models</code></td>
+<td style="text-align: left;"><code>c("u2netp", "yolo26s", "dinov2")</code></td>
+<td style="text-align: left;">Character vector of models to pre-download. Defaults to <code>c("u2netp", "yolo26s", "dinov2")</code>. You can also specify <code>"all"</code> to download all standard models, or <code>NULL</code> to only configure the runtime engine.</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>dir</code></td>
+<td style="text-align: left;"><code>pliman_model_dir()</code></td>
+<td style="text-align: left;">Directory to store models (default: <code>pliman_model_dir()</code>).</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>force</code></td>
+<td style="text-align: left;"><code>FALSE</code></td>
+<td style="text-align: left;">Logical. Force re-download and re-configuration even if already present (default <code>FALSE</code>).</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>engine</code></td>
+<td style="text-align: left;"><code>c("auto", "gpu", "cpu")</code></td>
+<td style="text-align: left;">Execution engine: <code>"auto"</code> (default), <code>"gpu"</code>, or <code>"cpu"</code>. When <code>"auto"</code>, automatically detects compatible GPU hardware and configures GPU acceleration.</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>test</code></td>
+<td style="text-align: left;"><code>TRUE</code></td>
+<td style="text-align: left;">Logical. If <code>TRUE</code> (default), runs quick native C++ self-test inferences to ensure all downloaded models are operational.</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>verbose</code></td>
+<td style="text-align: left;"><code>TRUE</code></td>
+<td style="text-align: left;">Logical. Whether to print formatted CLI messages (default <code>TRUE</code>).</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+</section>
+<section id="sec-args-pliman-download-model" class="level3" data-number="1.5.2">
+<h3 data-number="1.5.2" class="anchored" data-anchor-id="sec-args-pliman-download-model"><span class="header-section-number">1.5.2</span> <code>pliman_download_model()</code></h3>
+<div class="cell" data-layout-align="center">
+<div class="cell-output-display">
+<table class="caption-top table table-sm table-striped small">
+<caption>Arguments of <code>pliman_download_model()</code> (generated from the help page of pliman 4.0.0).</caption>
+<colgroup>
+<col style="width: 3%">
+<col style="width: 8%">
+<col style="width: 88%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Argument</th>
+<th style="text-align: left;">Default</th>
+<th style="text-align: left;">Description</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;"><code>model</code></td>
+<td style="text-align: left;"><code>"u2netp"</code></td>
+<td style="text-align: left;">Character vector naming the model(s) or direct URL(s) to download. Can be a known model name (e.g.&nbsp;<code>"yolo26n"</code>, <code>"rmbg-2.0"</code>), an asset filename (e.g.&nbsp;<code>"yolo26x-cls.onnx"</code>, <code>"yolo26s-obb.pt"</code>), <code>"all"</code>, or a direct HTTP/HTTPS URL.</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>dir</code></td>
+<td style="text-align: left;"><code>pliman_model_dir()</code></td>
+<td style="text-align: left;">Directory to save the model files (default: <code>pliman_model_dir()</code>).</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>force</code></td>
+<td style="text-align: left;"><code>FALSE</code></td>
+<td style="text-align: left;">Logical. If <code>TRUE</code>, forces re-download even if the file exists (default <code>FALSE</code>).</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>refresh</code></td>
+<td style="text-align: left;"><code>FALSE</code></td>
+<td style="text-align: left;">Logical. If <code>TRUE</code>, forces re-fetching the GitHub release asset catalog (default <code>FALSE</code>).</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>verbose</code></td>
+<td style="text-align: left;"><code>TRUE</code></td>
+<td style="text-align: left;">Logical. If <code>TRUE</code>, returns the progress of instalation.</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+</section>
+<section id="sec-args-yolo-benchmark" class="level3" data-number="1.5.3">
+<h3 data-number="1.5.3" class="anchored" data-anchor-id="sec-args-yolo-benchmark"><span class="header-section-number">1.5.3</span> <code>yolo_benchmark()</code></h3>
+<div class="cell" data-layout-align="center">
+<div class="cell-output-display">
+<table class="caption-top table table-sm table-striped small">
+<caption>Arguments of <code>yolo_benchmark()</code> (generated from the help page of pliman 4.0.0).</caption>
+<colgroup>
+<col style="width: 8%">
+<col style="width: 9%">
+<col style="width: 82%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Argument</th>
+<th style="text-align: left;">Default</th>
+<th style="text-align: left;">Description</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;"><code>model</code></td>
+<td style="text-align: left;"><code>"yolo26n"</code></td>
+<td style="text-align: left;">Character. Model name (e.g.&nbsp;<code>"yolo26n"</code>) or path to a <code>.onnx</code> file.</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>img</code></td>
+<td style="text-align: left;"><code>NULL</code></td>
+<td style="text-align: left;">Image used for timing: an <code>image</code> object, a file path or <code>NULL</code> (default), which uses the example image <code>"farm.jpg"</code> (a scene with people, animals and vehicles).</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>imgsz</code></td>
+<td style="text-align: left;"><code>NULL</code></td>
+<td style="text-align: left;">Optional integer inference size. <code>NULL</code> uses the model’s native size.</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>engine</code></td>
+<td style="text-align: left;"><code>c("gpu", "cpu")</code></td>
+<td style="text-align: left;">Execution engine: <code>"gpu"</code> (DirectML, Windows) or <code>"cpu"</code>.</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>threads</code></td>
+<td style="text-align: left;"><code>0</code></td>
+<td style="text-align: left;">Integer. ONNX Runtime CPU threads (<code>0</code> = runtime default).</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>n</code></td>
+<td style="text-align: left;"><code>20</code></td>
+<td style="text-align: left;">Integer. Number of timed iterations per stage.</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>warmup</code></td>
+<td style="text-align: left;"><code>3</code></td>
+<td style="text-align: left;">Integer. Untimed warm-up iterations before each stage.</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>device_id</code></td>
+<td style="text-align: left;"><code>-1</code></td>
+<td style="text-align: left;">Integer GPU index (<code>-1</code> = adapter with the most VRAM).</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>sahi</code></td>
+<td style="text-align: left;"><code>FALSE</code></td>
+<td style="text-align: left;">Logical. Also time <code>image_detect_sahi()</code> with 640 px slices.</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>conf_threshold</code></td>
+<td style="text-align: left;"><code>0.25</code></td>
+<td style="text-align: left;">Confidence threshold used during timing.</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>verbose</code></td>
+<td style="text-align: left;"><code>TRUE</code></td>
+<td style="text-align: left;">Logical. Print a summary.</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+
+
+</section>
+</section>
+
+</main> <!-- /main -->
+<script id="quarto-html-after-body" type="application/javascript">
+window.document.addEventListener("DOMContentLoaded", function (event) {
+  const toggleBodyColorMode = (bsSheetEl) => {
+    const mode = bsSheetEl.getAttribute("data-mode");
+    const bodyEl = window.document.querySelector("body");
+    if (mode === "dark") {
+      bodyEl.classList.add("quarto-dark");
+      bodyEl.classList.remove("quarto-light");
+    } else {
+      bodyEl.classList.add("quarto-light");
+      bodyEl.classList.remove("quarto-dark");
+    }
+  }
+  const toggleBodyColorPrimary = () => {
+    const bsSheetEl = window.document.querySelector("link#quarto-bootstrap");
+    if (bsSheetEl) {
+      toggleBodyColorMode(bsSheetEl);
+    }
+  }
+  toggleBodyColorPrimary();  
+  const icon = "";
+  const anchorJS = new window.AnchorJS();
+  anchorJS.options = {
+    placement: 'right',
+    icon: icon
+  };
+  anchorJS.add('.anchored');
+  const isCodeAnnotation = (el) => {
+    for (const clz of el.classList) {
+      if (clz.startsWith('code-annotation-')) {                     
+        return true;
+      }
+    }
+    return false;
+  }
+  const onCopySuccess = function(e) {
+    // button target
+    const button = e.trigger;
+    // don't keep focus
+    button.blur();
+    // flash "checked"
+    button.classList.add('code-copy-button-checked');
+    var currentTitle = button.getAttribute("title");
+    button.setAttribute("title", "Copied!");
+    let tooltip;
+    if (window.bootstrap) {
+      button.setAttribute("data-bs-toggle", "tooltip");
+      button.setAttribute("data-bs-placement", "left");
+      button.setAttribute("data-bs-title", "Copied!");
+      tooltip = new bootstrap.Tooltip(button, 
+        { trigger: "manual", 
+          customClass: "code-copy-button-tooltip",
+          offset: [0, -8]});
+      tooltip.show();    
+    }
+    setTimeout(function() {
+      if (tooltip) {
+        tooltip.hide();
+        button.removeAttribute("data-bs-title");
+        button.removeAttribute("data-bs-toggle");
+        button.removeAttribute("data-bs-placement");
+      }
+      button.setAttribute("title", currentTitle);
+      button.classList.remove('code-copy-button-checked');
+    }, 1000);
+    // clear code selection
+    e.clearSelection();
+  }
+  const getTextToCopy = function(trigger) {
+      const codeEl = trigger.previousElementSibling.cloneNode(true);
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+  }
+  const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+    text: getTextToCopy
+  });
+  clipboard.on('success', onCopySuccess);
+  if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+    // For code content inside modals, clipBoardJS needs to be initialized with a container option
+    // TODO: Check when it could be a function (https://github.com/zenorocha/clipboard.js/issues/860)
+    const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+      text: getTextToCopy,
+      container: window.document.getElementById('quarto-embedded-source-code-modal')
+    });
+    clipboardModal.on('success', onCopySuccess);
+  }
+    var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+    var mailtoRegex = new RegExp(/^mailto:/);
+      var filterRegex = new RegExp("https:\/\/nepem-ufsc\.github\.io\/pliman_dl\/");
+    var isInternal = (href) => {
+        return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+    }
+    // Inspect non-navigation links and adorn them if external
+ 	var links = window.document.querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+    for (var i=0; i<links.length; i++) {
+      const link = links[i];
+      if (!isInternal(link.href)) {
+        // undo the damage that might have been done by quarto-nav.js in the case of
+        // links that we want to consider external
+        if (link.dataset.originalHref !== undefined) {
+          link.href = link.dataset.originalHref;
+        }
+          // target, if specified
+          link.setAttribute("target", "_blank");
+          if (link.getAttribute("rel") === null) {
+            link.setAttribute("rel", "noopener");
+          }
+      }
+    }
+  function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+    const config = {
+      allowHTML: true,
+      maxWidth: 500,
+      delay: 100,
+      arrow: false,
+      appendTo: function(el) {
+          return el.parentElement;
+      },
+      interactive: true,
+      interactiveBorder: 10,
+      theme: 'quarto',
+      placement: 'bottom-start',
+    };
+    if (contentFn) {
+      config.content = contentFn;
+    }
+    if (onTriggerFn) {
+      config.onTrigger = onTriggerFn;
+    }
+    if (onUntriggerFn) {
+      config.onUntrigger = onUntriggerFn;
+    }
+    window.tippy(el, config); 
+  }
+  const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+  for (var i=0; i<noterefs.length; i++) {
+    const ref = noterefs[i];
+    tippyHover(ref, function() {
+      // use id or data attribute instead here
+      let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+      try { href = new URL(href).hash; } catch {}
+      const id = href.replace(/^#\/?/, "");
+      const note = window.document.getElementById(id);
+      if (note) {
+        return note.innerHTML;
+      } else {
+        return "";
+      }
+    });
+  }
+  const xrefs = window.document.querySelectorAll('a.quarto-xref');
+  const processXRef = (id, note) => {
+    // Strip column container classes
+    const stripColumnClz = (el) => {
+      el.classList.remove("page-full", "page-columns");
+      if (el.children) {
+        for (const child of el.children) {
+          stripColumnClz(child);
+        }
+      }
+    }
+    stripColumnClz(note)
+    if (id === null || id.startsWith('sec-')) {
+      // Special case sections, only their first couple elements
+      const container = document.createElement("div");
+      if (note.children && note.children.length > 2) {
+        container.appendChild(note.children[0].cloneNode(true));
+        for (let i = 1; i < note.children.length; i++) {
+          const child = note.children[i];
+          if (child.tagName === "P" && child.innerText === "") {
+            continue;
+          } else {
+            container.appendChild(child.cloneNode(true));
+            break;
+          }
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(container);
+        }
+        return container.innerHTML
+      } else {
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        return note.innerHTML;
+      }
+    } else {
+      // Remove any anchor links if they are present
+      const anchorLink = note.querySelector('a.anchorjs-link');
+      if (anchorLink) {
+        anchorLink.remove();
+      }
+      if (window.Quarto?.typesetMath) {
+        window.Quarto.typesetMath(note);
+      }
+      // TODO in 1.5, we should make sure this works without a callout special case
+      if (note.classList.contains("callout")) {
+        return note.outerHTML;
+      } else {
+        return note.innerHTML;
+      }
+    }
+  }
+  for (var i=0; i<xrefs.length; i++) {
+    const xref = xrefs[i];
+    tippyHover(xref, undefined, function(instance) {
+      instance.disable();
+      let url = xref.getAttribute('href');
+      let hash = undefined; 
+      if (url.startsWith('#')) {
+        hash = url;
+      } else {
+        try { hash = new URL(url).hash; } catch {}
+      }
+      if (hash) {
+        const id = hash.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note !== null) {
+          try {
+            const html = processXRef(id, note.cloneNode(true));
+            instance.setContent(html);
+          } finally {
+            instance.enable();
+            instance.show();
+          }
+        } else {
+          // See if we can fetch this
+          fetch(url.split('#')[0])
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.getElementById(id);
+            if (note !== null) {
+              const html = processXRef(id, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      } else {
+        // See if we can fetch a full url (with no hash to target)
+        // This is a special case and we should probably do some content thinning / targeting
+        fetch(url)
+        .then(res => res.text())
+        .then(html => {
+          const parser = new DOMParser();
+          const htmlDoc = parser.parseFromString(html, "text/html");
+          const note = htmlDoc.querySelector('main.content');
+          if (note !== null) {
+            // This should only happen for chapter cross references
+            // (since there is no id in the URL)
+            // remove the first header
+            if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+              note.children[0].remove();
+            }
+            const html = processXRef(null, note);
+            instance.setContent(html);
+          } 
+        }).finally(() => {
+          instance.enable();
+          instance.show();
+        });
+      }
+    }, function(instance) {
+    });
+  }
+      let selectedAnnoteEl;
+      const selectorForAnnotation = ( cell, annotation) => {
+        let cellAttr = 'data-code-cell="' + cell + '"';
+        let lineAttr = 'data-code-annotation="' +  annotation + '"';
+        const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+        return selector;
+      }
+      const selectCodeLines = (annoteEl) => {
+        const doc = window.document;
+        const targetCell = annoteEl.getAttribute("data-target-cell");
+        const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+        const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+        const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+        const lineIds = lines.map((line) => {
+          return targetCell + "-" + line;
+        })
+        let top = null;
+        let height = null;
+        let parent = null;
+        if (lineIds.length > 0) {
+            //compute the position of the single el (top and bottom and make a div)
+            const el = window.document.getElementById(lineIds[0]);
+            top = el.offsetTop;
+            height = el.offsetHeight;
+            parent = el.parentElement.parentElement;
+          if (lineIds.length > 1) {
+            const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+            const bottom = lastEl.offsetTop + lastEl.offsetHeight;
+            height = bottom - top;
+          }
+          if (top !== null && height !== null && parent !== null) {
+            // cook up a div (if necessary) and position it 
+            let div = window.document.getElementById("code-annotation-line-highlight");
+            if (div === null) {
+              div = window.document.createElement("div");
+              div.setAttribute("id", "code-annotation-line-highlight");
+              div.style.position = 'absolute';
+              parent.appendChild(div);
+            }
+            div.style.top = top - 2 + "px";
+            div.style.height = height + 4 + "px";
+            div.style.left = 0;
+            let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+            if (gutterDiv === null) {
+              gutterDiv = window.document.createElement("div");
+              gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+              gutterDiv.style.position = 'absolute';
+              const codeCell = window.document.getElementById(targetCell);
+              const gutter = codeCell.querySelector('.code-annotation-gutter');
+              gutter.appendChild(gutterDiv);
+            }
+            gutterDiv.style.top = top - 2 + "px";
+            gutterDiv.style.height = height + 4 + "px";
+          }
+          selectedAnnoteEl = annoteEl;
+        }
+      };
+      const unselectCodeLines = () => {
+        const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+        elementsIds.forEach((elId) => {
+          const div = window.document.getElementById(elId);
+          if (div) {
+            div.remove();
+          }
+        });
+        selectedAnnoteEl = undefined;
+      };
+        // Handle positioning of the toggle
+    window.addEventListener(
+      "resize",
+      throttle(() => {
+        elRect = undefined;
+        if (selectedAnnoteEl) {
+          selectCodeLines(selectedAnnoteEl);
+        }
+      }, 10)
+    );
+    function throttle(fn, ms) {
+    let throttle = false;
+    let timer;
+      return (...args) => {
+        if(!throttle) { // first call gets through
+            fn.apply(this, args);
+            throttle = true;
+        } else { // all the others get throttled
+            if(timer) clearTimeout(timer); // cancel #2
+            timer = setTimeout(() => {
+              fn.apply(this, args);
+              timer = throttle = false;
+            }, ms);
+        }
+      };
+    }
+      // Attach click handler to the DT
+      const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+      for (const annoteDlNode of annoteDls) {
+        annoteDlNode.addEventListener('click', (event) => {
+          const clickedEl = event.target;
+          if (clickedEl !== selectedAnnoteEl) {
+            unselectCodeLines();
+            const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+            if (activeEl) {
+              activeEl.classList.remove('code-annotation-active');
+            }
+            selectCodeLines(clickedEl);
+            clickedEl.classList.add('code-annotation-active');
+          } else {
+            // Unselect the line
+            unselectCodeLines();
+            clickedEl.classList.remove('code-annotation-active');
+          }
+        });
+      }
+  const findCites = (el) => {
+    const parentEl = el.parentElement;
+    if (parentEl) {
+      const cites = parentEl.dataset.cites;
+      if (cites) {
+        return {
+          el,
+          cites: cites.split(' ')
+        };
+      } else {
+        return findCites(el.parentElement)
+      }
+    } else {
+      return undefined;
+    }
+  };
+  var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+  for (var i=0; i<bibliorefs.length; i++) {
+    const ref = bibliorefs[i];
+    const citeInfo = findCites(ref);
+    if (citeInfo) {
+      tippyHover(citeInfo.el, function() {
+        var popup = window.document.createElement('div');
+        citeInfo.cites.forEach(function(cite) {
+          var citeDiv = window.document.createElement('div');
+          citeDiv.classList.add('hanging-indent');
+          citeDiv.classList.add('csl-entry');
+          var biblioDiv = window.document.getElementById('ref-' + cite);
+          if (biblioDiv) {
+            citeDiv.innerHTML = biblioDiv.innerHTML;
+          }
+          popup.appendChild(citeDiv);
+        });
+        return popup.innerHTML;
+      });
+    }
+  }
+});
+</script>
+<nav class="page-navigation">
+  <div class="nav-page nav-page-previous">
+      <a href="./index.html" class="pagination-link" aria-label="Preface">
+        <i class="bi bi-arrow-left-short"></i> <span class="nav-page-text">Preface</span>
+      </a>          
+  </div>
+  <div class="nav-page nav-page-next">
+      <a href="./02-salient.html" class="pagination-link" aria-label="Salient segmentation">
+        <span class="nav-page-text"><span class="chapter-number">2</span>&nbsp; <span class="chapter-title">Salient segmentation</span></span> <i class="bi bi-arrow-right-short"></i>
+      </a>
+  </div>
+</nav>
+</div> <!-- /content -->
+
+
+
+
+<footer class="footer"><div class="nav-footer"><div class="nav-footer-center"><div class="toc-actions d-sm-block d-md-none"><ul><li><a href="https://github.com/NEPEM-UFSC/pliman_dl/issues/new" class="toc-action"><i class="bi bi-github"></i>Report an issue</a></li></ul></div></div></div></footer></body></html>

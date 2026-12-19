@@ -1,0 +1,1019 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.5.57">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+
+<title>References – Native deep learning in R with pliman 4.0</title>
+<style>
+code{white-space: pre-wrap;}
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: min(4vw, 1.5em);}
+div.column{flex: auto; overflow-x: auto;}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+/* CSS for citations */
+div.csl-bib-body { }
+div.csl-entry {
+  clear: both;
+}
+.hanging-indent div.csl-entry {
+  margin-left:2em;
+  text-indent:-2em;
+}
+div.csl-left-margin {
+  min-width:2em;
+  float:left;
+}
+div.csl-right-inline {
+  margin-left:2em;
+  padding-left:1em;
+}
+div.csl-indent {
+  margin-left: 2em;
+}</style>
+
+
+<script src="site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="site_libs/quarto-nav/headroom.min.js"></script>
+<script src="site_libs/clipboard/clipboard.min.js"></script>
+<script src="site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="site_libs/quarto-search/fuse.min.js"></script>
+<script src="site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="./">
+<link href="./12-reproducibility.html" rel="prev">
+<script src="site_libs/quarto-html/quarto.js"></script>
+<script src="site_libs/quarto-html/popper.min.js"></script>
+<script src="site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="site_libs/quarto-html/anchor.min.js"></script>
+<link href="site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="site_libs/quarto-html/quarto-syntax-highlighting.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<script src="site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="site_libs/bootstrap/bootstrap.min.css" rel="stylesheet" id="quarto-bootstrap" data-mode="light">
+<script id="quarto-search-options" type="application/json">{
+  "location": "sidebar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "start",
+  "type": "textbox",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "show-item-context": false,
+  "language": {
+    "search-no-results-text": "No results",
+    "search-matching-documents-text": "matching documents",
+    "search-copy-link-title": "Copy link to search",
+    "search-hide-matches-text": "Hide additional matches",
+    "search-more-match-text": "more match in this document",
+    "search-more-matches-text": "more matches in this document",
+    "search-clear-button-title": "Clear",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "Cancel",
+    "search-submit-button-title": "Submit",
+    "search-label": "Search"
+  }
+}</script>
+
+
+</head>
+
+<body class="nav-sidebar floating">
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top">
+  <nav class="quarto-secondary-nav">
+    <div class="container-fluid d-flex">
+      <button type="button" class="quarto-btn-toggle btn" data-bs-toggle="collapse" role="button" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+        <i class="bi bi-layout-text-sidebar-reverse"></i>
+      </button>
+        <nav class="quarto-page-breadcrumbs" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="./11-benchmark.html">Evidence and reference</a></li><li class="breadcrumb-item"><a href="./references.html">References</a></li></ol></nav>
+        <a class="flex-grow-1" role="navigation" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">      
+        </a>
+      <button type="button" class="btn quarto-search-button" aria-label="Search" onclick="window.quartoOpenSearch();">
+        <i class="bi bi-search"></i>
+      </button>
+    </div>
+  </nav>
+</header>
+<!-- content -->
+<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article">
+<!-- sidebar -->
+  <nav id="quarto-sidebar" class="sidebar collapse collapse-horizontal quarto-sidebar-collapse-item sidebar-navigation floating overflow-auto">
+    <div class="pt-lg-2 mt-2 text-left sidebar-header">
+    <div class="sidebar-title mb-0 py-0">
+      <a href="./">Native deep learning in R with pliman 4.0</a> 
+        <div class="sidebar-tools-main">
+    <a href="https://github.com/NEPEM-UFSC/pliman_dl" title="Source Code" class="quarto-navigation-tool px-1" aria-label="Source Code"><i class="bi bi-github"></i></a>
+</div>
+    </div>
+      </div>
+        <div class="mt-2 flex-shrink-0 align-items-center">
+        <div class="sidebar-search">
+        <div id="quarto-search" class="" title="Search"></div>
+        </div>
+        </div>
+    <div class="sidebar-menu-container"> 
+    <ul class="list-unstyled mt-1">
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Preface</span></a>
+  </div>
+</li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="true">
+ <span class="menu-text">The engine</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-1" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./01-engine.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">1</span>&nbsp; <span class="chapter-title">The inference engine</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="true">
+ <span class="menu-text">Tasks</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-2" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./02-salient.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">2</span>&nbsp; <span class="chapter-title">Salient segmentation</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./03-detection.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">3</span>&nbsp; <span class="chapter-title">Object detection</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./04-segmentation.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">4</span>&nbsp; <span class="chapter-title">Segmentation</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./05-prompted.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">5</span>&nbsp; <span class="chapter-title">Prompted segmentation</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./06-review.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">6</span>&nbsp; <span class="chapter-title">Reviewing predictions</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" role="navigation" aria-expanded="true">
+ <span class="menu-text">Custom models</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-3" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./07-dataset.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">7</span>&nbsp; <span class="chapter-title">Building datasets</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./08-training.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">8</span>&nbsp; <span class="chapter-title">Training custom models</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-4" role="navigation" aria-expanded="true">
+ <span class="menu-text">Video and beyond</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-4" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-4" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./09-video.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">9</span>&nbsp; <span class="chapter-title">Video and tracking</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./10-auxiliary.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">10</span>&nbsp; <span class="chapter-title">Auxiliary pipelines</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-5" role="navigation" aria-expanded="true">
+ <span class="menu-text">Evidence and reference</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-5" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-5" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./11-benchmark.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">11</span>&nbsp; <span class="chapter-title">Benchmark against Python</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./12-reproducibility.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">12</span>&nbsp; <span class="chapter-title">Reproducibility and reference</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./references.html" class="sidebar-item-text sidebar-link active">
+ <span class="menu-text">References</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+    </ul>
+    </div>
+</nav>
+<div id="quarto-sidebar-glass" class="quarto-sidebar-collapse-item" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item"></div>
+<!-- margin-sidebar -->
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+        <nav id="TOC" role="doc-toc" class="toc-active">
+    <h2 id="toc-title">Table of contents</h2>
+   
+  <ul>
+  <li><a href="#works-cited" id="toc-works-cited" class="nav-link active" data-scroll-target="#works-cited">Works cited</a></li>
+  <li><a href="#further-references" id="toc-further-references" class="nav-link" data-scroll-target="#further-references">Further references</a></li>
+  </ul>
+<div class="toc-actions"><ul><li><a href="https://github.com/NEPEM-UFSC/pliman_dl/issues/new" class="toc-action"><i class="bi bi-github"></i>Report an issue</a></li></ul></div></nav>
+    </div>
+<!-- main -->
+<main class="content" id="quarto-document-content">
+
+<header id="title-block-header" class="quarto-title-block default"><nav class="quarto-page-breadcrumbs quarto-title-breadcrumbs d-none d-lg-block" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="./11-benchmark.html">Evidence and reference</a></li><li class="breadcrumb-item"><a href="./references.html">References</a></li></ol></nav>
+<div class="quarto-title">
+<h1 class="title"><span id="sec-references" class="quarto-section-identifier">References</span></h1>
+</div>
+
+
+
+<div class="quarto-title-meta">
+
+    
+  
+    
+  </div>
+  
+
+
+</header>
+
+
+<section id="works-cited" class="level2 unnumbered">
+<h2 class="unnumbered anchored" data-anchor-id="works-cited">Works cited</h2>
+<div id="refs" class="references csl-bib-body hanging-indent" data-entry-spacing="0" role="list">
+<div id="ref-aharon2022botsort" class="csl-entry" role="listitem">
+Aharon, Nir, Roy Orfaig, and Ben-Zion Bobrovsky. 2022.
+<span>“<span>BoT-SORT</span>: Robust Associations Multi-Pedestrian
+Tracking.”</span> <em>arXiv Preprint arXiv:2206.14651</em>.
+</div>
+<div id="ref-akyon2022sahi" class="csl-entry" role="listitem">
+Akyon, Fatih Cagatay, Sinan Onur Altinuc, and Alptekin Temizel. 2022.
+<span>“Slicing Aided Hyper Inference and Fine-Tuning for Small Object
+Detection.”</span> In <em>2022 <span>IEEE</span> International
+Conference on Image Processing (<span>ICIP</span>)</em>, 966–70. <a href="https://doi.org/10.1109/ICIP46590.2022.9897365">https://doi.org/10.1109/ICIP46590.2022.9897365</a>.
+</div>
+<div id="ref-bewley2016sort" class="csl-entry" role="listitem">
+Bewley, Alex, Zongyuan Ge, Lionel Ott, Fabio Ramos, and Ben Upcroft.
+2016. <span>“Simple Online and Realtime Tracking.”</span> In <em>2016
+IEEE International Conference on Image Processing (ICIP)</em>, 3464–68.
+<a href="https://doi.org/10.1109/ICIP.2016.7533003">https://doi.org/10.1109/ICIP.2016.7533003</a>.
+</div>
+<div id="ref-bock2020severity" class="csl-entry" role="listitem">
+Bock, Clive H., Jayme G. A. Barbedo, Emerson M. Del Ponte, David
+Bohnenkamp, and Anne-Katrin Mahlein. 2020. <span>“From Visual Estimates
+to Fully Automated Sensor-Based Measurements of Plant Disease Severity:
+Status and Challenges for Improving Accuracy.”</span> <em>Phytopathology
+Research</em> 2: 9. <a href="https://doi.org/10.1186/s42483-020-00049-8">https://doi.org/10.1186/s42483-020-00049-8</a>.
+</div>
+<div id="ref-bolya2020tide" class="csl-entry" role="listitem">
+Bolya, Daniel, Sean Foley, James Hays, and Judy Hoffman. 2020.
+<span>“<span>TIDE</span>: A General Toolbox for Identifying Object
+Detection Errors.”</span> In <em>Computer Vision – ECCV 2020</em>,
+12348:558–73. Lecture Notes in Computer Science. Springer. <a href="https://doi.org/10.1007/978-3-030-58580-8_33">https://doi.org/10.1007/978-3-030-58580-8_33</a>.
+</div>
+<div id="ref-cao2023ocsort" class="csl-entry" role="listitem">
+Cao, Jinkun, Jiangmiao Pang, Xinshuo Weng, Rawal Khirodkar, and Kris
+Kitani. 2023. <span>“Observation-Centric <span>SORT</span>: Rethinking
+<span>SORT</span> for Robust Multi-Object Tracking.”</span> In
+<em>Proceedings of the IEEE/CVF Conference on Computer Vision and
+Pattern Recognition (CVPR)</em>, 9686–96.
+</div>
+<div id="ref-carion2025sam3" class="csl-entry" role="listitem">
+Carion, Nicolas, Laura Gustafson, Yuan-Ting Hu, et al. 2025.
+<span>“<span>SAM</span> 3: Segment Anything with Concepts.”</span>
+<em>arXiv Preprint arXiv:2511.16719</em>.
+</div>
+<div id="ref-chen2022nafnet" class="csl-entry" role="listitem">
+Chen, Liangyu, Xiaojie Chu, Xiangyu Zhang, and Jian Sun. 2022.
+<span>“Simple Baselines for Image Restoration.”</span> In <em>European
+Conference on Computer Vision (<span>ECCV</span>)</em>, 17–33. <a href="https://doi.org/10.1007/978-3-031-19772-7_2">https://doi.org/10.1007/978-3-031-19772-7_2</a>.
+</div>
+<div id="ref-cheng2022mask2former" class="csl-entry" role="listitem">
+Cheng, Bowen, Ishan Misra, Alexander G. Schwing, Alexander Kirillov, and
+Rohit Girdhar. 2022. <span>“Masked-Attention Mask Transformer for
+Universal Image Segmentation.”</span> In <em>Proceedings of the
+<span>IEEE</span>/<span>CVF</span> Conference on Computer Vision and
+Pattern Recognition (<span>CVPR</span>)</em>, 1290–99. <a href="https://doi.org/10.1109/CVPR52688.2022.00135">https://doi.org/10.1109/CVPR52688.2022.00135</a>.
+</div>
+<div id="ref-claude2008morphometrics" class="csl-entry" role="listitem">
+Claude, Julien. 2008. <em>Morphometrics with <span>R</span></em>. New
+York: Springer. <a href="https://doi.org/10.1007/978-0-387-77789-4">https://doi.org/10.1007/978-0-387-77789-4</a>.
+</div>
+<div id="ref-cordts2016cityscapes" class="csl-entry" role="listitem">
+Cordts, Marius, Mohamed Omran, Sebastian Ramos, Timo Rehfeld, Markus
+Enzweiler, Rodrigo Benenson, Uwe Franke, Stefan Roth, and Bernt Schiele.
+2016. <span>“The <span>Cityscapes</span> Dataset for Semantic Urban
+Scene Understanding.”</span> In <em>Proceedings of the <span>IEEE</span>
+Conference on Computer Vision and Pattern Recognition
+(<span>CVPR</span>)</em>, 3213–23. <a href="https://doi.org/10.1109/CVPR.2016.350">https://doi.org/10.1109/CVPR.2016.350</a>.
+</div>
+<div id="ref-guo2020zerodce" class="csl-entry" role="listitem">
+Guo, Chunle, Chongyi Li, Jichang Guo, Chen Change Loy, Junhui Hou, Sam
+Kwong, and Runmin Cong. 2020. <span>“Zero-Reference Deep Curve
+Estimation for Low-Light Image Enhancement.”</span> In <em>Proceedings
+of the <span>IEEE</span>/<span>CVF</span> Conference on Computer Vision
+and Pattern Recognition (<span>CVPR</span>)</em>, 1780–89. <a href="https://doi.org/10.1109/CVPR42600.2020.00185">https://doi.org/10.1109/CVPR42600.2020.00185</a>.
+</div>
+<div id="ref-hani2020apple" class="csl-entry" role="listitem">
+Häni, Nicolai, Pravakar Roy, and Volkan Isler. 2020. <span>“A
+Comparative Study of Fruit Detection and Counting Methods for Yield
+Mapping in Apple Orchards.”</span> <em>Journal of Field Robotics</em> 37
+(2): 263–82. <a href="https://doi.org/10.1002/rob.21902">https://doi.org/10.1002/rob.21902</a>.
+</div>
+<div id="ref-jocher2023yolo" class="csl-entry" role="listitem">
+Jocher, Glenn, Ayush Chaurasia, and Jing Qiu. 2023. <span>“Ultralytics
+<span>YOLO</span>.”</span> Zenodo. <a href="https://doi.org/10.5281/zenodo.7398419">https://doi.org/10.5281/zenodo.7398419</a>.
+</div>
+<div id="ref-jocher2026yolo26" class="csl-entry" role="listitem">
+Jocher, Glenn, Jing Qiu, Mengyu Liu, Shuai Lyu, Fatih Cagatay Akyon, and
+Muhammet Esat Kalfaoglu. 2026. <span>“Ultralytics <span>YOLO26</span>:
+Unified Real-Time End-to-End Vision Models.”</span> <a href="https://doi.org/10.48550/arXiv.2606.03748">https://doi.org/10.48550/arXiv.2606.03748</a>.
+</div>
+<div id="ref-kalman1960" class="csl-entry" role="listitem">
+Kalman, Rudolph E. 1960. <span>“A New Approach to Linear Filtering and
+Prediction Problems.”</span> <em>Journal of Basic Engineering</em> 82
+(1): 35–45. <a href="https://doi.org/10.1115/1.3662552">https://doi.org/10.1115/1.3662552</a>.
+</div>
+<div id="ref-kamilaris2018deep" class="csl-entry" role="listitem">
+Kamilaris, Andreas, and Francesc X. Prenafeta-Boldú. 2018. <span>“Deep
+Learning in Agriculture: A Survey.”</span> <em>Computers and Electronics
+in Agriculture</em> 147: 70–90. <a href="https://doi.org/10.1016/j.compag.2018.02.016">https://doi.org/10.1016/j.compag.2018.02.016</a>.
+</div>
+<div id="ref-kirillov2019panoptic" class="csl-entry" role="listitem">
+Kirillov, Alexander, Kaiming He, Ross Girshick, Carsten Rother, and
+Piotr Dollár. 2019. <span>“Panoptic Segmentation.”</span> In
+<em>Proceedings of the <span>IEEE</span>/<span>CVF</span> Conference on
+Computer Vision and Pattern Recognition (<span>CVPR</span>)</em>,
+9404–13. <a href="https://doi.org/10.1109/CVPR.2019.00963">https://doi.org/10.1109/CVPR.2019.00963</a>.
+</div>
+<div id="ref-kirillov2023sam" class="csl-entry" role="listitem">
+Kirillov, Alexander, Eric Mintun, Nikhila Ravi, Hanzi Mao, Chloe
+Rolland, Laura Gustafson, Tete Xiao, et al. 2023. <span>“Segment
+Anything.”</span> In <em>Proceedings of the
+<span>IEEE</span>/<span>CVF</span> International Conference on Computer
+Vision (<span>ICCV</span>)</em>, 4015–26. <a href="https://doi.org/10.1109/ICCV51070.2023.00371">https://doi.org/10.1109/ICCV51070.2023.00371</a>.
+</div>
+<div id="ref-koirala2019fruit" class="csl-entry" role="listitem">
+Koirala, Anand, Kerry B. Walsh, Zhenglin Wang, and Cheryl McCarthy.
+2019. <span>“Deep Learning – <span>Method</span> Overview and Review of
+Use for Fruit Detection and Yield Estimation.”</span> <em>Computers and
+Electronics in Agriculture</em> 162: 219–34. <a href="https://doi.org/10.1016/j.compag.2019.04.017">https://doi.org/10.1016/j.compag.2019.04.017</a>.
+</div>
+<div id="ref-kuhl1982elliptic" class="csl-entry" role="listitem">
+Kuhl, Frank P., and Charles R. Giardina. 1982. <span>“Elliptic
+<span>Fourier</span> Features of a Closed Contour.”</span> <em>Computer
+Graphics and Image Processing</em> 18 (3): 236–58. <a href="https://doi.org/10.1016/0146-664X(82)90034-X">https://doi.org/10.1016/0146-664X(82)90034-X</a>.
+</div>
+<div id="ref-kuhn1955" class="csl-entry" role="listitem">
+Kuhn, Harold W. 1955. <span>“The <span>Hungarian</span> Method for the
+Assignment Problem.”</span> <em>Naval Research Logistics Quarterly</em>
+2 (1–2): 83–97. <a href="https://doi.org/10.1002/nav.3800020109">https://doi.org/10.1002/nav.3800020109</a>.
+</div>
+<div id="ref-liao2020dbnet" class="csl-entry" role="listitem">
+Liao, Minghui, Zhaoyi Wan, Cong Yao, Kai Chen, and Xiang Bai. 2020.
+<span>“Real-Time Scene Text Detection with Differentiable
+Binarization.”</span> In <em>Proceedings of the <span>AAAI</span>
+Conference on Artificial Intelligence</em>, 34:11474–81. <a href="https://doi.org/10.1609/aaai.v34i07.6812">https://doi.org/10.1609/aaai.v34i07.6812</a>.
+</div>
+<div id="ref-lin2026depthanything3" class="csl-entry" role="listitem">
+Lin, Haotong, Sili Chen, Jun Hao Liew, Donny Y. Chen, Zhenyu Li, Guang
+Shi, Jiashi Feng, and Bingyi Kang. 2026. <span>“Depth
+<span>Anything</span> 3: <span>Recovering</span> the Visual Space from
+Any Views.”</span> In <em>International Conference on Learning
+Representations (<span>ICLR</span>)</em>.
+</div>
+<div id="ref-lin2014coco" class="csl-entry" role="listitem">
+Lin, Tsung-Yi, Michael Maire, Serge Belongie, James Hays, Pietro Perona,
+Deva Ramanan, Piotr Dollár, and C. Lawrence Zitnick. 2014.
+<span>“Microsoft <span>COCO</span>: Common Objects in Context.”</span>
+In <em>Computer Vision – <span>ECCV</span> 2014</em>, 8693:740–55.
+Lecture Notes in Computer Science. Cham: Springer. <a href="https://doi.org/10.1007/978-3-319-10602-1_48">https://doi.org/10.1007/978-3-319-10602-1_48</a>.
+</div>
+<div id="ref-liu2023grounding" class="csl-entry" role="listitem">
+Liu, Shilong, Zhaoyang Zeng, Tianhe Ren, Feng Li, Hao Zhang, Jie Yang,
+Chunyuan Li, et al. 2023. <span>“Grounding <span>DINO</span>:
+<span>Marrying DINO</span> with Grounded Pre-Training for Open-Set
+Object Detection.”</span> <em>arXiv Preprint arXiv:2303.05499</em>. <a href="https://arxiv.org/abs/2303.05499">https://arxiv.org/abs/2303.05499</a>.
+</div>
+<div id="ref-liu2021swin" class="csl-entry" role="listitem">
+Liu, Ze, Yutong Lin, Yue Cao, Han Hu, Yixuan Wei, Zheng Zhang, Stephen
+Lin, and Baining Guo. 2021. <span>“Swin <span>Transformer</span>:
+Hierarchical Vision Transformer Using Shifted Windows.”</span> In
+<em>Proceedings of the <span>IEEE</span>/<span>CVF</span> International
+Conference on Computer Vision (<span>ICCV</span>)</em>, 10012–22. <a href="https://doi.org/10.1109/ICCV48922.2021.00986">https://doi.org/10.1109/ICCV48922.2021.00986</a>.
+</div>
+<div id="ref-milioto2018weed" class="csl-entry" role="listitem">
+Milioto, Andres, Philipp Lottes, and Cyrill Stachniss. 2018.
+<span>“Real-Time Semantic Segmentation of Crop and Weed for Precision
+Agriculture Robots Leveraging Background Knowledge in
+<span>CNNs</span>.”</span> In <em>2018 <span>IEEE</span> International
+Conference on Robotics and Automation (<span>ICRA</span>)</em>, 2229–35.
+<a href="https://doi.org/10.1109/ICRA.2018.8460962">https://doi.org/10.1109/ICRA.2018.8460962</a>.
+</div>
+<div id="ref-olivotoLightsCameraPliman2022" class="csl-entry" role="listitem">
+Olivoto, Tiago. 2022. <span>“Lights, Camera, Pliman! <span>An R</span>
+Package for Plant Image Analysis.”</span> <em>Methods in Ecology and
+Evolution</em> 13 (4): 789–98. <a href="https://doi.org/10.1111/2041-210X.13803">https://doi.org/10.1111/2041-210X.13803</a>.
+</div>
+<div id="ref-olivoto2022phyto" class="csl-entry" role="listitem">
+Olivoto, Tiago, Sheila M. P. Andrade, and Emerson M. Del Ponte. 2022.
+<span>“Measuring Plant Disease Severity in <span>R</span>: Introducing
+and Evaluating the <span class="nocase"><span class="math inline">&lt;</span>code<span class="math inline">&gt;</span>pliman<span class="math inline">&lt;</span>/code<span class="math inline">&gt;</span></span> Package.”</span> <em>Tropical
+Plant Pathology</em> 47 (1): 95–104. <a href="https://doi.org/10.1007/s40858-021-00487-5">https://doi.org/10.1007/s40858-021-00487-5</a>.
+</div>
+<div id="ref-qin2020u2net" class="csl-entry" role="listitem">
+Qin, Xuebin, Zichen Zhang, Chenyang Huang, Masood Dehghan, Osmar R.
+Zaiane, and Martin Jagersand. 2020. <span>“<span>U</span><span><span class="math inline"><sup>2</sup></span></span>-<span>Net</span>:
+<span>Going</span> Deeper with Nested <span>U</span>-Structure for
+Salient Object Detection.”</span> <em>Pattern Recognition</em> 106:
+107404. <a href="https://doi.org/10.1016/j.patcog.2020.107404">https://doi.org/10.1016/j.patcog.2020.107404</a>.
+</div>
+<div id="ref-ravi2024sam2" class="csl-entry" role="listitem">
+Ravi, Nikhila, Valentin Gabeur, Yuan-Ting Hu, Ronghang Hu, Chaitanya
+Ryali, Tengyu Ma, Haitham Khedr, et al. 2024. <span>“<span>SAM</span> 2:
+<span>Segment</span> Anything in Images and Videos.”</span> <em>arXiv
+Preprint arXiv:2408.00714</em>. <a href="https://arxiv.org/abs/2408.00714">https://arxiv.org/abs/2408.00714</a>.
+</div>
+<div id="ref-ren2024groundedsam" class="csl-entry" role="listitem">
+Ren, Tianhe, Shilong Liu, Ailing Zeng, Jing Lin, Kunchang Li, He Cao,
+Jiayu Chen, et al. 2024. <span>“Grounded <span>SAM</span>: Assembling
+Open-World Models for Diverse Visual Tasks.”</span> <em>arXiv Preprint
+arXiv:2401.14159</em>. <a href="https://doi.org/10.48550/arXiv.2401.14159">https://doi.org/10.48550/arXiv.2401.14159</a>.
+</div>
+<div id="ref-schmidt2018stardist" class="csl-entry" role="listitem">
+Schmidt, Uwe, Martin Weigert, Coleman Broaddus, and Gene Myers. 2018.
+<span>“Cell Detection with Star-Convex Polygons.”</span> In <em>Medical
+Image Computing and Computer Assisted Intervention – <span>MICCAI</span>
+2018</em>, 265–73. <a href="https://doi.org/10.1007/978-3-030-00934-2_30">https://doi.org/10.1007/978-3-030-00934-2_30</a>.
+</div>
+<div id="ref-wang2021realesrgan" class="csl-entry" role="listitem">
+Wang, Xintao, Liangbin Xie, Chao Dong, and Ying Shan. 2021.
+<span>“Real-<span>ESRGAN</span>: Training Real-World Blind
+Super-Resolution with Pure Synthetic Data.”</span> In <em>Proceedings of
+the <span>IEEE</span>/<span>CVF</span> International Conference on
+Computer Vision (<span>ICCV</span>) Workshops</em>, 1905–14.
+</div>
+<div id="ref-wojke2017deepsort" class="csl-entry" role="listitem">
+Wojke, Nicolai, Alex Bewley, and Dietrich Paulus. 2017. <span>“Simple
+Online and Realtime Tracking with a Deep Association Metric.”</span> In
+<em>2017 IEEE International Conference on Image Processing (ICIP)</em>,
+3645–49. <a href="https://doi.org/10.1109/ICIP.2017.8296962">https://doi.org/10.1109/ICIP.2017.8296962</a>.
+</div>
+<div id="ref-yang2024depthv2" class="csl-entry" role="listitem">
+Yang, Lihe, Bingyi Kang, Zilong Huang, Zhen Zhao, Xiaogang Xu, Jiashi
+Feng, and Hengshuang Zhao. 2024. <span>“Depth <span>Anything
+V2</span>.”</span> In <em>Advances in Neural Information Processing
+Systems (<span>NeurIPS</span>)</em>. Vol. 37.
+</div>
+<div id="ref-zhang2023persam" class="csl-entry" role="listitem">
+Zhang, Renrui, Zhengkai Jiang, Ziyu Guo, Shilin Yan, Junting Pan, Hao
+Dong, Yu Qiao, Peng Gao, and Hongsheng Li. 2023. <span>“Personalize
+Segment Anything Model with One Shot.”</span> In <em>Proceedings of the
+<span>IEEE</span>/<span>CVF</span> Conference on Computer Vision and
+Pattern Recognition (<span>CVPR</span>)</em>. <a href="https://doi.org/10.1109/CVPR52729.2023.01899">https://doi.org/10.1109/CVPR52729.2023.01899</a>.
+</div>
+<div id="ref-zhang2022bytetrack" class="csl-entry" role="listitem">
+Zhang, Yifu, Peize Sun, Yi Jiang, Dongdong Yu, Fucheng Weng, Zehuan
+Yuan, Ping Luo, Wenyu Liu, and Xinggang Wang. 2022.
+<span>“<span>ByteTrack</span>: Multi-Object Tracking by Associating
+Every Detection Box.”</span> In <em>Computer Vision – ECCV 2022</em>,
+13682:1–21. Lecture Notes in Computer Science. Springer. <a href="https://doi.org/10.1007/978-3-031-20047-2_1">https://doi.org/10.1007/978-3-031-20047-2_1</a>.
+</div>
+<div id="ref-zheng2024birefnet" class="csl-entry" role="listitem">
+Zheng, Peng, Dehong Gao, Deng-Ping Fan, Li Liu, Jorma Laaksonen, Wanli
+Ouyang, and Nicu Sebe. 2024. <span>“Bilateral Reference for
+High-Resolution Dichotomous Image Segmentation.”</span> <em>CAAI
+Artificial Intelligence Research</em> 3: 9180029. <a href="https://doi.org/10.26599/AIR.2024.9180029">https://doi.org/10.26599/AIR.2024.9180029</a>.
+</div>
+</div>
+</section>
+<section id="further-references" class="level2 unnumbered">
+<h2 class="unnumbered anchored" data-anchor-id="further-references">Further references</h2>
+<p>Models and methods that are used by <strong>pliman</strong> or mentioned in the tables of this book without being cited in the text.</p>
+<p>Baek, Y., Lee, B., Han, D., Yun, S., &amp; Lee, H. (2019). Character region awareness for text detection. <em>Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition (CVPR)</em>, 9365–9374.</p>
+<p>Bolya, D., Zhou, C., Xiao, F., &amp; Lee, Y. J. (2019). YOLACT: real-time instance segmentation. <em>Proceedings of the IEEE/CVF International Conference on Computer Vision (ICCV)</em>, 9157–9166.</p>
+<p>BRIA AI (2024). <em>RMBG-1.4 / RMBG-2.0: open-weight high-precision background matting.</em> Hugging Face model repository.</p>
+<p>Du, Y., Li, C., Guo, R., Yin, X., Liu, W., Zhou, J., Bai, Y., Yu, Z., Yang, Y., Dang, Q., &amp; Wang, H. (2020). PP-OCR: a practical ultra lightweight OCR system. <em>arXiv:2009.09941</em>.</p>
+<p>He, K., Gkioxari, G., Dollár, P., &amp; Girshick, R. (2017). Mask R-CNN. <em>ICCV</em>, 2961–2969.</p>
+<p>Lin, T.-Y., Goyal, P., Girshick, R., He, K., &amp; Dollár, P. (2017). Focal loss for dense object detection. <em>ICCV</em>, 2980–2988.</p>
+<p>Long, J., Shelhamer, E., &amp; Darrell, T. (2015). Fully convolutional networks for semantic segmentation. <em>CVPR</em>, 3431–3440.</p>
+<p>Mildenhall, B., Srinivasan, P. P., Tancik, M., Barron, J. T., Ramamoorthi, R., &amp; Ng, R. (2020). NeRF: representing scenes as neural radiance fields for view synthesis. <em>ECCV</em>, 405–421.</p>
+<p>Oquab, M., Darcet, T., Moutakanni, T., Vo, H., Szafraniec, M., Khalidov, V., Fernandez, P., Haziza, D., Massa, F., El-Nouby, A., Assran, M., Ballas, N., Galuba, W., Howes, R., Huang, P.-Y., Li, S.-W., Misra, I., Rabbat, M., Sharma, V., Synnaeve, G., Xu, H., Jegou, H., Mairal, J., Labatut, P., Joulin, A., &amp; Bojanowski, P. (2024). DINOv2: learning robust visual features without supervision. <em>Transactions on Machine Learning Research</em>.</p>
+<p>Qin, X., Dai, H., Hu, X., Fan, D.-P., Shao, L., &amp; Van Gool, L. (2022). Highly accurate dichotomous image segmentation. <em>ECCV</em>, 38–56.</p>
+<p>Radford, A., Kim, J. W., Hallacy, C., Ramesh, A., Goh, G., Agarwal, S., Sastry, G., Askell, A., Mishkin, P., Clark, J., Krueger, G., &amp; Sutskever, I. (2021). Learning transferable visual models from natural language supervision. <em>Proceedings of the 38th International Conference on Machine Learning (ICML)</em>, 8748–8763.</p>
+<p>Redmon, J., Divvala, S., Girshick, R., &amp; Farhadi, A. (2016). You only look once: unified, real-time object detection. <em>CVPR</em>, 779–788.</p>
+<p>Schönberger, J. L., &amp; Frahm, J.-M. (2016). Structure-from-motion revisited. <em>CVPR</em>, 4104–4113.</p>
+<p>Sun, L., Dong, J., Tang, J., &amp; Pan, J. (2023). Spatially-adaptive feature modulation for efficient image super-resolution. <em>ICCV</em>, 14992–15001.</p>
+<p>Wang, C.-Y., Bochkovskiy, A., &amp; Liao, H.-Y. M. (2023). YOLOv7: trainable bag-of-freebies sets new state-of-the-art for real-time object detectors. <em>CVPR</em>, 7464–7475.</p>
+<p>Weigert, M., Schmidt, U., Haase, R., Sugawara, K., &amp; Myers, G. (2020). Star-convex polyhedra for 3D object detection and segmentation in microscopy. <em>IEEE/CVF Winter Conference on Applications of Computer Vision (WACV)</em>, 3666–3673.</p>
+<p>Zhang, Y., Liu, Y., Sun, P., Yan, H., Zhao, X., &amp; Zhang, L. (2020). IFCNN: a general image fusion framework based on convolutional neural network. <em>Information Fusion</em>, 54, 99–118.</p>
+
+
+</section>
+
+</main> <!-- /main -->
+<script id="quarto-html-after-body" type="application/javascript">
+window.document.addEventListener("DOMContentLoaded", function (event) {
+  const toggleBodyColorMode = (bsSheetEl) => {
+    const mode = bsSheetEl.getAttribute("data-mode");
+    const bodyEl = window.document.querySelector("body");
+    if (mode === "dark") {
+      bodyEl.classList.add("quarto-dark");
+      bodyEl.classList.remove("quarto-light");
+    } else {
+      bodyEl.classList.add("quarto-light");
+      bodyEl.classList.remove("quarto-dark");
+    }
+  }
+  const toggleBodyColorPrimary = () => {
+    const bsSheetEl = window.document.querySelector("link#quarto-bootstrap");
+    if (bsSheetEl) {
+      toggleBodyColorMode(bsSheetEl);
+    }
+  }
+  toggleBodyColorPrimary();  
+  const icon = "";
+  const anchorJS = new window.AnchorJS();
+  anchorJS.options = {
+    placement: 'right',
+    icon: icon
+  };
+  anchorJS.add('.anchored');
+  const isCodeAnnotation = (el) => {
+    for (const clz of el.classList) {
+      if (clz.startsWith('code-annotation-')) {                     
+        return true;
+      }
+    }
+    return false;
+  }
+  const onCopySuccess = function(e) {
+    // button target
+    const button = e.trigger;
+    // don't keep focus
+    button.blur();
+    // flash "checked"
+    button.classList.add('code-copy-button-checked');
+    var currentTitle = button.getAttribute("title");
+    button.setAttribute("title", "Copied!");
+    let tooltip;
+    if (window.bootstrap) {
+      button.setAttribute("data-bs-toggle", "tooltip");
+      button.setAttribute("data-bs-placement", "left");
+      button.setAttribute("data-bs-title", "Copied!");
+      tooltip = new bootstrap.Tooltip(button, 
+        { trigger: "manual", 
+          customClass: "code-copy-button-tooltip",
+          offset: [0, -8]});
+      tooltip.show();    
+    }
+    setTimeout(function() {
+      if (tooltip) {
+        tooltip.hide();
+        button.removeAttribute("data-bs-title");
+        button.removeAttribute("data-bs-toggle");
+        button.removeAttribute("data-bs-placement");
+      }
+      button.setAttribute("title", currentTitle);
+      button.classList.remove('code-copy-button-checked');
+    }, 1000);
+    // clear code selection
+    e.clearSelection();
+  }
+  const getTextToCopy = function(trigger) {
+      const codeEl = trigger.previousElementSibling.cloneNode(true);
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+  }
+  const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+    text: getTextToCopy
+  });
+  clipboard.on('success', onCopySuccess);
+  if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+    // For code content inside modals, clipBoardJS needs to be initialized with a container option
+    // TODO: Check when it could be a function (https://github.com/zenorocha/clipboard.js/issues/860)
+    const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+      text: getTextToCopy,
+      container: window.document.getElementById('quarto-embedded-source-code-modal')
+    });
+    clipboardModal.on('success', onCopySuccess);
+  }
+    var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+    var mailtoRegex = new RegExp(/^mailto:/);
+      var filterRegex = new RegExp("https:\/\/nepem-ufsc\.github\.io\/pliman_dl\/");
+    var isInternal = (href) => {
+        return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+    }
+    // Inspect non-navigation links and adorn them if external
+ 	var links = window.document.querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+    for (var i=0; i<links.length; i++) {
+      const link = links[i];
+      if (!isInternal(link.href)) {
+        // undo the damage that might have been done by quarto-nav.js in the case of
+        // links that we want to consider external
+        if (link.dataset.originalHref !== undefined) {
+          link.href = link.dataset.originalHref;
+        }
+          // target, if specified
+          link.setAttribute("target", "_blank");
+          if (link.getAttribute("rel") === null) {
+            link.setAttribute("rel", "noopener");
+          }
+      }
+    }
+  function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+    const config = {
+      allowHTML: true,
+      maxWidth: 500,
+      delay: 100,
+      arrow: false,
+      appendTo: function(el) {
+          return el.parentElement;
+      },
+      interactive: true,
+      interactiveBorder: 10,
+      theme: 'quarto',
+      placement: 'bottom-start',
+    };
+    if (contentFn) {
+      config.content = contentFn;
+    }
+    if (onTriggerFn) {
+      config.onTrigger = onTriggerFn;
+    }
+    if (onUntriggerFn) {
+      config.onUntrigger = onUntriggerFn;
+    }
+    window.tippy(el, config); 
+  }
+  const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+  for (var i=0; i<noterefs.length; i++) {
+    const ref = noterefs[i];
+    tippyHover(ref, function() {
+      // use id or data attribute instead here
+      let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+      try { href = new URL(href).hash; } catch {}
+      const id = href.replace(/^#\/?/, "");
+      const note = window.document.getElementById(id);
+      if (note) {
+        return note.innerHTML;
+      } else {
+        return "";
+      }
+    });
+  }
+  const xrefs = window.document.querySelectorAll('a.quarto-xref');
+  const processXRef = (id, note) => {
+    // Strip column container classes
+    const stripColumnClz = (el) => {
+      el.classList.remove("page-full", "page-columns");
+      if (el.children) {
+        for (const child of el.children) {
+          stripColumnClz(child);
+        }
+      }
+    }
+    stripColumnClz(note)
+    if (id === null || id.startsWith('sec-')) {
+      // Special case sections, only their first couple elements
+      const container = document.createElement("div");
+      if (note.children && note.children.length > 2) {
+        container.appendChild(note.children[0].cloneNode(true));
+        for (let i = 1; i < note.children.length; i++) {
+          const child = note.children[i];
+          if (child.tagName === "P" && child.innerText === "") {
+            continue;
+          } else {
+            container.appendChild(child.cloneNode(true));
+            break;
+          }
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(container);
+        }
+        return container.innerHTML
+      } else {
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        return note.innerHTML;
+      }
+    } else {
+      // Remove any anchor links if they are present
+      const anchorLink = note.querySelector('a.anchorjs-link');
+      if (anchorLink) {
+        anchorLink.remove();
+      }
+      if (window.Quarto?.typesetMath) {
+        window.Quarto.typesetMath(note);
+      }
+      // TODO in 1.5, we should make sure this works without a callout special case
+      if (note.classList.contains("callout")) {
+        return note.outerHTML;
+      } else {
+        return note.innerHTML;
+      }
+    }
+  }
+  for (var i=0; i<xrefs.length; i++) {
+    const xref = xrefs[i];
+    tippyHover(xref, undefined, function(instance) {
+      instance.disable();
+      let url = xref.getAttribute('href');
+      let hash = undefined; 
+      if (url.startsWith('#')) {
+        hash = url;
+      } else {
+        try { hash = new URL(url).hash; } catch {}
+      }
+      if (hash) {
+        const id = hash.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note !== null) {
+          try {
+            const html = processXRef(id, note.cloneNode(true));
+            instance.setContent(html);
+          } finally {
+            instance.enable();
+            instance.show();
+          }
+        } else {
+          // See if we can fetch this
+          fetch(url.split('#')[0])
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.getElementById(id);
+            if (note !== null) {
+              const html = processXRef(id, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      } else {
+        // See if we can fetch a full url (with no hash to target)
+        // This is a special case and we should probably do some content thinning / targeting
+        fetch(url)
+        .then(res => res.text())
+        .then(html => {
+          const parser = new DOMParser();
+          const htmlDoc = parser.parseFromString(html, "text/html");
+          const note = htmlDoc.querySelector('main.content');
+          if (note !== null) {
+            // This should only happen for chapter cross references
+            // (since there is no id in the URL)
+            // remove the first header
+            if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+              note.children[0].remove();
+            }
+            const html = processXRef(null, note);
+            instance.setContent(html);
+          } 
+        }).finally(() => {
+          instance.enable();
+          instance.show();
+        });
+      }
+    }, function(instance) {
+    });
+  }
+      let selectedAnnoteEl;
+      const selectorForAnnotation = ( cell, annotation) => {
+        let cellAttr = 'data-code-cell="' + cell + '"';
+        let lineAttr = 'data-code-annotation="' +  annotation + '"';
+        const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+        return selector;
+      }
+      const selectCodeLines = (annoteEl) => {
+        const doc = window.document;
+        const targetCell = annoteEl.getAttribute("data-target-cell");
+        const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+        const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+        const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+        const lineIds = lines.map((line) => {
+          return targetCell + "-" + line;
+        })
+        let top = null;
+        let height = null;
+        let parent = null;
+        if (lineIds.length > 0) {
+            //compute the position of the single el (top and bottom and make a div)
+            const el = window.document.getElementById(lineIds[0]);
+            top = el.offsetTop;
+            height = el.offsetHeight;
+            parent = el.parentElement.parentElement;
+          if (lineIds.length > 1) {
+            const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+            const bottom = lastEl.offsetTop + lastEl.offsetHeight;
+            height = bottom - top;
+          }
+          if (top !== null && height !== null && parent !== null) {
+            // cook up a div (if necessary) and position it 
+            let div = window.document.getElementById("code-annotation-line-highlight");
+            if (div === null) {
+              div = window.document.createElement("div");
+              div.setAttribute("id", "code-annotation-line-highlight");
+              div.style.position = 'absolute';
+              parent.appendChild(div);
+            }
+            div.style.top = top - 2 + "px";
+            div.style.height = height + 4 + "px";
+            div.style.left = 0;
+            let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+            if (gutterDiv === null) {
+              gutterDiv = window.document.createElement("div");
+              gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+              gutterDiv.style.position = 'absolute';
+              const codeCell = window.document.getElementById(targetCell);
+              const gutter = codeCell.querySelector('.code-annotation-gutter');
+              gutter.appendChild(gutterDiv);
+            }
+            gutterDiv.style.top = top - 2 + "px";
+            gutterDiv.style.height = height + 4 + "px";
+          }
+          selectedAnnoteEl = annoteEl;
+        }
+      };
+      const unselectCodeLines = () => {
+        const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+        elementsIds.forEach((elId) => {
+          const div = window.document.getElementById(elId);
+          if (div) {
+            div.remove();
+          }
+        });
+        selectedAnnoteEl = undefined;
+      };
+        // Handle positioning of the toggle
+    window.addEventListener(
+      "resize",
+      throttle(() => {
+        elRect = undefined;
+        if (selectedAnnoteEl) {
+          selectCodeLines(selectedAnnoteEl);
+        }
+      }, 10)
+    );
+    function throttle(fn, ms) {
+    let throttle = false;
+    let timer;
+      return (...args) => {
+        if(!throttle) { // first call gets through
+            fn.apply(this, args);
+            throttle = true;
+        } else { // all the others get throttled
+            if(timer) clearTimeout(timer); // cancel #2
+            timer = setTimeout(() => {
+              fn.apply(this, args);
+              timer = throttle = false;
+            }, ms);
+        }
+      };
+    }
+      // Attach click handler to the DT
+      const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+      for (const annoteDlNode of annoteDls) {
+        annoteDlNode.addEventListener('click', (event) => {
+          const clickedEl = event.target;
+          if (clickedEl !== selectedAnnoteEl) {
+            unselectCodeLines();
+            const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+            if (activeEl) {
+              activeEl.classList.remove('code-annotation-active');
+            }
+            selectCodeLines(clickedEl);
+            clickedEl.classList.add('code-annotation-active');
+          } else {
+            // Unselect the line
+            unselectCodeLines();
+            clickedEl.classList.remove('code-annotation-active');
+          }
+        });
+      }
+  const findCites = (el) => {
+    const parentEl = el.parentElement;
+    if (parentEl) {
+      const cites = parentEl.dataset.cites;
+      if (cites) {
+        return {
+          el,
+          cites: cites.split(' ')
+        };
+      } else {
+        return findCites(el.parentElement)
+      }
+    } else {
+      return undefined;
+    }
+  };
+  var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+  for (var i=0; i<bibliorefs.length; i++) {
+    const ref = bibliorefs[i];
+    const citeInfo = findCites(ref);
+    if (citeInfo) {
+      tippyHover(citeInfo.el, function() {
+        var popup = window.document.createElement('div');
+        citeInfo.cites.forEach(function(cite) {
+          var citeDiv = window.document.createElement('div');
+          citeDiv.classList.add('hanging-indent');
+          citeDiv.classList.add('csl-entry');
+          var biblioDiv = window.document.getElementById('ref-' + cite);
+          if (biblioDiv) {
+            citeDiv.innerHTML = biblioDiv.innerHTML;
+          }
+          popup.appendChild(citeDiv);
+        });
+        return popup.innerHTML;
+      });
+    }
+  }
+});
+</script>
+<nav class="page-navigation">
+  <div class="nav-page nav-page-previous">
+      <a href="./12-reproducibility.html" class="pagination-link" aria-label="Reproducibility and reference">
+        <i class="bi bi-arrow-left-short"></i> <span class="nav-page-text"><span class="chapter-number">12</span>&nbsp; <span class="chapter-title">Reproducibility and reference</span></span>
+      </a>          
+  </div>
+  <div class="nav-page nav-page-next">
+  </div>
+</nav>
+</div> <!-- /content -->
+
+
+
+
+<footer class="footer"><div class="nav-footer"><div class="nav-footer-center"><div class="toc-actions d-sm-block d-md-none"><ul><li><a href="https://github.com/NEPEM-UFSC/pliman_dl/issues/new" class="toc-action"><i class="bi bi-github"></i>Report an issue</a></li></ul></div></div></div></footer></body></html>
