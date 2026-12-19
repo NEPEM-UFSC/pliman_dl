@@ -28,51 +28,7 @@ roughly 35 frames. No annotated data exist at the outset. @fig-pipeline shows th
 complete route from those photographs to a published, independently benchmarked model,
 and the subsections that follow implement each phase in turn.
 
-```{mermaid}
-%%| label: fig-pipeline
-%%| fig-cap: "The complete lifecycle implemented in pliman, from unannotated field photographs to a globally deployable model. Phases 1-2 and 4-6 execute entirely in R without Python; Phase 3 offers a local route that manages its own Python toolchain automatically and a cloud route requiring no local installation at all."
-%%| fig-align: center
-flowchart TD
-subgraph S1["Raw imagery"]
-A["Unannotated field photographs<br/><i>~35 curated frames, cluttered canopy</i>"]
-end
-
-subgraph S2["Phase 1 · Rapid annotation"]
-B["Few-shot bootstrap<br/><code>yolo_dataset_export(model = 'persam')</code><br/><i>2-5 clicks per image → visual prototypes</i>"]
-B2["Batch propagation<br/><code>yolo_dataset_autolabel()</code><br/><i>sliced inference + review overlays</i>"]
-B3["Human review<br/><code>yolo_dataset_review()</code><br/><i>audit sample, record error rate</i>"]
-A --> B --> B2 --> B3
-end
-
-subgraph S3["Phase 2 · Dataset hardening"]
-C["Tiling<br/><code>yolo_dataset_tiling(tile_size = 640)</code>"]
-D["Integrity &amp; leakage audit<br/><code>yolo_dataset_audit(repair = TRUE)</code>"]
-E["Negative hardening<br/><code>yolo_dataset_add_background()</code><br/><code>yolo_dataset_synth_background()</code>"]
-F["Offline augmentation + report<br/><code>yolo_dataset_augment()</code><br/><code>yolo_dataset_report()</code>"]
-B3 --> C --> D --> E --> F
-end
-
-subgraph S4["Phase 3 · Training"]
-G1["Route A · local<br/><code>yolo_train(as_job = TRUE)</code><br/><i>manages its own Python toolchain</i>"]
-G2["Route B · cloud GPU<br/><code>yolo_dataset_zip()</code><br/><i>no local Python at all</i>"]
-F --> G1
-F --> G2
-end
-
-subgraph S5["Phase 4-5 · Diagnostics &amp; benchmark"]
-H["Convergence diagnostics<br/><code>yolo_results()</code>"]
-I["Held-out test benchmark<br/><code>yolo_model_test(split = 'test')</code><br/><i>mAP · precision · recall · CCC · R² · RMSE</i>"]
-G1 --> H
-G2 --> H
-H --> I
-end
-
-subgraph S6["Phase 6 · Open science"]
-J["Publish to model zoo<br/><code>pliman_model_share()</code><br/><i>ONNX + PyTorch, metadata, benchmark table</i>"]
-K["One-line global deployment<br/><code>image_detect_dl(model = 'flax_capsule_det')</code><br/><i>zero Python for any user</i>"]
-I --> J --> K
-end
-```
+![The complete life cycle implemented in pliman, from unannotated field photographs to a detector shared in the public model zoo. Each band is one phase and each pill is the state of the dataset or model between phases; the column on the right shows that Phases 1–2 and 4–6 run entirely in R, while Phase 3 offers a local route that installs and manages its own Python toolchain and a cloud route with no local installation. Dashed lines are feedback loops: hard errors found on the test split go back to review, and a model from the zoo can serve as the label source of a new study. The gold rail is the one-call shortcut, `yolo_train_workflow()`. LaTeX source in `figures/fig_training_lifecycle/`.](figures/fig_training_lifecycle/Figure_training_lifecycle.png){#fig-pipeline width=100%}
 
 ## Phase 1: annotation {#sec-case-annotation}
 

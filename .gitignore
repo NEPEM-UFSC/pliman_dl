@@ -21,3 +21,6 @@ data/*/proc/
 # Local backups
 *.bak
 *.before_*
+
+# Generated when the chapters run
+tomato_ds/

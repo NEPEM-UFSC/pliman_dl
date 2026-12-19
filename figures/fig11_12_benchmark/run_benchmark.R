@@ -13,9 +13,9 @@
 # Before running: close other R sessions that use the GPU (4 GB cards) and keep the
 # computer plugged in, with no other heavy programs open.
 #
-#   Rscript D:/pliman4/paper/figures/fig11_12_benchmark/run_benchmark.R
+#   Rscript figures/fig11_12_benchmark/run_benchmark.R   (from the book root)
 
-source("D:/pliman4/paper/figures/fig11_12_benchmark/benchmark_pliman_vs_python.R")
+source("figures/fig11_12_benchmark/benchmark_pliman_vs_python.R")
 
 res <- benchmark_pliman_vs_python(
   tasks   = c("salient", "detect", "segment"),

@@ -1,8 +1,8 @@
-DIR <- "D:/pliman4/paper/figures/fig_sam3_backgrounds"
+DIR <- "figures/fig_sam3_backgrounds"   # run from the book root
 # Figure: SAM 3 on four backgrounds (box or point exemplars, detect or segment) and the
 # estimated labeling time per capsule. Data from measure_sam3_backgrounds.R and
 # estimate_time_per_capsule.R (data/).
-suppressMessages(devtools::load_all("D:/Desktop/pliman", quiet = TRUE))
+suppressMessages(library(pliman))
 R <- readRDS(file.path(DIR, "data/fig4.rds")); D <- readRDS(file.path(DIR, "data/fig4_time.rds"))
 bg_en <- c(grama = "Grass", solo = "Soil", "solo com plantas" = "Soil with\nweeds", granito = "Granite")
 J <- jsonlite::fromJSON(file.path(DIR, "data/photos.json"), simplifyVector = FALSE); names(J) <- basename(vapply(J, `[[`, "", "f"))

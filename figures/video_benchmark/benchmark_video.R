@@ -23,12 +23,12 @@
 # low-score detections). Runs alternate between the two sides (P, Y, Y, P, P, Y) so that
 # drifts in the speed of the computer do not favour either side.
 #
-#   source("D:/pliman4/paper/figures/video_benchmark/benchmark_video.R")
+#   source("figures/video_benchmark/benchmark_video.R")   # from the book root
 #   vb <- benchmark_video()
 #   save_video_benchmark_outputs(vb)
 
 suppressPackageStartupMessages(library(pliman))
-source("D:/pliman4/paper/figures/fig11_12_benchmark/benchmark_pliman_vs_python.R")
+source("figures/fig11_12_benchmark/benchmark_pliman_vs_python.R")
 
 .vb_rec <- new.env()
 
@@ -200,10 +200,10 @@ video_write_plan <- function(tasks = c("detect", "segment"), devices = c("cuda",
 }
 
 benchmark_video <- function(
-    video = "D:/pliman4/data/toras.mp4",
+    video = file.path(Sys.getenv("PLIMANDL_DATA", "data"), "toras.mp4"),
     models = c(detect = "wood_log_model", segment = "wood_log_seg_model"),
     plan = video_bench_plan(),
-    workdir = "D:/pliman4/data",
+    workdir = Sys.getenv("PLIMANDL_DATA", "data"),
     tracker = "ocsort_byte",
     tracker_yaml = "bytetrack.yaml",
     conf = 0.25,
@@ -216,10 +216,10 @@ benchmark_video <- function(
     # alpha 0.4, boxes, "label score" badges, as pliman draws) or "ultralytics" (Results.plot())
     py_draw = c("opencv", "ultralytics"),
     python_bin = NULL,
-    py_script = "D:/pliman4/paper/figures/video_benchmark/benchmark_video_python.py") {
+    py_script = "figures/video_benchmark/benchmark_video_python.py") {
 
   # yolo_results() looks for "<model>" (the training results folder) in the working
-  # directory, as when the model was trained from D:/pliman4/data
+  # directory, as when the model was trained from the data folder
   py_draw <- match.arg(py_draw)
   old_wd <- setwd(workdir)
   on.exit(setwd(old_wd), add = TRUE)
@@ -417,7 +417,7 @@ plot_video_write_stages <- function(vb, file = NULL, width = 6.6, height = 4.6,
 
 # prefix = "video_benchmark" (tracking benchmark) or "video_write_benchmark" (end-to-end
 # benchmark with writing; its figure is drawn with plot_video_write_stages())
-save_video_benchmark_outputs <- function(vb, dir = "D:/pliman4/paper/figures/video_benchmark",
+save_video_benchmark_outputs <- function(vb, dir = "figures/video_benchmark",
                                          prefix = NULL) {
   wr <- isTRUE(any(vb$runs$write))
   if (is.null(prefix)) prefix <- if (wr) "video_write_benchmark" else "video_benchmark"
@@ -478,11 +478,11 @@ save_video_benchmark_outputs <- function(vb, dir = "D:/pliman4/paper/figures/vid
 #   <out_dir>/pliman_detect.mp4, pliman_track.mp4, python_detect.mp4, python_track.mp4
 #   (task = "segment": the same names with the prefix seg_)
 annotate_video_both <- function(
-    video = "D:/pliman4/data/toras.mp4",
+    video = file.path(Sys.getenv("PLIMANDL_DATA", "data"), "toras.mp4"),
     model = "wood_log_model",
     task = c("detect", "segment"),
-    workdir = "D:/pliman4/data",
-    out_dir = "D:/pliman4/paper/figures/video_benchmark/video_compare",
+    workdir = Sys.getenv("PLIMANDL_DATA", "data"),
+    out_dir = "figures/video_benchmark/video_compare",
     device = "cuda",
     tracks = c(TRUE, FALSE),
     tracker = "ocsort_byte",
@@ -490,7 +490,7 @@ annotate_video_both <- function(
     conf = 0.25,
     max_frames = NULL,
     python_bin = NULL,
-    py_script = "D:/pliman4/paper/figures/video_benchmark/benchmark_video_python.py") {
+    py_script = "figures/video_benchmark/benchmark_video_python.py") {
   task <- match.arg(task)
   old_wd <- setwd(workdir)
   on.exit(setwd(old_wd), add = TRUE)

@@ -1,6 +1,6 @@
 # Time per capsule: human time (fit_human_time.R) + machine time + encoder wait not hidden by
 # the review of the previous photo.
-DIR <- "D:/pliman4/paper/figures/fig_sam3_backgrounds"
+DIR <- "figures/fig_sam3_backgrounds"   # run from the book root
 R <- readRDS(file.path(DIR, "data/fig4.rds"))
 rows <- list()
 for (bg in names(R)) { r <- R[[bg]]

@@ -5,10 +5,13 @@
 #   case_video_trackers.csv  counts, identities and time per frame of each tracker
 #   fig_video_logs.jpg       three frames of the annotated video (Figure)
 #
-#   Rscript D:/pliman4/paper/figures/fig10_video_logs/case_video_logs.R
+#   Rscript figures/fig10_video_logs/case_video_logs.R   (from the book root)
 suppressPackageStartupMessages(library(pliman))
-setwd("D:/pliman4/data")
-fig_dir <- "D:/pliman4/paper/figures/fig10_video_logs"
+# Paths are relative to the root of the book repository: run this script from there.
+# Videos, datasets and trained models are read from PLIMANDL_DATA (default: data/).
+data_dir <- Sys.getenv("PLIMANDL_DATA", "data")
+fig_dir <- normalizePath("figures/fig10_video_logs", winslash = "/")  # before setwd()
+setwd(data_dir)
 
 res <- yolo_results("wood_log_model")        # custom detector trained on log ends
 

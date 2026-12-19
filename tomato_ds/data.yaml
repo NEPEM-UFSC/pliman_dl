@@ -1,6 +1,0 @@
-path: D:/pliman4/pliman_dl/tomato_ds
-train: images/train
-val: images/val
-
-names:
-  0: tomato

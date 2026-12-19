@@ -1,7 +1,7 @@
 # SAM 3 (fp32, CUDA) on 4 backgrounds: box or point exemplars, detect or segment.
 # Photos and reference boxes: data/photos.json (fundo_complexo set, read only).
-DIR <- "D:/pliman4/paper/figures/fig_sam3_backgrounds"
-suppressMessages(devtools::load_all("D:/Desktop/pliman", quiet = TRUE))
+DIR <- "figures/fig_sam3_backgrounds"   # run from the book root
+suppressMessages(library(pliman))
 options(pliman.sam3_precision = "fp32")
 J <- jsonlite::fromJSON(file.path(DIR, "data/photos.json"), simplifyVector = FALSE)
 names(J) <- basename(vapply(J, `[[`, "", "f"))

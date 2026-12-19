@@ -1,7 +1,7 @@
 # Figure of Case Study 5 (and Supplementary Material, "Rendering options in one frame"):
 # the same frame of toras.mp4 rendered in six ways (a)-(f), plus the temporal dynamics (g).
 #
-# Writes to D:/pliman4/paper/figures/fig10_video_logs/:
+# Writes to figures/fig10_video_logs/:
 #   toras_det.mp4, toras_box.mp4, toras_points.mp4,
 #   toras_trail.mp4, toras_heatmap.mp4, toras_seg.mp4      annotated videos
 #   fig_video_logs.png         panels (a)-(f), same frame of each video, and
@@ -9,14 +9,16 @@
 #   case_video_logs.rds        the six results of video_detect_dl()
 #
 # Run in R / RStudio (each video takes about 1 min on the GPU):
-#   source("D:/pliman4/paper/figures/fig10_video_logs/make_video_logs_figure.R")
+#   source("figures/fig10_video_logs/make_video_logs_figure.R")   # from the book root
 # After the first run, only the assembly (step 3) needs to be repeated to try another
 # frame: set `remake_videos <- FALSE` and change `frame`.
 
 library(pliman)
-root    <- "D:/pliman4/data"
+# Paths are relative to the root of the book repository: run this script from there.
+# Videos, datasets and trained models are read from PLIMANDL_DATA (default: data/).
+fig_dir <- normalizePath("figures/fig10_video_logs", winslash = "/")  # absolute: still valid after setwd()
+root    <- normalizePath(Sys.getenv("PLIMANDL_DATA", "data"), winslash = "/")
 setwd(root)                                           # yolo_results() looks here
-fig_dir <- file.path("D:/pliman4/paper", "figures/fig10_video_logs")       # absolute paths: work without setwd()
 video   <- file.path(root, "toras.mp4")
 model_det     <- yolo_results("wood_log_model")$model_file   # detection model
 model_seg <- yolo_results("wood_log_seg_model")$model_file
@@ -144,7 +146,6 @@ if (remake_videos || !file.exists(rds)) {
 cli::cli_alert_info("Logs counted (panel c): {runs$points$total_counted}")
 
 # ------------------------------------------------------------------ 3. figure
-fig_dir <- "D:/pliman4/paper/figures/fig10_video_logs"
 videos <- list.files(pattern = ".mp4", path = fig_dir, full.names = TRUE)
 imgs <- lapply(videos, function(p) frame_to_img(p, frames = frame))
 image_combine(imgs)

@@ -1,5 +1,6 @@
 # Script to generate Figure_venn.pdf and Figure_venn.png for pliman 4.0 manuscript
-out_dir <- "D:/pliman4/paper/figures/fig14_venn"
+# Run from the book root.
+out_dir <- "figures/fig14_venn"
 if (!dir.exists(out_dir)) dir.create(out_dir, recursive = TRUE)
 
 draw_venn <- function() {

@@ -4,7 +4,7 @@
 # ==============================================================================
 #
 # Usage (from R, with pliman installed):
-#   source("D:/pliman4/paper/figures/fig11_12_benchmark/benchmark_pliman_vs_python.R")
+#   source("figures/fig11_12_benchmark/benchmark_pliman_vs_python.R")   # from the book root
 #   res <- benchmark_pliman_vs_python()        # several hours with n = 500
 #   save_benchmark_outputs(res)                # CSV files, figure and LaTeX tables
 #
@@ -171,7 +171,7 @@ benchmark_pliman_vs_python <- function(
     warmup = 10L,
     stacks = "ultralytics",
     python_bin = NULL,
-    py_script = "D:/pliman4/paper/figures/fig11_12_benchmark/benchmark_python.py") {
+    py_script = "figures/fig11_12_benchmark/benchmark_python.py") {
 
   if (is.null(img_path)) img_path <- system.file("tmp_images", "farm.jpg", package = "pliman")
   im  <- image_import(img_path)
@@ -494,7 +494,7 @@ benchmark_stage_table <- function(res) {
 }
 
 #' Write CSV files, figures and LaTeX tables used by the manuscript
-save_benchmark_outputs <- function(res, dir = "D:/pliman4/paper/figures/fig11_12_benchmark") {
+save_benchmark_outputs <- function(res, dir = "figures/fig11_12_benchmark") {
   utils::write.csv(res$times, file.path(dir, "benchmark_times.csv"), row.names = FALSE)
   utils::write.csv(res$agreement, file.path(dir, "benchmark_agreement.csv"), row.names = FALSE)
   utils::write.csv(res$class_counts, file.path(dir, "benchmark_class_counts.csv"), row.names = FALSE)

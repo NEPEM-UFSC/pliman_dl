@@ -21,7 +21,7 @@
 # Before running: install the current pliman, restart R, close other R sessions that use
 # the GPU (4 GB cards), keep the computer plugged in, with no other heavy programs open.
 
-source("D:/pliman4/paper/figures/video_benchmark/benchmark_video.R")
+source("figures/video_benchmark/benchmark_video.R")
 
 # ---------------------------------------------------------------- 1. quick test
 # 1 run per side, few frames; outputs are written to this folder with the prefix "test_"

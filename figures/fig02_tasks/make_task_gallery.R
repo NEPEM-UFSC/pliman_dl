@@ -4,12 +4,12 @@
 # Output: figures/fig02_tasks/<n>_<task>.png (one PNG per task, same aspect ratio as the
 #         input) and summary.txt (counts quoted in the text)
 #
-# Run:  Rscript D:/pliman4/paper/figures/fig02_tasks/make_task_gallery.R
+# Run from the book root:  Rscript figures/fig02_tasks/make_task_gallery.R
 
 suppressMessages(library(pliman))
 
-if (!exists("out_dir")) out_dir <- "D:/pliman4/paper/figures/fig02_tasks"
-farm <- image_import(file.path("D:/pliman4/paper/figures/fig02_tasks", "farm.jpg"))
+if (!exists("out_dir")) out_dir <- "figures/fig02_tasks"
+farm <- image_import(file.path("figures/fig02_tasks", "farm.jpg"))
 W <- dim(farm)[1]; H <- dim(farm)[2]           # EBImage: dim[1] = width
 thumb_w <- 900
 thumb_h <- round(thumb_w * H / W)

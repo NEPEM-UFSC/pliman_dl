@@ -3,9 +3,13 @@
 # Uses the drawing code of the editor, so the figure shows what the user sees.
 library(pliman)
 ns <- asNamespace("pliman")
-photo  <- "D:/Desktop/UFSC/orientacaoes/TCC/Mateus/fundo_complexo_justo/images/train/img_961.jpg"
-before <- "D:/pliman4/testes/rotulos_justo_antes_da_revisao/labels/train/img_961.txt"
-after  <- "D:/Desktop/UFSC/orientacaoes/TCC/Mateus/fundo_complexo_justo/labels/train/img_961.txt"
+# Paths are relative to the root of the book repository: run this script from there.
+# Videos, datasets and trained models are read from PLIMANDL_DATA (default: data/).
+data_dir <- Sys.getenv("PLIMANDL_DATA", "data")
+# The flax dataset (fundo_complexo_justo) and its labels before the review are on Zenodo.
+photo  <- file.path(data_dir, "fundo_complexo_justo/images/train/img_961.jpg")
+before <- file.path(data_dir, "fundo_complexo_justo_before_review/labels/train/img_961.txt")
+after  <- file.path(data_dir, "fundo_complexo_justo/labels/train/img_961.txt")
 
 im <- image_import(photo)
 W <- dim(im)[1]; H <- dim(im)[2]

@@ -1,0 +1,215 @@
+% Figure 8.1 of the book: the complete life cycle of the flax capsule detector in pliman,
+% from unannotated field photographs to a model shared in the public zoo.
+% Same palette and type as the dataset pipeline figure of the article (Fig. 13).
+% Build (from this folder):
+%   pdflatex Figure_training_lifecycle.tex
+%   Rscript -e 'pdftools::pdf_convert("Figure_training_lifecycle.pdf", dpi = 300,
+%               filenames = "Figure_training_lifecycle.png")'
+\documentclass[tikz,border=3pt]{standalone}
+\usepackage[T1]{fontenc}
+\usepackage{newtxtext,newtxmath}
+\usepackage[varqu,varl,scaled=0.94]{zi4}
+\usetikzlibrary{positioning,arrows.meta,calc,backgrounds,shapes.geometric,shadows,fit}
+
+% ---------------------------------------------------------------- palette (as Fig. 13)
+\definecolor{cG}{HTML}{374151}      % inputs, sharing (slate)
+\definecolor{cGbg}{HTML}{F4F5F7}
+\definecolor{cT}{HTML}{1E6B47}      % annotate (emerald)
+\definecolor{cTbg}{HTML}{EFF8F3}
+\definecolor{cR}{HTML}{1B4F8A}      % harden (sapphire)
+\definecolor{cRbg}{HTML}{F1F6FB}
+\definecolor{cC}{HTML}{B85418}      % train (ochre)
+\definecolor{cCbg}{HTML}{FDF5EF}
+\definecolor{cX}{HTML}{5B2C86}      % evaluate (plum)
+\definecolor{cXbg}{HTML}{F6F1FA}
+\definecolor{cY}{HTML}{B7791F}      % one-call shortcut, cloud (gold)
+\definecolor{cSub}{HTML}{6B7280}
+\definecolor{cOK}{HTML}{1E6B47}
+
+\newcommand{\fn}[1]{\\[-1.2pt]{\fontsize{5.8}{6.7}\selectfont\upshape\ttfamily\color{cG!92}\detokenize{#1}}}
+\newcommand{\fni}[1]{{\fontsize{5.9}{6.8}\selectfont\upshape\ttfamily\detokenize{#1}}}
+\newcommand{\note}[1]{\\[-1.5pt]{\fontsize{6.0}{6.9}\selectfont\itshape\color{cSub}#1}}
+
+\tikzset{
+  >={Latex[length=2.1mm,width=1.55mm]},
+  softshad/.style={drop shadow={opacity=0.12, shadow xshift=0.45pt, shadow yshift=-0.65pt, fill=black}},
+  op/.style={
+    draw=#1!82!black, fill=white, line width=0.72pt, rounded corners=4pt, softshad,
+    align=center, font=\footnotesize, inner xsep=4pt, inner ysep=2.6pt,
+    minimum height=0.95cm, anchor=center,
+    execute at begin node={\hyphenpenalty=10000\exhyphenpenalty=10000}
+  },
+  hub/.style={
+    fill=#1, draw=white, line width=1.1pt, text=white, softshad,
+    font=\small\bfseries, rounded corners=9pt, align=center,
+    minimum height=0.66cm, minimum width=3.6cm, inner xsep=8pt, inner ysep=2pt
+  },
+  band/.style={fill=#1, draw=none, rounded corners=4pt},
+  tab/.style={
+    fill=#1, text=white, font=\footnotesize\bfseries, align=center,
+    rounded corners=2pt, inner sep=0pt
+  },
+  spine/.style={->, line width=1.85pt, draw=#1, rounded corners=3pt},
+  flow/.style={->, line width=0.92pt, draw=#1, rounded corners=3.5pt},
+  fb/.style={->, line width=0.95pt, draw=#1, dashed, dash pattern=on 4pt off 2pt, rounded corners=4.5pt},
+  express/.style={->, line width=2.0pt, draw=cY, rounded corners=6pt,
+                  >={Latex[length=2.8mm,width=2.1mm]}},
+  pill/.style={
+    font=\fontsize{6.2}{7.1}\selectfont\itshape, text=#1!90!black, fill=white,
+    draw=#1!32, line width=0.4pt, rounded corners=2pt, inner xsep=2.5pt, inner ysep=1pt,
+    align=center
+  },
+  py/.style={
+    font=\fontsize{6.4}{7.3}\selectfont\bfseries, text=#1, fill=white, draw=#1!60,
+    line width=0.6pt, rounded corners=2.5pt, inner xsep=4pt, inner ysep=2pt, align=center,
+    minimum width=2.0cm
+  },
+}
+
+\begin{document}
+\begin{tikzpicture}
+
+% ---------------------------------------------------------------- grid
+\def\xL{0.00}    % left edge of the bands
+\def\xR{16.60}   % right edge of the bands
+\def\xS{7.30}    % spine (state hubs)
+\def\xPy{15.45}  % "Python?" column
+\def\xExp{0.95}  % one-call shortcut rail
+\def\xFb{13.32}  % feedback rail
+
+% band limits (top, bottom)
+\def\yAt{-0.95}  \def\yAb{-3.15}    % 1 annotate
+\def\yBt{-3.95}  \def\yBb{-6.15}    % 2 harden
+\def\yCt{-6.95}  \def\yCb{-9.35}    % 3 train
+\def\yDt{-10.15} \def\yDb{-12.35}   % 4-5 evaluate
+\def\yEt{-13.15} \def\yEb{-15.35}   % 6 share
+
+% ---------------------------------------------------------------- bands and tabs
+\begin{scope}[on background layer]
+  \foreach \t/\b/\c/\lab in {\yAt/\yAb/cT/{Phase 1\\Annotate},
+                             \yBt/\yBb/cR/{Phase 2\\Harden},
+                             \yCt/\yCb/cC/{Phase 3\\Train},
+                             \yDt/\yDb/cX/{Phases 4--5\\Evaluate},
+                             \yEt/\yEb/cG/{Phase 6\\Share}} {
+    \fill[\c!7, draw=\c!30, line width=0.5pt, rounded corners=4pt] (\xL,\t) rectangle (\xR,\b);
+    \node[tab=\c, minimum width={(\t-\b)*1cm-0.12cm}, minimum height=0.56cm, rotate=90,
+          font=\fontsize{7.4}{8.2}\selectfont\bfseries]
+         at ({\xL+0.30},{(\t+\b)/2}) {\lab};
+  }
+  % "Python?" column header
+  \draw[cSub!40, line width=0.4pt, dash pattern=on 1.5pt off 1.5pt]
+       ({\xPy-1.12},-0.75) -- ({\xPy-1.12},\yEb);
+\end{scope}
+\node[font=\scriptsize\bfseries, text=cSub] at (\xPy,-0.55) {Python needed?};
+
+% ---------------------------------------------------------------- state hubs
+\node[hub=cG] (s0) at (\xS,0.00)  {Unannotated field photographs};
+\node[pill=cG, right=4pt of s0] {$\sim$35 curated frames $\cdot$ small, overlapping capsules $\cdot$ cluttered canopy};
+\node[hub=cT] (s1) at (\xS,{(\yAb+\yBt)/2}) {Labelled dataset};
+\node[hub=cR] (s2) at (\xS,{(\yBb+\yCt)/2}) {Training-ready dataset};
+\node[hub=cC] (s3) at (\xS,{(\yCb+\yDt)/2}) {Trained model};
+\node[hub=cX] (s4) at (\xS,{(\yDb+\yEt)/2}) {Benchmarked model};
+
+% ---------------------------------------------------------------- Phase 1 annotate
+\def\y{-2.05}
+\node[op=cT, text width=3.55cm] (a1) at (2.90,\y) {Few-shot bootstrap
+  \fn{yolo_dataset_export(model = "persam")}\note{2--5 clicks per image, then reused}};
+\node[op=cT, text width=3.55cm] (a2) at (6.95,\y) {Propagation to the pool
+  \fn{yolo_dataset_autolabel(sahi = TRUE)}\note{bootstrap detector, sliced inference}};
+\node[op=cT, text width=3.55cm] (a3) at (11.00,\y) {Human review
+  \fn{yolo_dataset_review()}\note{random sample; error rate recorded}};
+\draw[flow=cT] (a1) -- (a2);
+\draw[flow=cT] (a2) -- (a3);
+\draw[spine=cG] (s0.south) -- ++(0,-0.25) -| (a1.north);
+\draw[spine=cT] (a3.south) |- (s1.east);
+
+% ---------------------------------------------------------------- Phase 2 harden
+\def\y{-5.05}
+\node[op=cR, text width=2.05cm] (b1) at (2.35,\y) {Tiling
+  \fn{yolo_dataset_tiling()}\note{640 px, 20\% overlap}};
+\node[op=cR, text width=2.30cm] (b2) at (4.90,\y) {Audit \& leakage
+  \fn{yolo_dataset_audit()}\note{repair = TRUE}};
+\node[op=cR, text width=3.55cm] (b3) at (8.20,\y) {Hard negatives
+  \fn{yolo_dataset_add_background()}\fn{yolo_dataset_synth_background()}};
+\node[op=cR, text width=2.35cm] (b4) at (11.60,\y) {Augmentation
+  \fn{yolo_dataset_augment()}\note{offline, justified}};
+\draw[flow=cR] (b1) -- (b2);
+\draw[flow=cR] (b2) -- (b3);
+\draw[flow=cR] (b3) -- (b4);
+\node[pill=cR, below=3pt of b3] (rep) {documented by \fni{yolo_dataset_report()}};
+\draw[spine=cT] (s1.south) -- ++(0,-0.22) -| (b1.north);
+\draw[spine=cR] (b4.south) |- (s2.east);
+
+% ---------------------------------------------------------------- Phase 3 train
+\def\y{-8.15}
+\node[op=cC, text width=2.55cm, shape=rectangle, rounded corners=10pt] (c0) at (2.55,\y)
+  {GPU at hand?\note{hardware decides the route}};
+\node[op=cC, text width=3.95cm] (c1) at (6.55,{\y+0.55}) {Route A $\cdot$ local GPU
+  \fn{yolo_train(as_job = TRUE)}\note{installs and manages its own Python}};
+\node[op=cY, text width=3.95cm, fill=cY!6] (c2) at (6.55,{\y-0.62}) {Route B $\cdot$ cloud GPU
+  \fn{yolo_dataset_zip()}\note{Colab notebook; weights return to R}};
+\draw[flow=cC] (c0.east) -- ++(0.30,0) |- node[pill=cC, pos=0.75, fill=cC!7, draw=none] {yes} (c1.west);
+\draw[flow=cY] (c0.east) -- ++(0.30,0) |- node[pill=cY, pos=0.75, fill=cC!7, draw=none] {no} (c2.west);
+\node[op=cC, text width=3.20cm] (c3) at (11.15,\y) {Weights
+  \fn{best.pt  ->  best.onnx}\note{ONNX for inference, .pt for fine-tuning}};
+\draw[flow=cC] (c1.east) -- ++(0.35,0) |- (c3.west);
+\draw[flow=cY] (c2.east) -- ++(0.35,0) |- (c3.west);
+\draw[spine=cR] (s2.south) -- ++(0,-0.22) -| (c0.north);
+\draw[spine=cC] (c3.south) |- (s3.east);
+
+% ---------------------------------------------------------------- Phases 4-5 evaluate
+\def\y{-11.25}
+\node[op=cX, text width=3.40cm] (d1) at (3.20,\y) {Convergence diagnostics
+  \fn{yolo_results()}\note{loss and mAP curves, best epoch}};
+\node[op=cX, text width=5.20cm] (d2) at (10.05,\y) {Benchmark on the untouched test split
+  \fn{yolo_model_test(split = "test")}\note{mAP, precision, recall $\cdot$ counts: CCC, $R^2$, RMSE}};
+\draw[flow=cX] (d1) -- (d2);
+\draw[spine=cC] (s3.south) -- ++(0,-0.22) -| (d1.north);
+\draw[spine=cX] (d2.south) |- (s4.east);
+
+% ---------------------------------------------------------------- Phase 6 share
+\def\y{-14.25}
+\node[op=cG, text width=2.35cm] (e1) at (2.55,\y) {Token, once
+  \fn{set_hf_token()}\note{kept in \textasciitilde/.Renviron}};
+\node[op=cG, text width=4.30cm] (e2) at (6.25,\y) {Publish to the model zoo
+  \fn{pliman_model_share()}\note{ONNX + .pt, model card with the test metrics, pull request}};
+\node[op=cG, text width=4.20cm, line width=1.1pt] (e3) at (10.85,\y) {Reuse by name, anywhere
+  \fn{image_detect_dl(model = "flax_capsule_det")}\note{downloaded and checked (SHA-256)}};
+\draw[flow=cG] (e1) -- (e2);
+\draw[flow=cG] (e2) -- (e3);
+\draw[spine=cX] (s4.south) -- ++(0,-0.22) -| (e1.north);
+
+% ---------------------------------------------------------------- feedback loops (right rail)
+\draw[fb=cX] (d2.east) -- (\xFb,{-11.25}) |- node[pill=cX, pos=0.25, rotate=90] {hard errors $\rightarrow$ relabel} ($(a3.east)+(0,-0.12)$);
+\draw[fb=cG] (e3.east) -- ({\xFb+0.32},{-14.25}) |- node[pill=cG, pos=0.22, rotate=90] {zoo model as label source for a new study} ($(a3.east)+(0,0.22)$);
+
+% ---------------------------------------------------------------- one-call shortcut (left rail)
+\draw[express] ($(a1.west)+(0,-0.15)$) -- (\xExp,{-2.20}) -- (\xExp,{-11.40}) -- ($(d1.west)+(0,-0.15)$);
+\node[pill=cY, rotate=90, font=\fontsize{6.2}{7.1}\selectfont\itshape\bfseries, fill=white]
+  at (\xExp,{-6.80}) {one call, from 4 labelled photos: \fni{yolo_train_workflow()}};
+
+% ---------------------------------------------------------------- Python column
+\node[py=cOK] at (\xPy,-2.05)  {R only};
+\node[py=cOK] at (\xPy,-5.05)  {R only};
+\node[py=cC, text width=2.0cm] at (\xPy,-8.15)
+  {A: managed\\automatically\\[1pt]\textcolor{cY}{B: none locally}};
+\node[py=cOK] at (\xPy,-11.25) {R only};
+\node[py=cOK] at (\xPy,-14.25) {R only};
+
+% ---------------------------------------------------------------- legend
+\def\yl{-15.85}
+\node[hub=cG, minimum width=1.1cm, minimum height=0.42cm, font=\scriptsize\bfseries, anchor=west]
+  (lg) at (0.20,\yl) {state};
+\node[anchor=west, font=\scriptsize] at ($(lg.east)+(0.05,0)$) {dataset or model};
+\draw[spine=cG] (3.55,\yl) -- ++(0.75,0);
+\node[anchor=west, font=\scriptsize] at (4.35,\yl) {main route};
+\draw[flow=cG] (6.15,\yl) -- ++(0.65,0);
+\node[anchor=west, font=\scriptsize] at (6.85,\yl) {step};
+\draw[fb=cX] (7.85,\yl) -- ++(0.70,0);
+\node[anchor=west, font=\scriptsize] at (8.60,\yl) {feedback loop};
+\draw[express] (10.55,\yl) -- ++(0.75,0);
+\node[anchor=west, font=\scriptsize] at (11.35,\yl) {one-call shortcut};
+\node[anchor=east, font=\scriptsize] at (\xR,\yl) {\fni{fn()}: \textbf{pliman} function};
+
+\end{tikzpicture}
+\end{document}

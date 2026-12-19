@@ -1,15 +1,18 @@
 # Figure "Restricting detection to the first plane" (fig:first_plane) of Case Study 5,
 # and the numbers quoted in the text.
 #
-# Writes to D:/pliman4/paper/figures/fig10_video_logs/:
+# Writes to figures/fig10_video_logs/:
 #   fig_first_plane.jpg          panels (a)-(d), frame 665 of toras.mp4
 #   first_plane_frames.csv       detections without / with first_plane in single frames
 #   first_plane_video.csv        detections per frame from 18 to 22 s, without / with the filter
 #
-#   Rscript D:/pliman4/paper/figures/fig10_video_logs/make_first_plane_figure.R
+#   Rscript figures/fig10_video_logs/make_first_plane_figure.R   (from the book root)
 suppressPackageStartupMessages(library(pliman))
-setwd("D:/pliman4/data")
-fig_dir <- "D:/pliman4/paper/figures/fig10_video_logs"
+# Paths are relative to the root of the book repository: run this script from there.
+# Videos, datasets and trained models are read from PLIMANDL_DATA (default: data/).
+data_dir <- Sys.getenv("PLIMANDL_DATA", "data")
+fig_dir <- normalizePath("figures/fig10_video_logs", winslash = "/")  # before setwd()
+setwd(data_dir)
 
 model_det <- yolo_results("wood_log_model")$model_file   # custom detector of log ends
 conf <- 0.36                                             # confidence threshold used throughout

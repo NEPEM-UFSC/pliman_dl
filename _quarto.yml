@@ -1,6 +1,7 @@
 project:
   type: book
   output-dir: _book
+  post-render: _sanitize.R
 
 execute:
   freeze: auto
