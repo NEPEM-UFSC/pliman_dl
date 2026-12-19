@@ -102,9 +102,6 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
     "search-label": "Search"
   }
 }</script>
-<script src="site_libs/quarto-diagram/mermaid.min.js"></script>
-<script src="site_libs/quarto-diagram/mermaid-init.js"></script>
-<link href="site_libs/quarto-diagram/mermaid.css" rel="stylesheet">
 <link href="site_libs/pagedtable-1.1/css/pagedtable.css" rel="stylesheet">
 
 <script src="site_libs/pagedtable-1.1/js/pagedtable.js"></script>
@@ -386,61 +383,15 @@ window.Quarto = {
 <p>Translating raw field photographs into a validated, shareable detector conventionally requires traversing disjoint toolchains: a third-party annotation platform, a Python environment for training, a cloud notebook for GPU access, a separate service for model hosting, and bespoke scripts to move data between them. Each boundary is a point at which reproducibility is lost.</p>
 <p>This section demonstrates the complete lifecycle inside one framework. The study system is the enumeration of flax capsules (<em>Linum usitatissimum</em> L.) in overhead canopy photographs — a deliberately unfavourable case: capsules are small relative to the frame, frequently overlap, vary in maturity and therefore in colour, and are photographed against a cluttered background of soil, straw, senescent leaves, and stems under uncontrolled illumination. The target is a quantitative count per image, which is the quantity that feeds yield estimation, so counting fidelity — not merely detection accuracy — is the criterion that matters.</p>
 <p>The starting point is a pool of unannotated field photographs and a curated subset of roughly 35 frames. No annotated data exist at the outset. <a href="#fig-pipeline" class="quarto-xref">Figure&nbsp;<span>8.1</span></a> shows the complete route from those photographs to a published, independently benchmarked model, and the subsections that follow implement each phase in turn.</p>
-<div class="cell" data-layout-align="center">
-<div class="cell-output-display">
 <div id="fig-pipeline" class="quarto-float quarto-figure quarto-figure-center anchored">
 <figure class="quarto-float quarto-float-fig figure">
 <div aria-describedby="fig-pipeline-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-<div>
-<pre class="mermaid mermaid-js" data-label="fig-pipeline">flowchart TD
-subgraph S1["Raw imagery"]
-A["Unannotated field photographs&lt;br/&gt;&lt;i&gt;~35 curated frames, cluttered canopy&lt;/i&gt;"]
-end
-
-subgraph S2["Phase 1 · Rapid annotation"]
-B["Few-shot bootstrap&lt;br/&gt;&lt;code&gt;yolo_dataset_export(model = 'persam')&lt;/code&gt;&lt;br/&gt;&lt;i&gt;2-5 clicks per image → visual prototypes&lt;/i&gt;"]
-B2["Batch propagation&lt;br/&gt;&lt;code&gt;yolo_dataset_autolabel()&lt;/code&gt;&lt;br/&gt;&lt;i&gt;sliced inference + review overlays&lt;/i&gt;"]
-B3["Human review&lt;br/&gt;&lt;code&gt;yolo_dataset_review()&lt;/code&gt;&lt;br/&gt;&lt;i&gt;audit sample, record error rate&lt;/i&gt;"]
-A --&gt; B --&gt; B2 --&gt; B3
-end
-
-subgraph S3["Phase 2 · Dataset hardening"]
-C["Tiling&lt;br/&gt;&lt;code&gt;yolo_dataset_tiling(tile_size = 640)&lt;/code&gt;"]
-D["Integrity &amp;amp; leakage audit&lt;br/&gt;&lt;code&gt;yolo_dataset_audit(repair = TRUE)&lt;/code&gt;"]
-E["Negative hardening&lt;br/&gt;&lt;code&gt;yolo_dataset_add_background()&lt;/code&gt;&lt;br/&gt;&lt;code&gt;yolo_dataset_synth_background()&lt;/code&gt;"]
-F["Offline augmentation + report&lt;br/&gt;&lt;code&gt;yolo_dataset_augment()&lt;/code&gt;&lt;br/&gt;&lt;code&gt;yolo_dataset_report()&lt;/code&gt;"]
-B3 --&gt; C --&gt; D --&gt; E --&gt; F
-end
-
-subgraph S4["Phase 3 · Training"]
-G1["Route A · local&lt;br/&gt;&lt;code&gt;yolo_train(as_job = TRUE)&lt;/code&gt;&lt;br/&gt;&lt;i&gt;manages its own Python toolchain&lt;/i&gt;"]
-G2["Route B · cloud GPU&lt;br/&gt;&lt;code&gt;yolo_dataset_zip()&lt;/code&gt;&lt;br/&gt;&lt;i&gt;no local Python at all&lt;/i&gt;"]
-F --&gt; G1
-F --&gt; G2
-end
-
-subgraph S5["Phase 4-5 · Diagnostics &amp;amp; benchmark"]
-H["Convergence diagnostics&lt;br/&gt;&lt;code&gt;yolo_results()&lt;/code&gt;"]
-I["Held-out test benchmark&lt;br/&gt;&lt;code&gt;yolo_model_test(split = 'test')&lt;/code&gt;&lt;br/&gt;&lt;i&gt;mAP · precision · recall · CCC · R² · RMSE&lt;/i&gt;"]
-G1 --&gt; H
-G2 --&gt; H
-H --&gt; I
-end
-
-subgraph S6["Phase 6 · Open science"]
-J["Publish to model zoo&lt;br/&gt;&lt;code&gt;pliman_model_share()&lt;/code&gt;&lt;br/&gt;&lt;i&gt;ONNX + PyTorch, metadata, benchmark table&lt;/i&gt;"]
-K["One-line global deployment&lt;br/&gt;&lt;code&gt;image_detect_dl(model = 'flax_capsule_det')&lt;/code&gt;&lt;br/&gt;&lt;i&gt;zero Python for any user&lt;/i&gt;"]
-I --&gt; J --&gt; K
-end
-</pre>
-</div>
+<img src="figures/fig_training_lifecycle/Figure_training_lifecycle.png" class="img-fluid figure-img" style="width:100.0%">
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-pipeline-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Figure&nbsp;8.1: The complete lifecycle implemented in pliman, from unannotated field photographs to a globally deployable model. Phases 1-2 and 4-6 execute entirely in R without Python; Phase 3 offers a local route that manages its own Python toolchain automatically and a cloud route requiring no local installation at all.
+Figure&nbsp;8.1: The complete life cycle implemented in pliman, from unannotated field photographs to a detector shared in the public model zoo. Each band is one phase and each pill is the state of the dataset or model between phases; the column on the right shows that Phases 1–2 and 4–6 run entirely in R, while Phase 3 offers a local route that installs and manages its own Python toolchain and a cloud route with no local installation. Dashed lines are feedback loops: hard errors found on the test split go back to review, and a model from the zoo can serve as the label source of a new study. The gold rail is the one-call shortcut, <code>yolo_train_workflow()</code>. LaTeX source in <code>figures/fig_training_lifecycle/</code>.
 </figcaption>
 </figure>
-</div>
-</div>
 </div>
 </section>
 <section id="sec-case-annotation" class="level2" data-number="8.2">
@@ -1207,18 +1158,558 @@ Figure&nbsp;8.2: How <code>pliman_model_share()</code> publishes a trained model
 <p>The tables below are generated from the help pages of the installed version of <strong>pliman</strong>, so names, defaults and descriptions match the package that renders the book.</p>
 <section id="sec-args-yolo-train" class="level3" data-number="8.11.1">
 <h3 data-number="8.11.1" class="anchored" data-anchor-id="sec-args-yolo-train"><span class="header-section-number">8.11.1</span> <code>yolo_train()</code></h3>
+<div class="cell" data-layout-align="center">
+<div class="cell-output-display">
+<table class="caption-top table table-sm table-striped small">
+<caption>Arguments of <code>yolo_train()</code> (generated from the help page of pliman 4.0.0).</caption>
+<colgroup>
+<col style="width: 4%">
+<col style="width: 10%">
+<col style="width: 85%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Argument</th>
+<th style="text-align: left;">Default</th>
+<th style="text-align: left;">Description</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;"><code>data</code></td>
+<td style="text-align: left;"><code>"yolo_dataset"</code></td>
+<td style="text-align: left;">Path to the dataset directory (e.g.&nbsp;<code>"yolo_dataset"</code> or <code>"pasta"</code>), or to a dataset YAML configuration file (e.g.&nbsp;<code>"pasta/data.yaml"</code> or <code>"pasta/dataset.yaml"</code>). Can also be a <code>yolo_dataset</code> object returned by <code>yolo_dataset_export()</code>, <code>yolo_dataset_autolabel()</code>, or <code>yolo_dataset_tiling()</code>. Defaults to <code>"yolo_dataset"</code>.</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>model</code></td>
+<td style="text-align: left;"><code>"yolo26n-seg"</code></td>
+<td style="text-align: left;">Base pre-trained model architecture to fine-tune. Defaults to <code>"yolo26n-seg"</code>. Can be <code>"yolo26n-seg"</code>, <code>"yolo26s-seg"</code>, <code>"yolo11n-seg"</code>, <code>"yolo26n"</code>, or path to a <code>.pt</code> file.</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>epochs</code></td>
+<td style="text-align: left;"><code>50</code></td>
+<td style="text-align: left;">Number of training epochs (default <code>50</code>).</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>imgsz</code></td>
+<td style="text-align: left;"><code>640</code></td>
+<td style="text-align: left;">Input image resolution for training (default <code>640</code>).</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>batch</code></td>
+<td style="text-align: left;"><code>16</code></td>
+<td style="text-align: left;">Batch size (default <code>16</code>).</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>device</code></td>
+<td style="text-align: left;"><code>"auto"</code></td>
+<td style="text-align: left;">Device to train on: <code>"auto"</code> (default), <code>"0"</code> (GPU 0), <code>"cpu"</code>, etc.</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>output_dir</code></td>
+<td style="text-align: left;"><code>pliman_model_dir()</code></td>
+<td style="text-align: left;">Target directory to save the final exported <code>.onnx</code> model. Defaults to <code>pliman_model_dir()</code>.</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>output_name</code></td>
+<td style="text-align: left;"><code>NULL</code></td>
+<td style="text-align: left;">Filename of the exported model. If <code>NULL</code> (default), an informative name is automatically created (e.g.&nbsp;<code>"yolo_custom_seg.onnx"</code>).</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>results_dir</code></td>
+<td style="text-align: left;"><code>NULL</code></td>
+<td style="text-align: left;">Directory where training plots, confusion matrices, and <code>results.csv</code> are permanently preserved. If <code>NULL</code> (default), creates a folder named <code>&lt;output_name&gt;_results</code> inside <code>output_dir</code>.</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>export_pt</code></td>
+<td style="text-align: left;"><code>TRUE</code></td>
+<td style="text-align: left;">Logical. If <code>TRUE</code> (default), also exports the PyTorch <code>.pt</code> weights (e.g., <code>model.pt</code>) alongside the <code>.onnx</code> model, allowing future re-training or fine-tuning on more complex datasets.</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>resume</code></td>
+<td style="text-align: left;"><code>FALSE</code></td>
+<td style="text-align: left;">Logical (<code>TRUE</code> to automatically resume from the latest checkpoint) or character path pointing to an existing <code>last.pt</code> checkpoint file. Defaults to <code>FALSE</code>.</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>checkpoint</code></td>
+<td style="text-align: left;"><code>TRUE</code></td>
+<td style="text-align: left;">Logical. If <code>TRUE</code> (default), continuously saves real-time checkpoints: mirrors <code>last.pt</code> and <code>results.csv</code> after each epoch, and copies <code>best.pt</code> directly to <code>results_dir</code> and <code>output_dir</code> immediately whenever a new <code>*(best)</code> epoch is reached. This guarantees no progress is lost even if training is interrupted. Defaults to <code>TRUE</code>.</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>checkpoint_onnx</code></td>
+<td style="text-align: left;"><code>FALSE</code></td>
+<td style="text-align: left;">Logical. If <code>TRUE</code>, also generates and updates a checkpoint <code>.onnx</code> model in real-time whenever a new <code>*(best)</code> epoch is achieved. Defaults to <code>FALSE</code>.</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>as_job</code></td>
+<td style="text-align: left;"><code>FALSE</code></td>
+<td style="text-align: left;">Logical. If <code>TRUE</code> and running inside RStudio, launches the training as an asynchronous RStudio Background Job, immediately freeing up the R console while live progress and epoch tables stream in RStudio’s “Jobs” tab. Checkpoints continue to be saved in real time, and the resulting model object is automatically saved to <code>model_res.rds</code> inside <code>results_dir</code>. Defaults to <code>FALSE</code>.</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>patience</code></td>
+<td style="text-align: left;"><code>15</code></td>
+<td style="text-align: left;">Early stopping patience in epochs. Defaults to <code>15</code>.</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>lr0</code></td>
+<td style="text-align: left;"><code>0.01</code></td>
+<td style="text-align: left;">Initial learning rate (default <code>0.01</code>).</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>lrf</code></td>
+<td style="text-align: left;"><code>0.01</code></td>
+<td style="text-align: left;">Final learning rate fraction (default <code>0.01</code>).</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>optimizer</code></td>
+<td style="text-align: left;"><code>"auto"</code></td>
+<td style="text-align: left;">Optimizer to use (<code>"auto"</code>, <code>"SGD"</code>, <code>"Adam"</code>, <code>"AdamW"</code>, <code>"RMSProp"</code>). Default is <code>"auto"</code>.</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>close_mosaic</code></td>
+<td style="text-align: left;"><code>10</code></td>
+<td style="text-align: left;">Disable mosaic augmentation in the last N epochs. Default is <code>10</code>.</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>amp</code></td>
+<td style="text-align: left;"><code>NULL</code></td>
+<td style="text-align: left;">Automatic Mixed Precision (AMP). Set to <code>FALSE</code> to disable AMP if GPU checks fail. Default is <code>NULL</code> (auto-detected).</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>plots</code></td>
+<td style="text-align: left;"><code>FALSE</code></td>
+<td style="text-align: left;">Logical. If <code>FALSE</code> (default), suppresses generation of low-resolution matplotlib raster image files from YOLO; native vector plots are generated directly in R from exported CSV data.</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>verbose</code></td>
+<td style="text-align: left;"><code>TRUE</code></td>
+<td style="text-align: left;">Logical. Whether to display informative CLI messages during training and export. Defaults to <code>TRUE</code>.</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>progress</code></td>
+<td style="text-align: left;"><code>NULL</code></td>
+<td style="text-align: left;">Optional logical or <code>NULL</code>. Whether to display a live progress indicator during training (defaults to <code>NULL</code>, following interactive/verbose defaults).</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>workers</code></td>
+<td style="text-align: left;"><code>if (.Platform$OS.type == "windows") 0L else 4L</code></td>
+<td style="text-align: left;">Number of worker threads for data loading. Defaults to <code>0</code> on Windows and <code>4</code> on Linux/macOS.</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>auto_install</code></td>
+<td style="text-align: left;"><code>TRUE</code></td>
+<td style="text-align: left;">Logical. If <code>TRUE</code>, automatically installs missing dependencies via <code>pip</code>. Defaults to <code>TRUE</code>.</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>...</code></td>
+<td style="text-align: left;"></td>
+<td style="text-align: left;">Additional arguments passed directly to <code>model.train()</code> in Ultralytics (e.g.&nbsp;<code>weight_decay = 0.0005</code>, <code>momentum = 0.937</code>, <code>mosaic = 0.5</code>, <code>mixup = 0.1</code>, <code>degrees = 10</code>, <code>box = 7.5</code>, <code>cls = 0.5</code>).</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
 </section>
 <section id="sec-args-yolo-train-workflow" class="level3" data-number="8.11.2">
 <h3 data-number="8.11.2" class="anchored" data-anchor-id="sec-args-yolo-train-workflow"><span class="header-section-number">8.11.2</span> <code>yolo_train_workflow()</code></h3>
+<div class="cell" data-layout-align="center">
+<div class="cell-output-display">
+<table class="caption-top table table-sm table-striped small">
+<caption>Arguments of <code>yolo_train_workflow()</code> (generated from the help page of pliman 4.0.0).</caption>
+<colgroup>
+<col style="width: 3%">
+<col style="width: 7%">
+<col style="width: 89%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Argument</th>
+<th style="text-align: left;">Default</th>
+<th style="text-align: left;">Description</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;"><code>data</code></td>
+<td style="text-align: left;"></td>
+<td style="text-align: left;">Directory path containing unlabelled images (e.g.&nbsp;<code>"dataset_complex"</code>), or a vector of image paths.</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>sample_n</code></td>
+<td style="text-align: left;"><code>4L</code></td>
+<td style="text-align: left;">Number of images to sample from <code>data</code> if <code>sample_images</code> is not provided (default <code>4L</code>).</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>sample_images</code></td>
+<td style="text-align: left;"><code>NULL</code></td>
+<td style="text-align: left;">Optional vector of specific image paths or filenames to label. If <code>NULL</code> (default), samples <code>sample_n</code> images from <code>data</code>.</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>model_fewshot</code></td>
+<td style="text-align: left;"><code>"persam"</code></td>
+<td style="text-align: left;">Few-shot / exemplar model to label the sample images. Defaults to <code>"persam"</code>. Can also be <code>"grounded-sam"</code>, <code>"ben2"</code>, or an existing model.</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>class_names</code></td>
+<td style="text-align: left;"><code>"object"</code></td>
+<td style="text-align: left;">Names of the classes to detect. Defaults to <code>"object"</code>.</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>task</code></td>
+<td style="text-align: left;"><code>c("detect", "segment")</code></td>
+<td style="text-align: left;">Target task: <code>"detect"</code> (bounding boxes) or <code>"segment"</code> (polygons). Defaults to <code>"detect"</code>.</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>prompt</code></td>
+<td style="text-align: left;"><code>NULL</code></td>
+<td style="text-align: left;">Visual exemplar prompt points or bounding box for PerSAM, or text prompt for Grounded-SAM. If <code>NULL</code> (default) and <code>interactive = TRUE</code>, opens an interactive locator window on the first sampled image.</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>prompt_mode</code></td>
+<td style="text-align: left;"><code>c("first", "each")</code></td>
+<td style="text-align: left;">Prompt reuse mode: <code>"first"</code> (default, prompt once on image 1 and propagate to all sample images) or <code>"each"</code> (prompt on each sample image).</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>sim_threshold</code></td>
+<td style="text-align: left;"><code>0.7</code></td>
+<td style="text-align: left;">Similarity threshold for PerSAM (default <code>0.70</code>).</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>crop_to_objects</code></td>
+<td style="text-align: left;"><code>TRUE</code></td>
+<td style="text-align: left;">Logical. Whether to crop sampled images to object bounding boxes with margin. Defaults to <code>TRUE</code>.</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>crop_margin</code></td>
+<td style="text-align: left;"><code>0.1</code></td>
+<td style="text-align: left;">Margin proportion around objects when cropping (default <code>0.10</code>).</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>augment</code></td>
+<td style="text-align: left;"><code>TRUE</code></td>
+<td style="text-align: left;">Logical. Whether to apply offline data augmentation (default <code>TRUE</code>).</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>augment_total</code></td>
+<td style="text-align: left;"><code>30L</code></td>
+<td style="text-align: left;">Target total number of augmented training images (default <code>30L</code>).</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>augment_args</code></td>
+<td style="text-align: left;"><code>list()</code></td>
+<td style="text-align: left;">List of custom arguments passed to <code>yolo_dataset_augment()</code>.</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>tiling</code></td>
+<td style="text-align: left;"><code>TRUE</code></td>
+<td style="text-align: left;">Logical. Whether to apply dataset tiling (default <code>TRUE</code>).</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>tile_size</code></td>
+<td style="text-align: left;"><code>640L</code></td>
+<td style="text-align: left;">Tile size in pixels (default <code>640</code>).</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>tiling_args</code></td>
+<td style="text-align: left;"><code>list()</code></td>
+<td style="text-align: left;">List of custom arguments passed to <code>yolo_dataset_tiling()</code>.</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>train_model</code></td>
+<td style="text-align: left;"><code>"yolo26n"</code></td>
+<td style="text-align: left;">Base pre-trained YOLO architecture to train (default <code>"yolo26n"</code>, or <code>"yolo11n"</code>, <code>"yolo26s"</code>).</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>epochs</code></td>
+<td style="text-align: left;"><code>50L</code></td>
+<td style="text-align: left;">Number of training epochs (default <code>50</code>).</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>batch</code></td>
+<td style="text-align: left;"><code>8L</code></td>
+<td style="text-align: left;">Batch size (default <code>8L</code>, or <code>4L</code> on low-VRAM GPUs).</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>device</code></td>
+<td style="text-align: left;"><code>"auto"</code></td>
+<td style="text-align: left;">Device to train on (<code>"auto"</code>, <code>0</code>, or <code>"cpu"</code>). Defaults to <code>"auto"</code>.</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>close_mosaic</code></td>
+<td style="text-align: left;"><code>15L</code></td>
+<td style="text-align: left;">Number of final epochs to disable mosaic augmentation (default <code>15</code>).</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>output_dir</code></td>
+<td style="text-align: left;"><code>pliman_model_dir()</code></td>
+<td style="text-align: left;">Target directory to save the final exported <code>.onnx</code> and <code>.pt</code> model files. Defaults to <code>pliman_model_dir()</code>.</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>output_name</code></td>
+<td style="text-align: left;"><code>NULL</code></td>
+<td style="text-align: left;">Filename for the exported model (e.g.&nbsp;<code>"model_capsulas.onnx"</code>). If <code>NULL</code>, an informative name based on <code>data</code> is automatically generated.</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>temp_dir</code></td>
+<td style="text-align: left;"><code>NULL</code></td>
+<td style="text-align: left;">Directory used to construct the bootstrap training dataset. If <code>NULL</code> (default), creates a temporary folder inside <code>tempdir()</code>.</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>dataset_dir</code></td>
+<td style="text-align: left;"><code>NULL</code></td>
+<td style="text-align: left;">Optional character directory path to save or reuse the constructed YOLO training dataset. If <code>NULL</code> (default), uses <code>temp_dir</code> or creates a persistent directory when <code>keep_dataset = TRUE</code>.</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>keep_dataset</code></td>
+<td style="text-align: left;"><code>TRUE</code></td>
+<td style="text-align: left;">Logical. If <code>FALSE</code> (default), removes the temporary bootstrap dataset after training.</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>as_job</code></td>
+<td style="text-align: left;"><code>FALSE</code></td>
+<td style="text-align: left;">Logical. If <code>TRUE</code> and running inside RStudio, launches the entire workflow (bootstrapping, augmentation, tiling, and YOLO training) as an asynchronous RStudio Background Job, immediately freeing up the R console. Default is <code>FALSE</code>. If <code>TRUE</code>, keeps the folder intact.</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>review</code></td>
+<td style="text-align: left;"><code>FALSE</code></td>
+<td style="text-align: left;">Logical. Whether to generate review preview images during few-shot labeling (default <code>FALSE</code>).</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>show_class</code></td>
+<td style="text-align: left;"><code>FALSE</code></td>
+<td style="text-align: left;">Logical. Whether to display class names on labels/badges during review (default <code>FALSE</code>).</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>show_conf</code></td>
+<td style="text-align: left;"><code>FALSE</code></td>
+<td style="text-align: left;">Logical. Whether to display confidence values on labels/badges during review (default <code>FALSE</code>).</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>badge</code></td>
+<td style="text-align: left;"><code>FALSE</code></td>
+<td style="text-align: left;">Logical. Whether to draw a filled badge behind label text (default <code>FALSE</code>).</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>interactive</code></td>
+<td style="text-align: left;"><code>is.null(prompt) &amp;&amp; base::interactive()</code></td>
+<td style="text-align: left;">Logical. Whether to allow interactive clicking/refinement (default <code>interactive()</code>).</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>verbose</code></td>
+<td style="text-align: left;"><code>TRUE</code></td>
+<td style="text-align: left;">Logical. Whether to display informative progress messages (default <code>TRUE</code>).</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>labels</code></td>
+<td style="text-align: left;"><code>NULL</code></td>
+<td style="text-align: left;">Optional existing labels for the sampled images: a folder (or a vector of files) of YOLO <code>.txt</code> label files named after the images (<code>img_01.jpg</code> -&gt; <code>img_01.txt</code>; boxes or polygons, normalized). When given, the few-shot labeling step is skipped (<code>model_fewshot</code>, <code>prompt</code> and <code>interactive</code> are ignored) and the workflow starts from these labels: useful when a few images were already labeled in another tool or with <code>yolo_dataset_review()</code>. A sampled image without a label file aborts the call.</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>...</code></td>
+<td style="text-align: left;"></td>
+<td style="text-align: left;">Additional arguments passed to <code>yolo_train()</code> (e.g., <code>scale = 0.35</code>, <code>degrees = 15</code>).</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
 </section>
 <section id="sec-args-yolo-results" class="level3" data-number="8.11.3">
 <h3 data-number="8.11.3" class="anchored" data-anchor-id="sec-args-yolo-results"><span class="header-section-number">8.11.3</span> <code>yolo_results()</code></h3>
+<div class="cell" data-layout-align="center">
+<div class="cell-output-display">
+<table class="caption-top table table-sm table-striped small">
+<caption>Arguments of <code>yolo_results()</code> (generated from the help page of pliman 4.0.0).</caption>
+<colgroup>
+<col style="width: 8%">
+<col style="width: 4%">
+<col style="width: 86%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Argument</th>
+<th style="text-align: left;">Default</th>
+<th style="text-align: left;">Description</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;"><code>model</code></td>
+<td style="text-align: left;"><code>NULL</code></td>
+<td style="text-align: left;">A model name, a direct path to a results directory, or path to a results <code>.zip</code> archive. Can be omitted if <code>results_dir</code> is explicitly supplied.</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>results_dir</code></td>
+<td style="text-align: left;"><code>NULL</code></td>
+<td style="text-align: left;">Optional direct path to the training results folder. If <code>model</code> is already a directory or <code>.zip</code> path, this is inferred automatically.</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>output_dir</code></td>
+<td style="text-align: left;"><code>NULL</code></td>
+<td style="text-align: left;">Base directory to search for trained models. Defaults to <code>pliman_model_dir()</code>.</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
 </section>
 <section id="sec-args-yolo-model-test" class="level3" data-number="8.11.4">
 <h3 data-number="8.11.4" class="anchored" data-anchor-id="sec-args-yolo-model-test"><span class="header-section-number">8.11.4</span> <code>yolo_model_test()</code></h3>
+<div class="cell" data-layout-align="center">
+<div class="cell-output-display">
+<table class="caption-top table table-sm table-striped small">
+<caption>Arguments of <code>yolo_model_test()</code> (generated from the help page of pliman 4.0.0).</caption>
+<colgroup>
+<col style="width: 4%">
+<col style="width: 6%">
+<col style="width: 89%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Argument</th>
+<th style="text-align: left;">Default</th>
+<th style="text-align: left;">Description</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;"><code>model</code></td>
+<td style="text-align: left;"></td>
+<td style="text-align: left;">A trained model identifier. Can be: - An object of class <code>yolo_train</code> (from <code>yolo_train()</code>). - Path to a trained <code>.onnx</code> or <code>.pt</code> weights file (e.g., <code>"best.pt"</code>, <code>"best.onnx"</code>). - A pre-trained model name (e.g., <code>"yolo11s"</code>, <code>"yolo26n"</code>). If a <code>.pt</code> weights file is provided, <code>yolo_export()</code> is automatically invoked if the corresponding <code>.onnx</code> file is not already found.</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>data</code></td>
+<td style="text-align: left;"><code>"yolo_dataset"</code></td>
+<td style="text-align: left;">Character string or <code>yolo_dataset</code> object. Path to the YOLO dataset root directory (containing <code>images/</code> and <code>labels/</code>, or <code>data.yaml</code>). Default is <code>"yolo_dataset"</code>.</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>split</code></td>
+<td style="text-align: left;"><code>c("test", "val", "train")</code></td>
+<td style="text-align: left;">Character string. Dataset split to evaluate: <code>"test"</code> (default), <code>"val"</code>, or <code>"train"</code>. If <code>"test"</code> is selected but the directory contains no images, gracefully falls back to <code>"val"</code>.</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>task</code></td>
+<td style="text-align: left;"><code>NULL</code></td>
+<td style="text-align: left;">Character string. Computer vision task: <code>"detect"</code> (default) or <code>"segment"</code>. If <code>NULL</code>, auto-detected from the model name or dataset annotations.</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>conf_threshold</code></td>
+<td style="text-align: left;"><code>0.25</code></td>
+<td style="text-align: left;">Numeric. Confidence score threshold for candidate detections (default <code>0.25</code>).</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>iou_threshold</code></td>
+<td style="text-align: left;"><code>0.5</code></td>
+<td style="text-align: left;">Numeric. IoU overlap threshold for matching predictions to ground-truth objects (default <code>0.5</code>).</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>iou_range</code></td>
+<td style="text-align: left;"><code>seq(0.5, 0.95, by = 0.05)</code></td>
+<td style="text-align: left;">Numeric vector. Sequence of IoU thresholds used to calculate mAP50:95. Default is <code>seq(0.5, 0.95, by = 0.05)</code>.</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>max_det</code></td>
+<td style="text-align: left;"><code>500L</code></td>
+<td style="text-align: left;">Integer. Maximum number of detections permitted per image. Defaults to <code>500L</code> to prevent truncating dense seed/capsule populations.</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>classes</code></td>
+<td style="text-align: left;"><code>NULL</code></td>
+<td style="text-align: left;">Optional character or numeric vector of class names or IDs to evaluate. If <code>NULL</code> (default), all classes present in the dataset are evaluated.</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>parallel</code></td>
+<td style="text-align: left;"><code>FALSE</code></td>
+<td style="text-align: left;">Logical. Whether to run batch inference in parallel using mirai. Defaults to <code>FALSE</code>.</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>verbose</code></td>
+<td style="text-align: left;"><code>TRUE</code></td>
+<td style="text-align: left;">Logical. Whether to show progress bars, timing, and formatted CLI summaries. Defaults to <code>TRUE</code>.</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>...</code></td>
+<td style="text-align: left;"></td>
+<td style="text-align: left;">Additional arguments passed to <code>image_detect_dl_batch()</code> or <code>image_segment_dl_batch()</code>.</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
 </section>
 <section id="sec-args-yolo-export" class="level3" data-number="8.11.5">
 <h3 data-number="8.11.5" class="anchored" data-anchor-id="sec-args-yolo-export"><span class="header-section-number">8.11.5</span> <code>yolo_export()</code></h3>
+<div class="cell" data-layout-align="center">
+<div class="cell-output-display">
+<table class="caption-top table table-sm table-striped small">
+<caption>Arguments of <code>yolo_export()</code> (generated from the help page of pliman 4.0.0).</caption>
+<colgroup>
+<col style="width: 4%">
+<col style="width: 5%">
+<col style="width: 90%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Argument</th>
+<th style="text-align: left;">Default</th>
+<th style="text-align: left;">Description</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;"><code>model</code></td>
+<td style="text-align: left;"></td>
+<td style="text-align: left;">A model checkpoint path (<code>.pt</code> or <code>.onnx</code>), a training results directory, a results <code>.zip</code> archive, or a <code>yolo_train</code> object from <code>yolo_results()</code> or <code>yolo_train()</code>.</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>output_dir</code></td>
+<td style="text-align: left;"><code>pliman_model_dir()</code></td>
+<td style="text-align: left;">Target directory to save the exported model and results. Defaults to <code>pliman_model_dir()</code>.</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>output_name</code></td>
+<td style="text-align: left;"><code>NULL</code></td>
+<td style="text-align: left;">Desired filename or identifier for the exported model (e.g.&nbsp;<code>"capsulas_det"</code> or <code>"capsulas_det.onnx"</code>). If <code>NULL</code> (default), it is inferred automatically from the model name or results folder.</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>export_results</code></td>
+<td style="text-align: left;"><code>TRUE</code></td>
+<td style="text-align: left;">Logical. If <code>TRUE</code> (default), copies the full training results directory (curves, metrics, confusion matrices, weights) alongside the model so that <code>yolo_results()</code> can load them.</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>imgsz</code></td>
+<td style="text-align: left;"><code>640</code></td>
+<td style="text-align: left;">Integer image resolution (width and height) for ONNX export. Default is <code>640</code>.</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>dynamic</code></td>
+<td style="text-align: left;"><code>TRUE</code></td>
+<td style="text-align: left;">Logical. If <code>TRUE</code> (default), exports the ONNX model with dynamic input and output axes (<code>[batch, 3, height, width]</code>), enabling inference with variable batch sizes and flexible image resolutions (e.g., 640, 960, 1024, 1280) in downstream functions like <code>image_detect_dl()</code> and <code>video_detect_dl()</code>. If <code>FALSE</code>, inputs are fixed to <code>imgsz x imgsz</code>.</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>simplify</code></td>
+<td style="text-align: left;"><code>TRUE</code></td>
+<td style="text-align: left;">Logical. If <code>TRUE</code> (default), runs graph optimization via <code>onnxslim</code> / <code>onnx-simplifier</code> to prune redundant operators, fuse layers, and reduce model file size and runtime latency.</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>opset</code></td>
+<td style="text-align: left;"><code>17L</code></td>
+<td style="text-align: left;">Integer specifying the ONNX operator set version (default is <code>17L</code>). Modern YOLO architectures typically recommend opset 17 or 18 for compatibility with advanced operators and DirectML/CUDA.</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>half</code></td>
+<td style="text-align: left;"><code>FALSE</code></td>
+<td style="text-align: left;">Logical. If <code>TRUE</code>, converts model weights and graph activations to FP16 half-precision, reducing file size by approximately 50% and accelerating GPU/NPU inference on hardware with native FP16 support. Defaults to <code>FALSE</code> (standard FP32 single precision).</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>auto_install</code></td>
+<td style="text-align: left;"><code>TRUE</code></td>
+<td style="text-align: left;">Logical. If <code>TRUE</code> (default), automatically installs missing Python export libraries (<code>ultralytics</code>, <code>onnx</code>, <code>onnxslim</code>).</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
 
 
 </section>
