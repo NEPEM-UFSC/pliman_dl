@@ -424,126 +424,7 @@ div.csl-indent {
 </div>
 <div class="sourceCode cell-code" id="cb4"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="fu">plot</span>(ocr_res)    <span class="co"># annotated overlay</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 </div>
-<div id="tbl-ocr" class="quarto-float quarto-figure quarto-figure-center anchored">
-<figure class="quarto-float quarto-float-tbl figure">
-<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-ocr-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Table&nbsp;10.1: Principal parameters of <code>image_ocr_dl()</code>.
-</figcaption>
-<div aria-describedby="tbl-ocr-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-<table class="caption-top table">
-<colgroup>
-<col style="width: 33%">
-<col style="width: 33%">
-<col style="width: 33%">
-</colgroup>
-<thead>
-<tr class="header">
-<th style="text-align: left;">Parameter</th>
-<th style="text-align: left;">Default</th>
-<th style="text-align: left;">Description</th>
-</tr>
-</thead>
-<tbody>
-<tr class="odd">
-<td style="text-align: left;"><code>img</code></td>
-<td style="text-align: left;"><em>required</em></td>
-<td style="text-align: left;"><code>Image</code> object or path</td>
-</tr>
-<tr class="even">
-<td style="text-align: left;"><code>det_model</code></td>
-<td style="text-align: left;"><code>"ppocrv5_det"</code></td>
-<td style="text-align: left;">Detector: <code>"ppocrv5_det"</code>, <code>"ppocrv5_det_server"</code> (higher accuracy, slower), <code>"ppocr_det"</code>, <code>"ppocr_det_server"</code>, <code>"craft"</code>, or <code>"trocr_small"</code></td>
-</tr>
-<tr class="odd">
-<td style="text-align: left;"><code>rec_model</code></td>
-<td style="text-align: left;"><code>"ppocrv5_rec_latin"</code></td>
-<td style="text-align: left;">Recognizer: Latin-script, general, server-grade, or <code>"trocr_small"</code> for handwriting</td>
-</tr>
-<tr class="even">
-<td style="text-align: left;"><code>language</code></td>
-<td style="text-align: left;"><code>c("latin", "english")</code></td>
-<td style="text-align: left;">Character-set and dictionary selection</td>
-</tr>
-<tr class="odd">
-<td style="text-align: left;"><code>det_thresh</code></td>
-<td style="text-align: left;"><code>0.30</code></td>
-<td style="text-align: left;">Pixel binarization threshold for text-region segmentation</td>
-</tr>
-<tr class="even">
-<td style="text-align: left;"><code>box_thresh</code></td>
-<td style="text-align: left;"><code>0.60</code></td>
-<td style="text-align: left;">Minimum confidence for retaining a detected text box</td>
-</tr>
-<tr class="odd">
-<td style="text-align: left;"><code>unclip_ratio</code></td>
-<td style="text-align: left;"><code>1.50</code></td>
-<td style="text-align: left;">Polygon dilation factor; raise when characters are clipped at box edges</td>
-</tr>
-<tr class="even">
-<td style="text-align: left;"><code>text_threshold</code>, <code>link_threshold</code>, <code>low_text</code></td>
-<td style="text-align: left;"><code>0.70</code>, <code>0.40</code>, <code>0.40</code></td>
-<td style="text-align: left;">CRAFT character and affinity thresholds, used when <code>det_model = "craft"</code></td>
-</tr>
-<tr class="odd">
-<td style="text-align: left;"><code>min_size</code></td>
-<td style="text-align: left;"><code>5L</code></td>
-<td style="text-align: left;">Minimum text-box height in pixels, filtering noise</td>
-</tr>
-<tr class="even">
-<td style="text-align: left;"><code>min_score</code></td>
-<td style="text-align: left;"><code>0.0</code></td>
-<td style="text-align: left;">Minimum recognition confidence for a transcription to be returned</td>
-</tr>
-<tr class="odd">
-<td style="text-align: left;"><code>sort</code></td>
-<td style="text-align: left;"><code>TRUE</code></td>
-<td style="text-align: left;">Return results in natural reading order</td>
-</tr>
-<tr class="even">
-<td style="text-align: left;"><code>labels</code></td>
-<td style="text-align: left;"><code>c("text", "id", "both", "none")</code></td>
-<td style="text-align: left;">Overlay annotation content</td>
-</tr>
-<tr class="odd">
-<td style="text-align: left;"><code>col</code>, <code>lwd</code>, <code>cex</code>, <code>badge</code></td>
-<td style="text-align: left;"><code>"forestgreen"</code>, <code>2L</code>, <code>0.80</code>, <code>TRUE</code></td>
-<td style="text-align: left;">Overlay styling</td>
-</tr>
-<tr class="even">
-<td style="text-align: left;"><code>det_limit</code></td>
-<td style="text-align: left;"><code>NULL</code></td>
-<td style="text-align: left;">Cap on the number of text regions processed</td>
-</tr>
-<tr class="odd">
-<td style="text-align: left;"><code>textline_ori</code></td>
-<td style="text-align: left;"><code>TRUE</code></td>
-<td style="text-align: left;">Detect and correct text-line orientation before recognition</td>
-</tr>
-<tr class="even">
-<td style="text-align: left;"><code>charset</code>, <code>rec_dict</code></td>
-<td style="text-align: left;"><code>NULL</code></td>
-<td style="text-align: left;">Restrict recognition to a custom character set or dictionary</td>
-</tr>
-<tr class="odd">
-<td style="text-align: left;"><code>rec_batch</code></td>
-<td style="text-align: left;"><code>8L</code></td>
-<td style="text-align: left;">Text crops recognized per batch</td>
-</tr>
-<tr class="even">
-<td style="text-align: left;"><code>keep_empty</code></td>
-<td style="text-align: left;"><code>FALSE</code></td>
-<td style="text-align: left;">Retain detected regions whose transcription is empty</td>
-</tr>
-<tr class="odd">
-<td style="text-align: left;"><code>threads</code>, <code>engine</code>, <code>dir</code>, <code>plot</code>, <code>verbose</code></td>
-<td style="text-align: left;">—</td>
-<td style="text-align: left;">Execution, rendering, messaging</td>
-</tr>
-</tbody>
-</table>
-</div>
-</figure>
-</div>
+<p>The arguments of <code>image_ocr_dl()</code> are listed in <a href="#sec-args-image-ocr-dl" class="quarto-xref"><span>Section 10.5.1</span></a>.</p>
 <p>Two parameters deserve emphasis for field imagery. <code>charset</code> constrains recognition to an expected alphabet — if plot codes are of the form <code>A-Z</code> plus digits and hyphens, restricting the character set eliminates an entire class of confusions (<code>0</code>/<code>O</code>, <code>1</code>/<code>I</code>/<code>l</code>, <code>5</code>/<code>S</code>). And <code>min_score</code> is the main guard against silently accepting garbage: in a data-capture pipeline it is safer to reject a low-confidence transcription and flag the image for manual entry than to record a plausible-looking wrong code.</p>
 </section>
 <section id="sec-ocr-rename" class="level3" data-number="10.2.3">
@@ -611,61 +492,7 @@ Table&nbsp;10.1: Principal parameters of <code>image_ocr_dl()</code>.
 <span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a><span class="co"># Denoising for high-ISO capture</span></span>
 <span id="cb9-5"><a href="#cb9-5" aria-hidden="true" tabindex="-1"></a>clean <span class="ot">&lt;-</span> <span class="fu">image_restore_dl</span>(<span class="fu">image_import</span>(<span class="st">"noisy_night.jpg"</span>), <span class="at">method =</span> <span class="st">"denoise"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 </div>
-<div id="tbl-restore" class="quarto-float quarto-figure quarto-figure-center anchored">
-<figure class="quarto-float quarto-float-tbl figure">
-<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-restore-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Table&nbsp;10.2: Parameters of <code>image_restore_dl()</code>.
-</figcaption>
-<div aria-describedby="tbl-restore-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-<table class="caption-top table">
-<colgroup>
-<col style="width: 33%">
-<col style="width: 33%">
-<col style="width: 33%">
-</colgroup>
-<thead>
-<tr class="header">
-<th style="text-align: left;">Parameter</th>
-<th style="text-align: left;">Default</th>
-<th style="text-align: left;">Description</th>
-</tr>
-</thead>
-<tbody>
-<tr class="odd">
-<td style="text-align: left;"><code>img</code></td>
-<td style="text-align: left;"><em>required</em></td>
-<td style="text-align: left;"><code>Image</code> object or path</td>
-</tr>
-<tr class="even">
-<td style="text-align: left;"><code>method</code></td>
-<td style="text-align: left;"><code>c("lowlight", "denoise", "deblur")</code></td>
-<td style="text-align: left;"><code>"lowlight"</code> applies Zero-DCE curve estimation; <code>"denoise"</code> and <code>"deblur"</code> apply NAFNet</td>
-</tr>
-<tr class="odd">
-<td style="text-align: left;"><code>tile_size</code></td>
-<td style="text-align: left;"><code>512L</code></td>
-<td style="text-align: left;">Tile edge for memory-bounded processing of large images</td>
-</tr>
-<tr class="even">
-<td style="text-align: left;"><code>tile_pad</code></td>
-<td style="text-align: left;"><code>16L</code></td>
-<td style="text-align: left;">Overlap between tiles, preventing visible seams</td>
-</tr>
-<tr class="odd">
-<td style="text-align: left;"><code>threads</code>, <code>engine</code>, <code>device_id</code></td>
-<td style="text-align: left;"><code>0</code>, <code>c("gpu","cpu")</code>, <code>-1</code></td>
-<td style="text-align: left;">Execution configuration</td>
-</tr>
-<tr class="even">
-<td style="text-align: left;"><code>verbose</code>, <code>plot</code></td>
-<td style="text-align: left;"><code>TRUE</code></td>
-<td style="text-align: left;">Messaging and rendering</td>
-</tr>
-</tbody>
-</table>
-</div>
-</figure>
-</div>
+<p>The arguments of <code>image_restore_dl()</code> are listed in <a href="#sec-args-image-restore-dl" class="quarto-xref"><span>Section 10.5.2</span></a>.</p>
 <blockquote class="blockquote">
 <p><strong>Key references</strong></p>
 <ul>
@@ -711,7 +538,7 @@ Table&nbsp;10.2: Parameters of <code>image_restore_dl()</code>.
 <div id="tbl-superres" class="quarto-float quarto-figure quarto-figure-center anchored">
 <figure class="quarto-float quarto-float-tbl figure">
 <figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-superres-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Table&nbsp;10.3: Super-resolution models and parameters of <code>image_superres_dl()</code>.
+Table&nbsp;10.1: Super-resolution models of <code>image_superres_dl()</code> (<code>model</code>); its other arguments are listed in <a href="#sec-args-image-superres-dl" class="quarto-xref"><span>Section 10.5.3</span></a>.
 </figcaption>
 <div aria-describedby="tbl-superres-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
 <table class="caption-top table">
@@ -722,46 +549,36 @@ Table&nbsp;10.3: Super-resolution models and parameters of <code>image_superres_
 </colgroup>
 <thead>
 <tr class="header">
-<th style="text-align: left;">Item</th>
-<th style="text-align: left;">Value</th>
+<th style="text-align: left;">Model</th>
+<th style="text-align: left;">Size</th>
 <th style="text-align: left;">Notes</th>
 </tr>
 </thead>
 <tbody>
 <tr class="odd">
-<td style="text-align: left;"><code>model</code></td>
 <td style="text-align: left;"><code>"realesrgan_x2_full"</code> (default)</td>
-<td style="text-align: left;">67 MB; photorealistic 2× reconstruction</td>
+<td style="text-align: left;">67 MB</td>
+<td style="text-align: left;">photorealistic 2× reconstruction</td>
 </tr>
 <tr class="even">
-<td style="text-align: left;"></td>
 <td style="text-align: left;"><code>"realesrgan_x4_full"</code></td>
-<td style="text-align: left;">67 MB; 4× reconstruction</td>
+<td style="text-align: left;">67 MB</td>
+<td style="text-align: left;">4× reconstruction</td>
 </tr>
 <tr class="odd">
-<td style="text-align: left;"></td>
 <td style="text-align: left;"><code>"realesrgan"</code></td>
-<td style="text-align: left;">4.9 MB; ultra-fast compact 4× variant for batch work</td>
+<td style="text-align: left;">4.9 MB</td>
+<td style="text-align: left;">ultra-fast compact 4× variant for batch work</td>
 </tr>
 <tr class="even">
-<td style="text-align: left;"></td>
 <td style="text-align: left;"><code>"SAFMN2x"</code>, <code>"SAFMN4x"</code></td>
-<td style="text-align: left;">23 MB; efficient feature-modulation networks</td>
+<td style="text-align: left;">23 MB</td>
+<td style="text-align: left;">efficient feature-modulation networks</td>
 </tr>
 <tr class="odd">
-<td style="text-align: left;"></td>
 <td style="text-align: left;"><code>"SAFMN2x_sharper"</code></td>
-<td style="text-align: left;">23 MB; edge-enhanced 2×, preferred when boundaries drive measurement</td>
-</tr>
-<tr class="even">
-<td style="text-align: left;"><code>scale</code></td>
-<td style="text-align: left;"><code>NULL</code></td>
-<td style="text-align: left;">Upscale factor; inferred from the model name</td>
-</tr>
-<tr class="odd">
-<td style="text-align: left;"><code>tile_size</code></td>
-<td style="text-align: left;"><code>256</code></td>
-<td style="text-align: left;">Tile edge for memory-bounded processing</td>
+<td style="text-align: left;">23 MB</td>
+<td style="text-align: left;">edge-enhanced 2×, preferred when boundaries drive measurement</td>
 </tr>
 </tbody>
 </table>
@@ -811,61 +628,7 @@ Table&nbsp;10.3: Super-resolution models and parameters of <code>image_superres_
 <div class="sourceCode cell-code" id="cb18"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb18-1"><a href="#cb18-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Metric depth, when a metric-capable backbone is used</span></span>
 <span id="cb18-2"><a href="#cb18-2" aria-hidden="true" tabindex="-1"></a>metric <span class="ot">&lt;-</span> <span class="fu">attr</span>(depth_map, <span class="st">"metric_depth"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 </div>
-<div id="tbl-depth" class="quarto-float quarto-figure quarto-figure-center anchored">
-<figure class="quarto-float quarto-float-tbl figure">
-<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-depth-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Table&nbsp;10.4: Parameters of <code>image_depth_dl()</code>.
-</figcaption>
-<div aria-describedby="tbl-depth-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-<table class="caption-top table">
-<colgroup>
-<col style="width: 33%">
-<col style="width: 33%">
-<col style="width: 33%">
-</colgroup>
-<thead>
-<tr class="header">
-<th style="text-align: left;">Parameter</th>
-<th style="text-align: left;">Default</th>
-<th style="text-align: left;">Description</th>
-</tr>
-</thead>
-<tbody>
-<tr class="odd">
-<td style="text-align: left;"><code>img</code></td>
-<td style="text-align: left;"><em>required</em></td>
-<td style="text-align: left;"><code>Image</code> object, array, path, or list of images</td>
-</tr>
-<tr class="even">
-<td style="text-align: left;"><code>model</code></td>
-<td style="text-align: left;"><code>"depth-anything-v2"</code></td>
-<td style="text-align: left;">Depth backbone; <code>yolo26n-depth</code> through <code>yolo26x-depth</code> are also available, and a <code>depth-anything-v3-small</code> graph is supported where present locally</td>
-</tr>
-<tr class="odd">
-<td style="text-align: left;"><code>col_palette</code></td>
-<td style="text-align: left;"><code>"magma"</code></td>
-<td style="text-align: left;">Palette for the colourized map: <code>"magma"</code>, <code>"viridis"</code>, <code>"inferno"</code>, <code>"plasma"</code>, <code>"spectral"</code></td>
-</tr>
-<tr class="even">
-<td style="text-align: left;"><code>invert</code></td>
-<td style="text-align: left;"><code>FALSE</code></td>
-<td style="text-align: left;">Invert the depth scale</td>
-</tr>
-<tr class="odd">
-<td style="text-align: left;"><code>threads</code>, <code>engine</code>, <code>device_id</code></td>
-<td style="text-align: left;"><code>0</code>, <code>c("gpu","cpu")</code>, <code>-1</code></td>
-<td style="text-align: left;">Execution configuration</td>
-</tr>
-<tr class="even">
-<td style="text-align: left;"><code>verbose</code>, <code>plot</code></td>
-<td style="text-align: left;"><code>TRUE</code></td>
-<td style="text-align: left;">Messaging and rendering</td>
-</tr>
-</tbody>
-</table>
-</div>
-</figure>
-</div>
+<p>The arguments of <code>image_depth_dl()</code> are listed in <a href="#sec-args-image-depth-dl" class="quarto-xref"><span>Section 10.5.4</span></a>.</p>
 <blockquote class="blockquote">
 <p><strong>Key references</strong></p>
 <ul>

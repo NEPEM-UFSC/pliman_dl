@@ -585,61 +585,7 @@ Figure&nbsp;1.1: Layered architecture of the pliman deep-learning stack. R-level
 <span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a>  <span class="at">verbose =</span> <span class="cn">TRUE</span></span>
 <span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 </div>
-<div id="tbl-onnx-setup" class="quarto-float quarto-figure quarto-figure-center anchored">
-<figure class="quarto-float quarto-float-tbl figure">
-<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-onnx-setup-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Table&nbsp;1.1: Parameters of <code>onnx_setup()</code>. The aliases <code>pliman_setup_onnx()</code>, <code>pliman_configure_dl()</code>, and <code>setup_onnx()</code> refer to the same function.
-</figcaption>
-<div aria-describedby="tbl-onnx-setup-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-<table class="caption-top table">
-<colgroup>
-<col style="width: 33%">
-<col style="width: 33%">
-<col style="width: 33%">
-</colgroup>
-<thead>
-<tr class="header">
-<th style="text-align: left;">Parameter</th>
-<th style="text-align: left;">Default</th>
-<th style="text-align: left;">Description</th>
-</tr>
-</thead>
-<tbody>
-<tr class="odd">
-<td style="text-align: left;"><code>models</code></td>
-<td style="text-align: left;"><code>c("u2netp", "yolo26s", "dinov2")</code></td>
-<td style="text-align: left;">Weights to pre-fetch. Any model name from <a href="12-reproducibility.html#sec-model-zoo" class="quarto-xref"><span>Section 12.6</span></a> is accepted; <code>"all"</code> fetches the entire zoo (tens of gigabytes — not recommended).</td>
-</tr>
-<tr class="even">
-<td style="text-align: left;"><code>dir</code></td>
-<td style="text-align: left;"><code>pliman_model_dir()</code></td>
-<td style="text-align: left;">Destination directory for weights.</td>
-</tr>
-<tr class="odd">
-<td style="text-align: left;"><code>force</code></td>
-<td style="text-align: left;"><code>FALSE</code></td>
-<td style="text-align: left;">Re-download weights and runtime libraries even when valid copies exist. Use after a suspected corrupt download.</td>
-</tr>
-<tr class="even">
-<td style="text-align: left;"><code>engine</code></td>
-<td style="text-align: left;"><code>c("auto", "gpu", "cpu")</code></td>
-<td style="text-align: left;"><code>"auto"</code> selects DirectML when a DirectX 12 GPU is detected on Windows and CPU otherwise. This is the only function in the package whose <code>engine</code> argument accepts <code>"auto"</code>; the inference functions accept <code>"gpu"</code> and <code>"cpu"</code> only.</td>
-</tr>
-<tr class="odd">
-<td style="text-align: left;"><code>test</code></td>
-<td style="text-align: left;"><code>TRUE</code></td>
-<td style="text-align: left;">Execute the forward-pass self-test.</td>
-</tr>
-<tr class="even">
-<td style="text-align: left;"><code>verbose</code></td>
-<td style="text-align: left;"><code>TRUE</code></td>
-<td style="text-align: left;">Print the full hardware inventory and configuration report.</td>
-</tr>
-</tbody>
-</table>
-</div>
-</figure>
-</div>
+<p>The aliases <code>pliman_setup_onnx()</code>, <code>pliman_configure_dl()</code> and <code>setup_onnx()</code> refer to the same function; its arguments are listed in <a href="#sec-args-onnx-setup" class="quarto-xref"><span>Section 1.5.1</span></a>.</p>
 </section>
 <section id="sec-model-cache" class="level3" data-number="1.4.2">
 <h3 data-number="1.4.2" class="anchored" data-anchor-id="sec-model-cache"><span class="header-section-number">1.4.2</span> The model cache</h3>
@@ -739,110 +685,31 @@ Table&nbsp;1.1: Parameters of <code>onnx_setup()</code>. The aliases <code>plima
 <span id="cb13-8"><a href="#cb13-8" aria-hidden="true" tabindex="-1"></a>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>#&gt;              stage ms_mean ms_sd ms_min   fps n_objects
-#&gt;    inference (C++)   27.83  5.06  20.04 35.93        17
-#&gt;  image_detect_dl()   22.22  2.42  19.31 45.01        17</code></pre>
+#&gt;    inference (C++)   18.20  1.57  16.39 54.95        17
+#&gt;  image_detect_dl()   19.55  1.62  17.81 51.14        17</code></pre>
 </div>
 <div class="sourceCode cell-code" id="cb15"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a><span class="fu">print</span>(bench_gpu)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>#&gt;              stage ms_mean ms_sd ms_min   fps n_objects
-#&gt;    inference (C++)   27.83  5.06  20.04 35.93        17
-#&gt;  image_detect_dl()   22.22  2.42  19.31 45.01        17</code></pre>
+#&gt;    inference (C++)   18.20  1.57  16.39 54.95        17
+#&gt;  image_detect_dl()   19.55  1.62  17.81 51.14        17</code></pre>
 </div>
 <div class="sourceCode cell-code" id="cb17"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Same model on the CPU provider, for an honest acceleration factor</span></span>
 <span id="cb17-2"><a href="#cb17-2" aria-hidden="true" tabindex="-1"></a>bench_cpu <span class="ot">&lt;-</span> <span class="fu">yolo_benchmark</span>(<span class="at">model =</span> <span class="st">"yolo26n"</span>, <span class="at">img =</span> <span class="st">"data/farm.jpg"</span>,</span>
 <span id="cb17-3"><a href="#cb17-3" aria-hidden="true" tabindex="-1"></a>                            <span class="at">n =</span> <span class="dv">20</span>, <span class="at">warmup =</span> <span class="dv">3</span>, <span class="at">engine =</span> <span class="st">"cpu"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>#&gt;              stage ms_mean ms_sd ms_min   fps n_objects
-#&gt;    inference (C++)   45.68  4.67  40.49 21.89        17
-#&gt;  image_detect_dl()   80.03 28.08  50.14 12.50        17</code></pre>
+#&gt;    inference (C++)   78.36 48.14  40.38 12.76        17
+#&gt;  image_detect_dl()   62.19  4.31  54.01 16.08        17</code></pre>
 </div>
 <div class="sourceCode cell-code" id="cb19"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb19-1"><a href="#cb19-1" aria-hidden="true" tabindex="-1"></a><span class="fu">print</span>(bench_cpu)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>#&gt;              stage ms_mean ms_sd ms_min   fps n_objects
-#&gt;    inference (C++)   45.68  4.67  40.49 21.89        17
-#&gt;  image_detect_dl()   80.03 28.08  50.14 12.50        17</code></pre>
+#&gt;    inference (C++)   78.36 48.14  40.38 12.76        17
+#&gt;  image_detect_dl()   62.19  4.31  54.01 16.08        17</code></pre>
 </div>
 </div>
-<div id="tbl-benchmark" class="quarto-float quarto-figure quarto-figure-center anchored">
-<figure class="quarto-float quarto-float-tbl figure">
-<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-benchmark-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Table&nbsp;1.2: Parameters of <code>yolo_benchmark()</code>.
-</figcaption>
-<div aria-describedby="tbl-benchmark-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-<table class="caption-top table">
-<colgroup>
-<col style="width: 33%">
-<col style="width: 33%">
-<col style="width: 33%">
-</colgroup>
-<thead>
-<tr class="header">
-<th style="text-align: left;">Parameter</th>
-<th style="text-align: left;">Default</th>
-<th style="text-align: left;">Description</th>
-</tr>
-</thead>
-<tbody>
-<tr class="odd">
-<td style="text-align: left;"><code>model</code></td>
-<td style="text-align: left;"><code>"yolo26n"</code></td>
-<td style="text-align: left;">Model name or path to benchmark.</td>
-</tr>
-<tr class="even">
-<td style="text-align: left;"><code>img</code></td>
-<td style="text-align: left;"><code>NULL</code></td>
-<td style="text-align: left;">Benchmark image. When <code>NULL</code>, a synthetic image is generated, which makes the figure comparable across machines but not representative of a real workload.</td>
-</tr>
-<tr class="odd">
-<td style="text-align: left;"><code>imgsz</code></td>
-<td style="text-align: left;"><code>NULL</code></td>
-<td style="text-align: left;">Inference resolution. When <code>NULL</code>, the resolution embedded in the model is used.</td>
-</tr>
-<tr class="even">
-<td style="text-align: left;"><code>engine</code></td>
-<td style="text-align: left;"><code>c("gpu", "cpu")</code></td>
-<td style="text-align: left;">Execution provider to measure.</td>
-</tr>
-<tr class="odd">
-<td style="text-align: left;"><code>threads</code></td>
-<td style="text-align: left;"><code>0</code></td>
-<td style="text-align: left;">Intra-operator thread count; <code>0</code> delegates to the runtime.</td>
-</tr>
-<tr class="even">
-<td style="text-align: left;"><code>n</code></td>
-<td style="text-align: left;"><code>20</code></td>
-<td style="text-align: left;">Number of measured iterations.</td>
-</tr>
-<tr class="odd">
-<td style="text-align: left;"><code>warmup</code></td>
-<td style="text-align: left;"><code>3</code></td>
-<td style="text-align: left;">Iterations executed and discarded before measurement begins.</td>
-</tr>
-<tr class="even">
-<td style="text-align: left;"><code>device_id</code></td>
-<td style="text-align: left;"><code>-1</code></td>
-<td style="text-align: left;">GPU adapter index; <code>-1</code> selects the adapter with most VRAM.</td>
-</tr>
-<tr class="odd">
-<td style="text-align: left;"><code>sahi</code></td>
-<td style="text-align: left;"><code>FALSE</code></td>
-<td style="text-align: left;">Benchmark the sliced-inference path (<a href="03-detection.html#sec-sahi" class="quarto-xref"><span>Section 3.7</span></a>) rather than whole-image inference.</td>
-</tr>
-<tr class="even">
-<td style="text-align: left;"><code>conf_threshold</code></td>
-<td style="text-align: left;"><code>0.25</code></td>
-<td style="text-align: left;">Confidence threshold, which affects post-processing cost through the number of surviving candidates.</td>
-</tr>
-<tr class="odd">
-<td style="text-align: left;"><code>verbose</code></td>
-<td style="text-align: left;"><code>TRUE</code></td>
-<td style="text-align: left;">Print the formatted report.</td>
-</tr>
-</tbody>
-</table>
-</div>
-</figure>
-</div>
+<p>The arguments of <code>yolo_benchmark()</code> are listed in <a href="#sec-args-yolo-benchmark" class="quarto-xref"><span>Section 1.5.3</span></a>.</p>
 <section id="sec-hardware-baseline" class="level4">
 <h4 class="anchored" data-anchor-id="sec-hardware-baseline">What to report in a publication</h4>
 <p>Inference timings are only interpretable alongside the configuration that produced them. When reporting performance obtained with <strong>pliman</strong>, we recommend stating, at minimum: the CPU model and physical core count; the GPU model and VRAM, or explicitly that CPU inference was used; the operating system; the execution provider actually used, as confirmed by the <code>gpu</code> and <code>fell_back_to_cpu</code> columns of <code>pliman_session_info()</code>; the model name and inference resolution (<code>imgsz</code>); the <code>threads</code> setting; the number of warm-up and measured iterations; and a measure of dispersion rather than a single time. The output of <code>sessionInfo()</code> (<a href="12-reproducibility.html#sec-session-info" class="quarto-xref"><span>Section 12.9</span></a>) supplies the software half of this specification, and <code>yolo_benchmark()</code> supplies the rest.</p>

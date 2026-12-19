@@ -657,285 +657,7 @@ Table&nbsp;4.2: Morphometric traits returned per instance. Linear traits are in 
 </section>
 <section id="sec-segment-params" class="level3" data-number="4.2.4">
 <h3 data-number="4.2.4" class="anchored" data-anchor-id="sec-segment-params"><span class="header-section-number">4.2.4</span> Parameters of <code>image_segment_dl()</code></h3>
-<div id="tbl-segment-params" class="quarto-float quarto-figure quarto-figure-center anchored">
-<figure class="quarto-float quarto-float-tbl figure">
-<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-segment-params-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Table&nbsp;4.3: Parameters of <code>image_segment_dl()</code>. Which parameters are active depends on the model family; the right-hand column indicates applicability.
-</figcaption>
-<div aria-describedby="tbl-segment-params-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-<table class="caption-top table">
-<colgroup>
-<col style="width: 25%">
-<col style="width: 25%">
-<col style="width: 25%">
-<col style="width: 25%">
-</colgroup>
-<thead>
-<tr class="header">
-<th style="text-align: left;">Parameter</th>
-<th style="text-align: left;">Default</th>
-<th style="text-align: left;">Applies to</th>
-<th style="text-align: left;">Description</th>
-</tr>
-</thead>
-<tbody>
-<tr class="odd">
-<td style="text-align: left;"><code>img</code></td>
-<td style="text-align: left;"><em>required</em></td>
-<td style="text-align: left;">all</td>
-<td style="text-align: left;"><code>Image</code>, array, file path, or a list of these (processed element-wise)</td>
-</tr>
-<tr class="even">
-<td style="text-align: left;"><code>type</code></td>
-<td style="text-align: left;"><code>c("highlight", "segment", "mask")</code></td>
-<td style="text-align: left;">all</td>
-<td style="text-align: left;">Visual output mode: translucent overlay, background replacement, or binary mask</td>
-</tr>
-<tr class="odd">
-<td style="text-align: left;"><code>col_background</code></td>
-<td style="text-align: left;"><code>"white"</code></td>
-<td style="text-align: left;"><code>type = "segment"</code></td>
-<td style="text-align: left;">Replacement background; <code>"transparent"</code> preserves alpha when exported to PNG</td>
-</tr>
-<tr class="even">
-<td style="text-align: left;"><code>col_highlight</code></td>
-<td style="text-align: left;"><code>"salmon"</code></td>
-<td style="text-align: left;"><code>type = "highlight"</code></td>
-<td style="text-align: left;">Overlay colour</td>
-</tr>
-<tr class="odd">
-<td style="text-align: left;"><code>mask_color</code></td>
-<td style="text-align: left;"><code>NULL</code></td>
-<td style="text-align: left;"><code>type = "mask"</code></td>
-<td style="text-align: left;">Explicit mask colour</td>
-</tr>
-<tr class="even">
-<td style="text-align: left;"><code>alpha</code></td>
-<td style="text-align: left;"><code>0.7</code></td>
-<td style="text-align: left;"><code>type = "highlight"</code></td>
-<td style="text-align: left;">Overlay opacity</td>
-</tr>
-<tr class="odd">
-<td style="text-align: left;"><code>border</code></td>
-<td style="text-align: left;"><code>NA</code></td>
-<td style="text-align: left;">instance</td>
-<td style="text-align: left;">Contour border colour; <code>NA</code> disables</td>
-</tr>
-<tr class="even">
-<td style="text-align: left;"><code>lwd</code></td>
-<td style="text-align: left;"><code>1</code></td>
-<td style="text-align: left;">instance</td>
-<td style="text-align: left;">Contour border width</td>
-</tr>
-<tr class="odd">
-<td style="text-align: left;"><code>bbox</code></td>
-<td style="text-align: left;"><code>FALSE</code></td>
-<td style="text-align: left;">instance, prompted</td>
-<td style="text-align: left;">Draw bounding boxes around instances</td>
-</tr>
-<tr class="even">
-<td style="text-align: left;"><code>mask</code></td>
-<td style="text-align: left;"><code>TRUE</code></td>
-<td style="text-align: left;">instance, prompted</td>
-<td style="text-align: left;">Compute and render pixel masks. Setting <code>FALSE</code> skips mask post-processing entirely and is substantially faster when only boxes and counts are needed</td>
-</tr>
-<tr class="odd">
-<td style="text-align: left;"><code>cex</code>, <code>pad</code>, <code>badge_pad</code></td>
-<td style="text-align: left;"><code>1.0</code>, <code>0</code>, <code>1.0</code></td>
-<td style="text-align: left;">all</td>
-<td style="text-align: left;">Label scale, box padding, badge padding</td>
-</tr>
-<tr class="even">
-<td style="text-align: left;"><code>show_text</code>, <code>show_conf</code>, <code>show_class</code>, <code>show_id</code></td>
-<td style="text-align: left;"><code>TRUE</code>, <code>TRUE</code>, <code>TRUE</code>, <code>FALSE</code></td>
-<td style="text-align: left;">all</td>
-<td style="text-align: left;">Label content toggles</td>
-</tr>
-<tr class="odd">
-<td style="text-align: left;"><code>show_point</code>, <code>point_size</code>, <code>point_pch</code>, <code>point_col</code></td>
-<td style="text-align: left;"><code>FALSE</code>, <code>1</code>, <code>16</code>, <code>NULL</code></td>
-<td style="text-align: left;">all</td>
-<td style="text-align: left;">Centroid marker rendering</td>
-</tr>
-<tr class="even">
-<td style="text-align: left;"><code>show_box</code></td>
-<td style="text-align: left;"><code>NULL</code></td>
-<td style="text-align: left;">all</td>
-<td style="text-align: left;">Explicit override of box drawing; <code>NULL</code> follows <code>bbox</code></td>
-</tr>
-<tr class="odd">
-<td style="text-align: left;"><code>badge</code></td>
-<td style="text-align: left;"><code>TRUE</code></td>
-<td style="text-align: left;">all</td>
-<td style="text-align: left;">Filled background behind label text</td>
-</tr>
-<tr class="even">
-<td style="text-align: left;"><code>rainbow</code></td>
-<td style="text-align: left;"><code>TRUE</code></td>
-<td style="text-align: left;">all</td>
-<td style="text-align: left;">Distinct colour per instance or class; automatically set to <code>FALSE</code> when <code>col_highlight</code> or <code>mask_color</code> is explicitly provided unless <code>rainbow = TRUE</code> is passed</td>
-</tr>
-<tr class="odd">
-<td style="text-align: left;"><code>model</code></td>
-<td style="text-align: left;"><code>"rmbg-1.4"</code></td>
-<td style="text-align: left;">—</td>
-<td style="text-align: left;">Selects the segmentation mode and backbone</td>
-</tr>
-<tr class="even">
-<td style="text-align: left;"><code>threshold</code></td>
-<td style="text-align: left;"><code>0.5</code></td>
-<td style="text-align: left;">all</td>
-<td style="text-align: left;">Probability threshold binarizing the mask</td>
-</tr>
-<tr class="odd">
-<td style="text-align: left;"><code>box_threshold</code></td>
-<td style="text-align: left;"><code>0.25</code></td>
-<td style="text-align: left;">Grounded-SAM, YOLO-seg</td>
-<td style="text-align: left;">Detection confidence threshold</td>
-</tr>
-<tr class="even">
-<td style="text-align: left;"><code>text_threshold</code></td>
-<td style="text-align: left;"><code>0.25</code></td>
-<td style="text-align: left;">Grounded-SAM</td>
-<td style="text-align: left;">Token-similarity threshold for prompt matching (<a href="05-prompted.html#sec-grounded-sam" class="quarto-xref"><span>Section 5.2</span></a>)</td>
-</tr>
-<tr class="odd">
-<td style="text-align: left;"><code>iou_threshold</code></td>
-<td style="text-align: left;"><code>0.5</code></td>
-<td style="text-align: left;">instance, prompted</td>
-<td style="text-align: left;">NMS / mask-overlap suppression threshold</td>
-</tr>
-<tr class="even">
-<td style="text-align: left;"><code>exemplar</code></td>
-<td style="text-align: left;"><code>FALSE</code></td>
-<td style="text-align: left;">PerSAM</td>
-<td style="text-align: left;">Force one-shot exemplar mode (implied by <code>model = "persam"</code>)</td>
-</tr>
-<tr class="odd">
-<td style="text-align: left;"><code>sim_threshold</code></td>
-<td style="text-align: left;"><code>0.5</code></td>
-<td style="text-align: left;">PerSAM</td>
-<td style="text-align: left;">Cosine-similarity threshold for exemplar matching (<a href="05-prompted.html#sec-persam" class="quarto-xref"><span>Section 5.4</span></a>)</td>
-</tr>
-<tr class="even">
-<td style="text-align: left;"><code>min_dist</code></td>
-<td style="text-align: left;"><code>16</code></td>
-<td style="text-align: left;">PerSAM</td>
-<td style="text-align: left;">Minimum separation, in pixels, between detected object centres</td>
-</tr>
-<tr class="odd">
-<td style="text-align: left;"><code>feat_res</code></td>
-<td style="text-align: left;"><code>256</code></td>
-<td style="text-align: left;">PerSAM</td>
-<td style="text-align: left;">Similarity-map resolution: <code>64</code>, <code>256</code>, or <code>1024</code> (<a href="05-prompted.html#sec-persam-featres" class="quarto-xref"><span>Section 5.4.3</span></a>)</td>
-</tr>
-<tr class="even">
-<td style="text-align: left;"><code>max_objects</code></td>
-<td style="text-align: left;"><code>NULL</code></td>
-<td style="text-align: left;">PerSAM</td>
-<td style="text-align: left;">Cap on instances returned; <code>NULL</code> is unlimited</td>
-</tr>
-<tr class="odd">
-<td style="text-align: left;"><code>superres_map</code></td>
-<td style="text-align: left;"><code>FALSE</code></td>
-<td style="text-align: left;">PerSAM</td>
-<td style="text-align: left;">Apply neural super-resolution to the similarity map before peak detection</td>
-</tr>
-<tr class="even">
-<td style="text-align: left;"><code>prompt</code></td>
-<td style="text-align: left;"><code>NULL</code></td>
-<td style="text-align: left;">prompted</td>
-<td style="text-align: left;">Text string (Grounded-SAM), or point / box coordinates (SAM 2.1), or exemplar coordinates (PerSAM)</td>
-</tr>
-<tr class="odd">
-<td style="text-align: left;"><code>pick_object</code></td>
-<td style="text-align: left;"><code>FALSE</code></td>
-<td style="text-align: left;">prompted</td>
-<td style="text-align: left;">Collect prompt coordinates interactively by clicking</td>
-</tr>
-<tr class="even">
-<td style="text-align: left;"><code>classes</code></td>
-<td style="text-align: left;"><code>NULL</code></td>
-<td style="text-align: left;">all</td>
-<td style="text-align: left;">Retain only these classes</td>
-</tr>
-<tr class="odd">
-<td style="text-align: left;"><code>filter_nested</code></td>
-<td style="text-align: left;"><code>TRUE</code></td>
-<td style="text-align: left;">Grounded-SAM</td>
-<td style="text-align: left;">Remove container boxes enclosing smaller same-class detections</td>
-</tr>
-<tr class="even">
-<td style="text-align: left;"><code>fill_hull</code></td>
-<td style="text-align: left;"><code>TRUE</code></td>
-<td style="text-align: left;">all</td>
-<td style="text-align: left;">Fill internal holes in masks. Set <code>FALSE</code> when holes are the phenotype (<a href="02-salient.html#sec-salient-morphometry" class="quarto-xref"><span>Section 2.6</span></a>)</td>
-</tr>
-<tr class="odd">
-<td style="text-align: left;"><code>filter</code>, <code>erode</code>, <code>dilate</code>, <code>opening</code>, <code>closing</code></td>
-<td style="text-align: left;"><code>0</code></td>
-<td style="text-align: left;">all</td>
-<td style="text-align: left;">Morphological post-processing radii, in pixels</td>
-</tr>
-<tr class="even">
-<td style="text-align: left;"><code>min_area</code></td>
-<td style="text-align: left;"><code>0</code></td>
-<td style="text-align: left;">all</td>
-<td style="text-align: left;">Discard mask components below this pixel area</td>
-</tr>
-<tr class="odd">
-<td style="text-align: left;"><code>invert</code></td>
-<td style="text-align: left;"><code>FALSE</code></td>
-<td style="text-align: left;">all</td>
-<td style="text-align: left;">Swap foreground and background</td>
-</tr>
-<tr class="even">
-<td style="text-align: left;"><code>show_mask</code></td>
-<td style="text-align: left;"><code>FALSE</code></td>
-<td style="text-align: left;">all</td>
-<td style="text-align: left;">Display the intermediate probability map, useful for diagnosing threshold choice</td>
-</tr>
-<tr class="odd">
-<td style="text-align: left;"><code>return_features</code></td>
-<td style="text-align: left;"><code>FALSE</code></td>
-<td style="text-align: left;">all</td>
-<td style="text-align: left;">Compute embeddings, activation heatmaps, and prototype energy maps</td>
-</tr>
-<tr class="even">
-<td style="text-align: left;"><code>feature_model</code></td>
-<td style="text-align: left;"><code>c("yolo", "clip-vit-b32", "dinov2")</code></td>
-<td style="text-align: left;">all</td>
-<td style="text-align: left;">Embedding backbone</td>
-</tr>
-<tr class="odd">
-<td style="text-align: left;"><code>plot_features</code></td>
-<td style="text-align: left;"><code>FALSE</code></td>
-<td style="text-align: left;">all</td>
-<td style="text-align: left;">Display the activation heatmap</td>
-</tr>
-<tr class="even">
-<td style="text-align: left;"><code>threads</code>, <code>engine</code>, <code>sam_device</code>, <code>device_id</code></td>
-<td style="text-align: left;"><code>0</code>, <code>c("gpu","cpu")</code>, <code>c("auto","gpu","cpu")</code>, <code>-1</code></td>
-<td style="text-align: left;">all</td>
-<td style="text-align: left;">Execution configuration; <code>sam_device</code> controls SAM 2.1 device placement (<a href="01-engine.html#sec-execution-providers" class="quarto-xref"><span>Section 1.3.3.4</span></a>)</td>
-</tr>
-<tr class="odd">
-<td style="text-align: left;"><code>imgsz</code></td>
-<td style="text-align: left;"><code>NULL</code></td>
-<td style="text-align: left;">YOLO-based</td>
-<td style="text-align: left;">Inference resolution</td>
-</tr>
-<tr class="even">
-<td style="text-align: left;"><code>verbose</code>, <code>plot</code>, <code>dir</code></td>
-<td style="text-align: left;"><code>TRUE</code>, <code>TRUE</code>, <code>pliman_model_dir()</code></td>
-<td style="text-align: left;">all</td>
-<td style="text-align: left;">Messaging, rendering, weight cache</td>
-</tr>
-</tbody>
-</table>
-</div>
-</figure>
-</div>
+<p>The arguments of <code>image_segment_dl()</code> are listed in <a href="#sec-args-image-segment-dl" class="quarto-xref"><span>Section 4.8.1</span></a>. Which of them take effect depends on the model family selected by <code>model</code>. Rendering, thresholding (<code>threshold</code>), morphological post-processing (<code>fill_hull</code>, <code>filter</code>, <code>erode</code>, <code>dilate</code>, <code>opening</code>, <code>closing</code>, <code>min_area</code>), class filtering (<code>classes</code>) and the feature outputs (<code>return_features</code>, <code>feature_model</code>) apply to every family. <code>border</code>, <code>lwd</code>, <code>bbox</code>, <code>mask</code> and <code>iou_threshold</code> act on instance and prompted models; <code>box_threshold</code> on Grounded-SAM and YOLO-seg; <code>text_threshold</code> and <code>filter_nested</code> on Grounded-SAM only; <code>prompt</code> and <code>pick_object</code> on the prompted models; and <code>exemplar</code>, <code>sim_threshold</code>, <code>min_dist</code>, <code>feat_res</code>, <code>max_objects</code> and <code>superres_map</code> on PerSAM only (<a href="05-prompted.html#sec-persam" class="quarto-xref"><span>Section 5.4</span></a>). <code>imgsz</code> sets the inference resolution of the YOLO-based models, and <code>sam_device</code> the device of SAM 2.1.</p>
 <p>A note on efficiency that matters at scale: when only counts and boxes are required, <code>mask = FALSE</code> skips mask decoding, morphometry, and contour extraction. On high-resolution images with many instances this is the difference between a pipeline that is dominated by post-processing and one that is dominated by inference.</p>
 </section>
 <section id="sec-morph-ops" class="level3" data-number="4.2.5">
@@ -944,7 +666,7 @@ Table&nbsp;4.3: Parameters of <code>image_segment_dl()</code>. Which parameters 
 <div id="tbl-morph-ops" class="quarto-float quarto-figure quarto-figure-center anchored">
 <figure class="quarto-float quarto-float-tbl figure">
 <figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-morph-ops-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Table&nbsp;4.4: Morphological operations available in <code>image_segment_dl()</code>. They are applied to each instance mask separately, so neighbouring objects are never merged.
+Table&nbsp;4.3: Morphological operations available in <code>image_segment_dl()</code>. They are applied to each instance mask separately, so neighbouring objects are never merged.
 </figcaption>
 <div aria-describedby="tbl-morph-ops-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
 <table class="caption-top table">
@@ -1045,7 +767,7 @@ Figure&nbsp;4.1
 <span id="cb6-10"><a href="#cb6-10" aria-hidden="true" tabindex="-1"></a>  <span class="at">ncol =</span> <span class="dv">3</span>, <span class="at">mar =</span> <span class="fl">0.02</span>, <span class="at">cex =</span> <span class="fl">0.6</span></span>
 <span id="cb6-11"><a href="#cb6-11" aria-hidden="true" tabindex="-1"></a>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 <div class="cell-output-display">
-<div id="fig-morph-ops-2" class="quarto-float quarto-figure quarto-figure-center anchored" width="100%" data-fig-align="center">
+<div id="fig-morph-ops-2" class="quarto-float quarto-figure quarto-figure-center anchored" data-fig-align="center" width="100%">
 <figure class="quarto-float quarto-float-fig figure">
 <div aria-describedby="fig-morph-ops-2-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
 <img src="04-segmentation_files/figure-html/fig-morph-ops-1.png" id="fig-morph-ops-2" class="img-fluid quarto-figure quarto-figure-center anchored figure-img" style="width:100.0%">
@@ -1273,7 +995,7 @@ Figure&nbsp;4.5
 <span id="cb14-9"><a href="#cb14-9" aria-hidden="true" tabindex="-1"></a>  <span class="at">tag_levels =</span> <span class="st">"a"</span></span>
 <span id="cb14-10"><a href="#cb14-10" aria-hidden="true" tabindex="-1"></a>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 <div class="cell-output-display">
-<div id="fig-instance-semantic-3" class="quarto-float quarto-figure quarto-figure-center anchored" width="100%" data-fig-align="center">
+<div id="fig-instance-semantic-3" class="quarto-float quarto-figure quarto-figure-center anchored" data-fig-align="center" width="100%">
 <figure class="quarto-float quarto-float-fig figure">
 <div aria-describedby="fig-instance-semantic-3-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
 <img src="04-segmentation_files/figure-html/fig-instance-semantic-1.png" id="fig-instance-semantic-3" class="img-fluid quarto-figure quarto-figure-center anchored figure-img" style="width:100.0%">
@@ -1285,7 +1007,7 @@ Figure&nbsp;4.6
 </div>
 </div>
 <div class="cell-output-display">
-<div id="fig-instance-semantic-4" class="quarto-float quarto-figure quarto-figure-center anchored" width="100%" data-fig-align="center">
+<div id="fig-instance-semantic-4" class="quarto-float quarto-figure quarto-figure-center anchored" data-fig-align="center" width="100%">
 <figure class="quarto-float quarto-float-fig figure">
 <div aria-describedby="fig-instance-semantic-4-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
 <img src="04-segmentation_files/figure-html/fig-instance-semantic-2.png" id="fig-instance-semantic-4" class="img-fluid quarto-figure quarto-figure-center anchored figure-img" style="width:100.0%">
@@ -1440,7 +1162,7 @@ Figure&nbsp;4.7
 <div id="tbl-choosing" class="quarto-float quarto-figure quarto-figure-center anchored">
 <figure class="quarto-float quarto-float-tbl figure">
 <figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-choosing-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Table&nbsp;4.5: Selecting a segmentation approach.
+Table&nbsp;4.4: Selecting a segmentation approach.
 </figcaption>
 <div aria-describedby="tbl-choosing-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
 <table class="caption-top table">
@@ -1545,11 +1267,11 @@ Table&nbsp;4.5: Selecting a segmentation approach.
 <span id="cb27-26"><a href="#cb27-26" aria-hidden="true" tabindex="-1"></a>  <span class="fu">plot</span>(farm_sem, <span class="at">rainbow =</span> <span class="cn">FALSE</span>, <span class="at">show_text =</span> <span class="cn">FALSE</span>),</span>
 <span id="cb27-27"><a href="#cb27-27" aria-hidden="true" tabindex="-1"></a>  <span class="at">ncol =</span> <span class="dv">1</span>, <span class="at">tag_levels =</span> <span class="st">"a"</span></span>
 <span id="cb27-28"><a href="#cb27-28" aria-hidden="true" tabindex="-1"></a>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
-<p>Instance segmentation returned 17 objects (4 cars, 5 people, 3 cows, 2 dogs, 1 truck, 1 horse and 1 airplane), each numbered in the overlay (<a href="#fig-segmentation" class="quarto-xref">Figure&nbsp;<span>4.8</span></a>, panel a). The result has two complementary representations. The label image (<a href="#fig-segmentation" class="quarto-xref">Figure&nbsp;<span>4.8</span></a>, panel b) stores, for every pixel, the number of the object it belongs to (0 for background), so that any pixel-level measurement, such as a color index or a spectral band, can be summarized per object with standard R code. The results table has one row per object and 36 columns, grouped into identification and position, size, and shape descriptors (<a href="#tbl-traits" class="quarto-xref">Table&nbsp;<span>4.6</span></a>).</p>
+<p>Instance segmentation returned 17 objects (4 cars, 5 people, 3 cows, 2 dogs, 1 truck, 1 horse and 1 airplane), each numbered in the overlay (<a href="#fig-segmentation" class="quarto-xref">Figure&nbsp;<span>4.8</span></a>, panel a). The result has two complementary representations. The label image (<a href="#fig-segmentation" class="quarto-xref">Figure&nbsp;<span>4.8</span></a>, panel b) stores, for every pixel, the number of the object it belongs to (0 for background), so that any pixel-level measurement, such as a color index or a spectral band, can be summarized per object with standard R code. The results table has one row per object and 36 columns, grouped into identification and position, size, and shape descriptors (<a href="#tbl-traits" class="quarto-xref">Table&nbsp;<span>4.5</span></a>).</p>
 <div id="tbl-traits" class="quarto-float quarto-figure quarto-figure-center anchored">
 <figure class="quarto-float quarto-float-tbl figure">
 <figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-traits-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Table&nbsp;4.6: Per-object descriptors returned by <code>image_segment_dl()</code> for instance segmentation (36 columns), with the values of two objects of <a href="#fig-segmentation" class="quarto-xref">Figure&nbsp;<span>4.8</span></a>, panel a. Sizes are in pixels; the full table for all 17 objects is returned by the code of this case study.
+Table&nbsp;4.5: Per-object descriptors returned by <code>image_segment_dl()</code> for instance segmentation (36 columns), with the values of two objects of <a href="#fig-segmentation" class="quarto-xref">Figure&nbsp;<span>4.8</span></a>, panel a. Sizes are in pixels; the full table for all 17 objects is returned by the code of this case study.
 </figcaption>
 <div aria-describedby="tbl-traits-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
 <table class="caption-top table">
@@ -1643,7 +1365,7 @@ Table&nbsp;4.6: Per-object descriptors returned by <code>image_segment_dl()</cod
 <img src="figures/fig08_segmentation/fig_segmentation.jpg" class="img-fluid figure-img">
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-segmentation-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Figure&nbsp;4.8: Instance and semantic segmentation of the AI-generated rural scene (<code>farm.jpg</code>; synthetic image used for demonstration only). (a) Instance segmentation with <code>yolo26x-seg</code>: 17 objects, numbered as in the table of descriptors (<a href="#tbl-traits" class="quarto-xref">Table&nbsp;<span>4.6</span></a>). (b) Label image of the same result: each object is a region of pixels with its own value, 0 being the background. (c) Semantic segmentation with <code>yolo26x-sem</code>: one color per class (e.g., sky, vegetation, terrain, road, car); animals are assigned to the class <em>person</em> because the urban training vocabulary has no animal classes.
+Figure&nbsp;4.8: Instance and semantic segmentation of the AI-generated rural scene (<code>farm.jpg</code>; synthetic image used for demonstration only). (a) Instance segmentation with <code>yolo26x-seg</code>: 17 objects, numbered as in the table of descriptors (<a href="#tbl-traits" class="quarto-xref">Table&nbsp;<span>4.5</span></a>). (b) Label image of the same result: each object is a region of pixels with its own value, 0 being the background. (c) Semantic segmentation with <code>yolo26x-sem</code>: one color per class (e.g., sky, vegetation, terrain, road, car); animals are assigned to the class <em>person</em> because the urban training vocabulary has no animal classes.
 </figcaption>
 </figure>
 </div>

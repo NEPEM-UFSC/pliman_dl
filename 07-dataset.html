@@ -506,106 +506,7 @@ Figure&nbsp;7.1: The YOLO dataset life cycle in <strong>pliman</strong> 4.0, fro
 <span id="cb2-27"><a href="#cb2-27" aria-hidden="true" tabindex="-1"></a><span class="fu">print</span>(model_logs)</span>
 <span id="cb2-28"><a href="#cb2-28" aria-hidden="true" tabindex="-1"></a><span class="fu">plot</span>(model_logs, <span class="at">rainbow =</span> <span class="cn">TRUE</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 </div>
-<div id="tbl-fewshot-fit" class="quarto-float quarto-figure quarto-figure-center anchored">
-<figure class="quarto-float quarto-float-tbl figure">
-<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-fewshot-fit-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Table&nbsp;7.1: Parameters of <code>yolo_fewshot_fit()</code>.
-</figcaption>
-<div aria-describedby="tbl-fewshot-fit-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-<table class="caption-top table">
-<colgroup>
-<col style="width: 33%">
-<col style="width: 33%">
-<col style="width: 33%">
-</colgroup>
-<thead>
-<tr class="header">
-<th style="text-align: left;">Parameter</th>
-<th style="text-align: left;">Default</th>
-<th style="text-align: left;">Description</th>
-</tr>
-</thead>
-<tbody>
-<tr class="odd">
-<td style="text-align: left;"><code>img</code></td>
-<td style="text-align: left;"><em>required</em></td>
-<td style="text-align: left;">Directory, vector of image paths, or list of <code>Image</code> objects used as references</td>
-</tr>
-<tr class="even">
-<td style="text-align: left;"><code>points</code></td>
-<td style="text-align: left;"><code>NULL</code></td>
-<td style="text-align: left;">Exemplar coordinates supplied programmatically, bypassing interaction</td>
-</tr>
-<tr class="odd">
-<td style="text-align: left;"><code>sample</code></td>
-<td style="text-align: left;"><code>NULL</code></td>
-<td style="text-align: left;">Number of images to sample from <code>img</code> when the reference set is large</td>
-</tr>
-<tr class="even">
-<td style="text-align: left;"><code>label</code></td>
-<td style="text-align: left;"><code>"object"</code></td>
-<td style="text-align: left;">Class name assigned to all instances</td>
-</tr>
-<tr class="odd">
-<td style="text-align: left;"><code>task</code></td>
-<td style="text-align: left;"><code>c("segment", "detect")</code></td>
-<td style="text-align: left;">Produce polygons or bounding boxes</td>
-</tr>
-<tr class="even">
-<td style="text-align: left;"><code>conf_threshold</code></td>
-<td style="text-align: left;"><code>0.5</code></td>
-<td style="text-align: left;">Similarity threshold for accepting a match</td>
-</tr>
-<tr class="odd">
-<td style="text-align: left;"><code>radius</code></td>
-<td style="text-align: left;"><code>NULL</code></td>
-<td style="text-align: left;">Expected object radius in pixels; when supplied, constrains candidate scale</td>
-</tr>
-<tr class="even">
-<td style="text-align: left;"><code>min_dist</code></td>
-<td style="text-align: left;"><code>12</code></td>
-<td style="text-align: left;">Minimum separation between object centres, in pixels</td>
-</tr>
-<tr class="odd">
-<td style="text-align: left;"><code>min_area</code>, <code>max_area</code></td>
-<td style="text-align: left;"><code>NULL</code></td>
-<td style="text-align: left;">Area bounds filtering implausible instances</td>
-</tr>
-<tr class="even">
-<td style="text-align: left;"><code>max_objects</code></td>
-<td style="text-align: left;"><code>NULL</code></td>
-<td style="text-align: left;">Cap on instances per image</td>
-</tr>
-<tr class="odd">
-<td style="text-align: left;"><code>method</code></td>
-<td style="text-align: left;"><code>c("sam", "persam", "adaptive")</code></td>
-<td style="text-align: left;"><code>"sam"</code> / <code>"persam"</code> use SAM 2.1 exemplar matching; <code>"adaptive"</code> uses classical adaptive morphology, which is fast and effective on high-contrast backgrounds</td>
-</tr>
-<tr class="even">
-<td style="text-align: left;"><code>engine</code>, <code>device_id</code></td>
-<td style="text-align: left;"><code>c("gpu","cpu")</code>, <code>-1</code></td>
-<td style="text-align: left;">Execution configuration (see <a href="05-prompted.html#sec-persam-device" class="quarto-xref"><span>Section 5.4.6</span></a> for the SAM device policy)</td>
-</tr>
-<tr class="odd">
-<td style="text-align: left;"><code>rainbow</code>, <code>show_class</code>, <code>show_conf</code>, <code>badge</code></td>
-<td style="text-align: left;"><code>TRUE</code></td>
-<td style="text-align: left;">Overlay rendering during review</td>
-</tr>
-<tr class="even">
-<td style="text-align: left;"><code>interactive</code></td>
-<td style="text-align: left;"><code>base::interactive()</code></td>
-<td style="text-align: left;">Enable the click-and-review loop; <code>FALSE</code> requires <code>points</code></td>
-</tr>
-<tr class="odd">
-<td style="text-align: left;"><code>plot</code>, <code>verbose</code></td>
-<td style="text-align: left;"><code>TRUE</code></td>
-<td style="text-align: left;">Rendering and messaging</td>
-</tr>
-</tbody>
-</table>
-</div>
-</figure>
-</div>
+<p>The arguments of <code>yolo_fewshot_fit()</code> are listed in <a href="#sec-args-yolo-fewshot-fit" class="quarto-xref"><span>Section 7.16.1</span></a>.</p>
 <p>The <code>"adaptive"</code> method deserves emphasis because it is often overlooked: for seeds on a scanner, leaves on a light box, or grains on a contrasting tray, classical adaptive morphology is both faster than SAM and more accurate, since the segmentation problem is genuinely easy and a foundation model adds only latency.</p>
 </section>
 <section id="sec-dataset-export" class="level2" data-number="7.4">
@@ -625,181 +526,7 @@ Table&nbsp;7.1: Parameters of <code>yolo_fewshot_fit()</code>.
 <span id="cb3-11"><a href="#cb3-11" aria-hidden="true" tabindex="-1"></a>  <span class="at">as_job        =</span> <span class="cn">FALSE</span></span>
 <span id="cb3-12"><a href="#cb3-12" aria-hidden="true" tabindex="-1"></a>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 </div>
-<div id="tbl-dataset-export" class="quarto-float quarto-figure quarto-figure-center anchored">
-<figure class="quarto-float quarto-float-tbl figure">
-<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-dataset-export-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Table&nbsp;7.2: Principal parameters of <code>yolo_dataset_export()</code>. The function additionally accepts the full sliced-inference parameter set (<code>sahi</code>, <code>slice_height</code>, <code>slice_width</code>, <code>overlap_*</code>, <code>match_metric</code>, <code>match_threshold</code>, <code>full_image_inference</code>) with the semantics documented in <a href="03-detection.html#tbl-sahi-params" class="quarto-xref">Table&nbsp;<span>3.6</span></a>.
-</figcaption>
-<div aria-describedby="tbl-dataset-export-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-<table class="caption-top table">
-<colgroup>
-<col style="width: 33%">
-<col style="width: 33%">
-<col style="width: 33%">
-</colgroup>
-<thead>
-<tr class="header">
-<th style="text-align: left;">Parameter</th>
-<th style="text-align: left;">Default</th>
-<th style="text-align: left;">Description</th>
-</tr>
-</thead>
-<tbody>
-<tr class="odd">
-<td style="text-align: left;"><code>img</code></td>
-<td style="text-align: left;"><em>required</em></td>
-<td style="text-align: left;">Directory, vector of image paths, or <code>Image</code> list to annotate</td>
-</tr>
-<tr class="even">
-<td style="text-align: left;"><code>model</code></td>
-<td style="text-align: left;"><code>NULL</code></td>
-<td style="text-align: left;">Annotation engine: <code>"manual"</code> (or <code>"box"</code>/<code>"draw"</code>, 2-click manual boxes with zero AI models), <code>"persam"</code>, <code>"grounded-sam"</code>, <code>"sam3"</code> or <code>"efficientsam3"</code> (<a href="#sec-sam3-labelling" class="quarto-xref"><span>Section 7.5</span></a>), a path to custom weights, or <code>NULL</code> for classical contour extraction</td>
-</tr>
-<tr class="odd">
-<td style="text-align: left;"><code>annotations</code></td>
-<td style="text-align: left;"><code>"auto"</code></td>
-<td style="text-align: left;">Source of annotations when importing existing labels</td>
-</tr>
-<tr class="even">
-<td style="text-align: left;"><code>dir</code></td>
-<td style="text-align: left;"><code>NULL</code></td>
-<td style="text-align: left;">Output dataset directory</td>
-</tr>
-<tr class="odd">
-<td style="text-align: left;"><code>task</code></td>
-<td style="text-align: left;"><code>c("detect", "segment")</code></td>
-<td style="text-align: left;">Write boxes or polygons</td>
-</tr>
-<tr class="even">
-<td style="text-align: left;"><code>class_names</code></td>
-<td style="text-align: left;"><code>"object"</code></td>
-<td style="text-align: left;">Class name(s); length determines the number of annotation passes per image</td>
-</tr>
-<tr class="odd">
-<td style="text-align: left;"><code>class_id</code></td>
-<td style="text-align: left;"><code>NULL</code></td>
-<td style="text-align: left;">Explicit class indices, when appending to an existing schema</td>
-</tr>
-<tr class="even">
-<td style="text-align: left;"><code>prompt</code></td>
-<td style="text-align: left;"><code>NULL</code></td>
-<td style="text-align: left;">Text prompt (Grounded-SAM, SAM 3), exemplar coordinates (PerSAM, SAM 3) or exemplar boxes (SAM 3). Supplying it disables interaction</td>
-</tr>
-<tr class="odd">
-<td style="text-align: left;"><code>prompt_mode</code></td>
-<td style="text-align: left;"><code>c("first", "each")</code></td>
-<td style="text-align: left;">Prompt only on the first image and reuse the accumulated prototypes, or prompt on every image</td>
-</tr>
-<tr class="even">
-<td style="text-align: left;"><code>interactive</code></td>
-<td style="text-align: left;"><em>auto</em></td>
-<td style="text-align: left;">Enable the click-and-review loop; defaults to <code>TRUE</code> when <code>prompt</code> is absent, a model is given, and the session is interactive</td>
-</tr>
-<tr class="odd">
-<td style="text-align: left;"><code>sim_threshold</code></td>
-<td style="text-align: left;"><code>0.5</code></td>
-<td style="text-align: left;">Exemplar similarity threshold</td>
-</tr>
-<tr class="even">
-<td style="text-align: left;"><code>min_dist</code></td>
-<td style="text-align: left;"><code>20</code></td>
-<td style="text-align: left;">Minimum object separation, in pixels</td>
-</tr>
-<tr class="odd">
-<td style="text-align: left;"><code>box_threshold</code>, <code>text_threshold</code></td>
-<td style="text-align: left;"><code>0.25</code></td>
-<td style="text-align: left;">Grounded-SAM detection and token thresholds</td>
-</tr>
-<tr class="even">
-<td style="text-align: left;"><code>iou_threshold</code></td>
-<td style="text-align: left;"><code>0.5</code></td>
-<td style="text-align: left;">Overlap suppression threshold</td>
-</tr>
-<tr class="odd">
-<td style="text-align: left;"><code>feat_res</code></td>
-<td style="text-align: left;"><code>256</code></td>
-<td style="text-align: left;">PerSAM similarity resolution (<a href="05-prompted.html#tbl-persam-featres" class="quarto-xref">Table&nbsp;<span>5.1</span></a>)</td>
-</tr>
-<tr class="even">
-<td style="text-align: left;"><code>max_objects</code></td>
-<td style="text-align: left;"><code>NULL</code></td>
-<td style="text-align: left;">Cap on instances per image</td>
-</tr>
-<tr class="odd">
-<td style="text-align: left;"><code>revise_tiles</code></td>
-<td style="text-align: left;"><code>FALSE</code></td>
-<td style="text-align: left;">PerSAM and SAM 3: label each image part by part, for many small objects (<a href="#sec-revise-tiles" class="quarto-xref"><span>Section 7.5.4</span></a>). <code>TRUE</code> chooses the number of parts; <code>2</code> is a 2 × 2 grid and <code>c(3, 2)</code> is 3 columns by 2 rows</td>
-</tr>
-<tr class="even">
-<td style="text-align: left;"><code>split_ratio</code></td>
-<td style="text-align: left;"><code>c(0.7, 0.2, 0.1)</code></td>
-<td style="text-align: left;">Train / validation / test proportions</td>
-</tr>
-<tr class="odd">
-<td style="text-align: left;"><code>n_points</code></td>
-<td style="text-align: left;"><code>40L</code></td>
-<td style="text-align: left;">Vertices retained per polygon when <code>task = "segment"</code></td>
-</tr>
-<tr class="even">
-<td style="text-align: left;"><code>min_area</code></td>
-<td style="text-align: left;"><code>15</code></td>
-<td style="text-align: left;">Discard annotations below this pixel area</td>
-</tr>
-<tr class="odd">
-<td style="text-align: left;"><code>filter_edge</code></td>
-<td style="text-align: left;"><code>FALSE</code></td>
-<td style="text-align: left;">Drop implausible objects touching the frame border (narrow slivers, truncated fragments)</td>
-</tr>
-<tr class="even">
-<td style="text-align: left;"><code>crop_to_objects</code>, <code>crop_margin</code></td>
-<td style="text-align: left;"><code>FALSE</code>, <code>0.05</code></td>
-<td style="text-align: left;">Crop each image to the annotated region, with a relative margin</td>
-</tr>
-<tr class="odd">
-<td style="text-align: left;"><code>box_margin</code></td>
-<td style="text-align: left;"><code>0.05</code></td>
-<td style="text-align: left;">Relative padding applied to exported boxes</td>
-</tr>
-<tr class="even">
-<td style="text-align: left;"><code>lower_size</code>, <code>upper_size</code>, <code>size_mode</code></td>
-<td style="text-align: left;"><code>NULL</code>, <code>NULL</code>, <code>"relative"</code></td>
-<td style="text-align: left;">Area filters on exported annotations</td>
-</tr>
-<tr class="odd">
-<td style="text-align: left;"><code>review</code></td>
-<td style="text-align: left;"><code>TRUE</code></td>
-<td style="text-align: left;">Export visual overlay images; an integer exports that many</td>
-</tr>
-<tr class="even">
-<td style="text-align: left;"><code>show_bbox</code>, <code>show_polygon</code>, <code>show_points</code>, <code>show_labels</code>, <code>show_conf</code></td>
-<td style="text-align: left;"><code>TRUE</code> / <code>FALSE</code></td>
-<td style="text-align: left;">Overlay content during interaction and in review exports</td>
-</tr>
-<tr class="odd">
-<td style="text-align: left;"><code>show_similarity</code>, <code>superres_map</code></td>
-<td style="text-align: left;"><code>FALSE</code></td>
-<td style="text-align: left;">Display the PerSAM similarity map; apply super-resolution to it</td>
-</tr>
-<tr class="even">
-<td style="text-align: left;"><code>move</code>, <code>overwrite</code></td>
-<td style="text-align: left;"><code>TRUE</code>, <code>TRUE</code></td>
-<td style="text-align: left;">Move rather than copy source images; overwrite an existing dataset</td>
-</tr>
-<tr class="odd">
-<td style="text-align: left;"><code>engine</code>, <code>sam_device</code>, <code>device_id</code>, <code>rainbow</code>, <code>badge</code>, <code>verbose</code></td>
-<td style="text-align: left;">—</td>
-<td style="text-align: left;">Execution (<code>sam_device = c("auto", "gpu", "cpu")</code>) and rendering configuration</td>
-</tr>
-<tr class="even">
-<td style="text-align: left;"><code>sahi_if</code>, <code>sahi_metric</code>, <code>sahi_if_empty</code></td>
-<td style="text-align: left;"><code>NULL</code>, <code>"mean"</code>, <code>TRUE</code></td>
-<td style="text-align: left;">Conditional SAHI: trigger sliced inference only when full-image confidence or empty-frame check warrants it</td>
-</tr>
-</tbody>
-</table>
-</div>
-</figure>
-</div>
+<p>The arguments of <code>yolo_dataset_export()</code> are listed in <a href="#sec-args-yolo-dataset-export" class="quarto-xref"><span>Section 7.16.2</span></a>. It also accepts the sliced-inference arguments of <code>image_detect_sahi()</code> (<code>sahi</code>, <code>slice_height</code>, <code>slice_width</code>, <code>overlap_*</code>, <code>match_metric</code>, <code>match_threshold</code>, <code>full_image_inference</code>; <a href="03-detection.html#sec-args-image-detect-sahi" class="quarto-xref"><span>Section 3.12.3</span></a>).</p>
 <p>There is no <code>train_prop</code> argument; partitioning is controlled exclusively by <code>split_ratio</code>, which takes two or three proportions.</p>
 </section>
 <section id="sec-sam3-labelling" class="level2" data-number="7.5">
@@ -854,7 +581,7 @@ Table&nbsp;7.2: Principal parameters of <code>yolo_dataset_export()</code>. The 
 <div id="tbl-sam3-precision" class="quarto-float quarto-figure quarto-figure-center anchored">
 <figure class="quarto-float quarto-float-tbl figure">
 <figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-sam3-precision-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Table&nbsp;7.3: Precision sets of SAM 3, selected with <code>options(pliman.sam3_precision)</code>. Times: twelve flax photos with complex backgrounds (377 labelled capsules), two exemplar boxes each, Intel i7-9750H and NVIDIA GTX 1650 (4 GB, no Tensor Cores); seconds per photo for the vision encoder and decoder.
+Table&nbsp;7.1: Precision sets of SAM 3, selected with <code>options(pliman.sam3_precision)</code>. Times: twelve flax photos with complex backgrounds (377 labelled capsules), two exemplar boxes each, Intel i7-9750H and NVIDIA GTX 1650 (4 GB, no Tensor Cores); seconds per photo for the vision encoder and decoder.
 </figcaption>
 <div aria-describedby="tbl-sam3-precision-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
 <table class="caption-top table">
@@ -960,11 +687,11 @@ Figure&nbsp;7.2: SAM 3 (fp32, CUDA) labelling flax capsules on four complex back
 <li><strong>Dataset.</strong> The dataset stores the whole photos, with one label file each. An object found in two parts is written once, and <code>max_objects</code> and the size filters apply to the whole photo.</li>
 <li><strong>Stopping.</strong> After <code>q</code> in the middle of a photo, the labels made so far are saved with a warning. The photo must then be completed with <code>yolo_dataset_review()</code>, because an object without a label is learned as background.</li>
 </ul>
-<p><a href="#tbl-revise-tiles" class="quarto-xref">Table&nbsp;<span>7.4</span></a> shows the effect on one photo of flax capsules about 24 pixels wide on a wooden board. It is a single photo, so the values illustrate the effect and are not an estimate of accuracy. With PerSAM, the parts helped only together with a lower <code>sim_threshold</code>. The number of proposals exceeds the number of labels because the reference is incomplete: in the two parts inspected from the SAM 3 run, the additional proposals were capsules without a label. They are therefore not counted as errors here.</p>
+<p><a href="#tbl-revise-tiles" class="quarto-xref">Table&nbsp;<span>7.2</span></a> shows the effect on one photo of flax capsules about 24 pixels wide on a wooden board. It is a single photo, so the values illustrate the effect and are not an estimate of accuracy. With PerSAM, the parts helped only together with a lower <code>sim_threshold</code>. The number of proposals exceeds the number of labels because the reference is incomplete: in the two parts inspected from the SAM 3 run, the additional proposals were capsules without a label. They are therefore not counted as errors here.</p>
 <div id="tbl-revise-tiles" class="quarto-float quarto-figure quarto-figure-center anchored">
 <figure class="quarto-float quarto-float-tbl figure">
 <figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-revise-tiles-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Table&nbsp;7.4: Reference labels found by <code>yolo_dataset_export()</code> on one 1920 × 1920 photo with 164 labelled capsules, from three exemplars and with every proposal accepted, without corrections.
+Table&nbsp;7.2: Reference labels found by <code>yolo_dataset_export()</code> on one 1920 × 1920 photo with 164 labelled capsules, from three exemplars and with every proposal accepted, without corrections.
 </figcaption>
 <div aria-describedby="tbl-revise-tiles-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
 <table class="caption-top table">
@@ -1050,116 +777,7 @@ Table&nbsp;7.4: Reference labels found by <code>yolo_dataset_export()</code> on 
 <span id="cb7-12"><a href="#cb7-12" aria-hidden="true" tabindex="-1"></a>  <span class="at">as_job         =</span> <span class="cn">TRUE</span>                  <span class="co"># non-blocking RStudio background job</span></span>
 <span id="cb7-13"><a href="#cb7-13" aria-hidden="true" tabindex="-1"></a>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 </div>
-<div id="tbl-autolabel" class="quarto-float quarto-figure quarto-figure-center anchored">
-<figure class="quarto-float quarto-float-tbl figure">
-<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-autolabel-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Table&nbsp;7.5: Parameters of <code>yolo_dataset_autolabel()</code>.
-</figcaption>
-<div aria-describedby="tbl-autolabel-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-<table class="caption-top table">
-<colgroup>
-<col style="width: 33%">
-<col style="width: 33%">
-<col style="width: 33%">
-</colgroup>
-<thead>
-<tr class="header">
-<th style="text-align: left;">Parameter</th>
-<th style="text-align: left;">Default</th>
-<th style="text-align: left;">Description</th>
-</tr>
-</thead>
-<tbody>
-<tr class="odd">
-<td style="text-align: left;"><code>input_dir</code></td>
-<td style="text-align: left;"><em>required</em></td>
-<td style="text-align: left;">Directory of unannotated images</td>
-</tr>
-<tr class="even">
-<td style="text-align: left;"><code>model</code></td>
-<td style="text-align: left;"><em>required</em></td>
-<td style="text-align: left;">Weights path, registered model name, or a <code>yolo_fewshot_fit()</code> prototype object</td>
-</tr>
-<tr class="odd">
-<td style="text-align: left;"><code>output_dir</code></td>
-<td style="text-align: left;"><code>NULL</code></td>
-<td style="text-align: left;">Destination dataset directory</td>
-</tr>
-<tr class="even">
-<td style="text-align: left;"><code>task</code></td>
-<td style="text-align: left;"><code>c("detect", "segment")</code></td>
-<td style="text-align: left;">Annotation geometry</td>
-</tr>
-<tr class="odd">
-<td style="text-align: left;"><code>classes</code></td>
-<td style="text-align: left;"><code>NULL</code></td>
-<td style="text-align: left;">Class names to retain and write</td>
-</tr>
-<tr class="even">
-<td style="text-align: left;"><code>conf_threshold</code></td>
-<td style="text-align: left;"><code>NULL</code></td>
-<td style="text-align: left;">Confidence threshold; <code>NULL</code> uses the model’s or method’s default</td>
-</tr>
-<tr class="odd">
-<td style="text-align: left;"><code>max_objects</code></td>
-<td style="text-align: left;"><code>NULL</code></td>
-<td style="text-align: left;">Cap per image</td>
-</tr>
-<tr class="even">
-<td style="text-align: left;"><code>split_ratio</code></td>
-<td style="text-align: left;"><code>c(0.7, 0.2, 0.1)</code></td>
-<td style="text-align: left;">Train / validation / test proportions</td>
-</tr>
-<tr class="odd">
-<td style="text-align: left;"><code>sahi</code></td>
-<td style="text-align: left;"><code>FALSE</code></td>
-<td style="text-align: left;">Sliced inference on every image (<a href="03-detection.html#sec-sahi" class="quarto-xref"><span>Section 3.7</span></a>)</td>
-</tr>
-<tr class="even">
-<td style="text-align: left;"><code>crop_to_objects</code>, <code>crop_margin</code></td>
-<td style="text-align: left;"><code>FALSE</code>, <code>0.05</code></td>
-<td style="text-align: left;">Crop to annotated regions</td>
-</tr>
-<tr class="odd">
-<td style="text-align: left;"><code>lower_size</code>, <code>upper_size</code>, <code>size_mode</code></td>
-<td style="text-align: left;"><code>NULL</code>, <code>NULL</code>, <code>"relative"</code></td>
-<td style="text-align: left;">Area filters</td>
-</tr>
-<tr class="even">
-<td style="text-align: left;"><code>move</code></td>
-<td style="text-align: left;"><code>FALSE</code></td>
-<td style="text-align: left;">Move rather than copy source images</td>
-</tr>
-<tr class="odd">
-<td style="text-align: left;"><code>review</code></td>
-<td style="text-align: left;"><code>TRUE</code></td>
-<td style="text-align: left;">Export overlay images for inspection; an integer exports that many</td>
-</tr>
-<tr class="even">
-<td style="text-align: left;"><code>seed</code></td>
-<td style="text-align: left;"><code>42</code></td>
-<td style="text-align: left;">Seed governing the partition assignment, for reproducible splits</td>
-</tr>
-<tr class="odd">
-<td style="text-align: left;"><code>engine</code>, <code>device_id</code></td>
-<td style="text-align: left;"><code>"gpu"</code>, <code>-1</code></td>
-<td style="text-align: left;">Execution configuration</td>
-</tr>
-<tr class="even">
-<td style="text-align: left;"><code>as_job</code></td>
-<td style="text-align: left;"><code>FALSE</code></td>
-<td style="text-align: left;">Dispatch to an RStudio background job</td>
-</tr>
-<tr class="odd">
-<td style="text-align: left;"><code>rainbow</code>, <code>show_*</code>, <code>badge</code>, <code>verbose</code></td>
-<td style="text-align: left;">—</td>
-<td style="text-align: left;">Overlay rendering configuration</td>
-</tr>
-</tbody>
-</table>
-</div>
-</figure>
-</div>
+<p>The arguments of <code>yolo_dataset_autolabel()</code> are listed in <a href="#sec-args-yolo-dataset-autolabel" class="quarto-xref"><span>Section 7.16.3</span></a>.</p>
 <p>Note that there is no <code>max_images</code> argument; to annotate a subset, pass a subsetted vector of paths or pre-sample the directory. As with <code>yolo_dataset_export()</code>, partitioning uses <code>split_ratio</code>.</p>
 <p><strong>Automated propagation is never the last step.</strong> The <code>review</code> argument exists because propagated labels must be inspected before training. A systematic bias in the propagation — a growth stage consistently missed, a background texture consistently detected — will be learned faithfully by the trained model and will then be invisible in its validation metrics, because validation data inherits the same bias. Reviewing a random sample of overlays is the only defence, and it is cheap relative to the cost of discovering the problem after publication.</p>
 </section>
@@ -1261,116 +879,7 @@ Figure&nbsp;7.3: One part of a photo during <code>yolo_dataset_review()</code> w
 <span id="cb12-14"><a href="#cb12-14" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb12-15"><a href="#cb12-15" aria-hidden="true" tabindex="-1"></a><span class="fu">yolo_dataset_preview</span>(<span class="st">"dataset_capsules_tiled"</span>, <span class="at">n =</span> <span class="dv">4</span>, <span class="at">lwd =</span> <span class="dv">2</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 </div>
-<div id="tbl-tiling" class="quarto-float quarto-figure quarto-figure-center anchored">
-<figure class="quarto-float quarto-float-tbl figure">
-<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-tiling-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Table&nbsp;7.6: Parameters of <code>yolo_dataset_tiling()</code>.
-</figcaption>
-<div aria-describedby="tbl-tiling-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-<table class="caption-top table">
-<colgroup>
-<col style="width: 33%">
-<col style="width: 33%">
-<col style="width: 33%">
-</colgroup>
-<thead>
-<tr class="header">
-<th style="text-align: left;">Parameter</th>
-<th style="text-align: left;">Default</th>
-<th style="text-align: left;">Description</th>
-</tr>
-</thead>
-<tbody>
-<tr class="odd">
-<td style="text-align: left;"><code>data</code></td>
-<td style="text-align: left;"><code>NULL</code></td>
-<td style="text-align: left;">Source dataset directory</td>
-</tr>
-<tr class="even">
-<td style="text-align: left;"><code>out_dir</code></td>
-<td style="text-align: left;"><code>NULL</code></td>
-<td style="text-align: left;">Destination for the tiled dataset</td>
-</tr>
-<tr class="odd">
-<td style="text-align: left;"><code>path</code></td>
-<td style="text-align: left;"><code>NULL</code></td>
-<td style="text-align: left;">Base path for relative inputs</td>
-</tr>
-<tr class="even">
-<td style="text-align: left;"><code>n</code>, <code>prop</code></td>
-<td style="text-align: left;"><code>NULL</code></td>
-<td style="text-align: left;">Tile a subset: a count or a proportion of source images</td>
-</tr>
-<tr class="odd">
-<td style="text-align: left;"><code>tile_size</code></td>
-<td style="text-align: left;"><code>640L</code></td>
-<td style="text-align: left;">Tile edge length in pixels</td>
-</tr>
-<tr class="even">
-<td style="text-align: left;"><code>overlap</code></td>
-<td style="text-align: left;"><code>0.2</code></td>
-<td style="text-align: left;">Fractional overlap between adjacent tiles</td>
-</tr>
-<tr class="odd">
-<td style="text-align: left;"><code>n_tiles</code></td>
-<td style="text-align: left;"><code>NULL</code></td>
-<td style="text-align: left;">Target tile count, as an alternative to <code>tile_size</code></td>
-</tr>
-<tr class="even">
-<td style="text-align: left;"><code>min_area_ratio</code></td>
-<td style="text-align: left;"><code>0.5</code></td>
-<td style="text-align: left;">Minimum fraction of an object’s area that must fall inside a tile for the annotation to be kept</td>
-</tr>
-<tr class="odd">
-<td style="text-align: left;"><code>assign_by</code></td>
-<td style="text-align: left;"><code>"center_or_overlap"</code></td>
-<td style="text-align: left;">Assignment rule for boxes spanning tiles: centre containment, sufficient overlap, or both</td>
-</tr>
-<tr class="even">
-<td style="text-align: left;"><code>min_box_size</code></td>
-<td style="text-align: left;"><code>4</code></td>
-<td style="text-align: left;">Discard boxes smaller than this, in pixels, after clipping</td>
-</tr>
-<tr class="odd">
-<td style="text-align: left;"><code>include_empty</code></td>
-<td style="text-align: left;"><code>TRUE</code></td>
-<td style="text-align: left;">Retain tiles containing no objects, as implicit negatives</td>
-</tr>
-<tr class="even">
-<td style="text-align: left;"><code>max_bg_ratio</code></td>
-<td style="text-align: left;"><code>NULL</code></td>
-<td style="text-align: left;">Cap the proportion of object-free tiles retained</td>
-</tr>
-<tr class="odd">
-<td style="text-align: left;"><code>split_ratio</code></td>
-<td style="text-align: left;"><code>c(0.7, 0.2, 0.1)</code></td>
-<td style="text-align: left;">Partition proportions for the tiled dataset</td>
-</tr>
-<tr class="even">
-<td style="text-align: left;"><code>pad</code>, <code>bg_col</code></td>
-<td style="text-align: left;"><code>TRUE</code>, <code>"black"</code></td>
-<td style="text-align: left;">Pad edge tiles to full size, with this fill colour</td>
-</tr>
-<tr class="odd">
-<td style="text-align: left;"><code>class_names</code></td>
-<td style="text-align: left;"><code>NULL</code></td>
-<td style="text-align: left;">Override class names in the generated <code>data.yaml</code></td>
-</tr>
-<tr class="even">
-<td style="text-align: left;"><code>seed</code></td>
-<td style="text-align: left;"><code>42</code></td>
-<td style="text-align: left;">Seed for reproducible partitioning</td>
-</tr>
-<tr class="odd">
-<td style="text-align: left;"><code>verbose</code>, <code>progress</code></td>
-<td style="text-align: left;"><code>TRUE</code></td>
-<td style="text-align: left;">Messaging and progress reporting</td>
-</tr>
-</tbody>
-</table>
-</div>
-</figure>
-</div>
+<p>The arguments of <code>yolo_dataset_tiling()</code> are listed in <a href="#sec-args-yolo-dataset-tiling" class="quarto-xref"><span>Section 7.16.7</span></a>.</p>
 <p>Setting <code>min_area_ratio</code> is a judgement about what the model should learn. A low value (0.2) teaches the model to detect partially visible objects, which is desirable when inference will also be tiled, since objects truncated at tile boundaries must still be found. A high value (0.8) keeps only nearly complete objects, which produces cleaner targets but a model that may fail on truncated instances. Tiling the training data and tiling at inference should use consistent conventions.</p>
 </section>
 <section id="sec-audit" class="level2" data-number="7.9">
@@ -1450,7 +959,7 @@ Table&nbsp;7.6: Parameters of <code>yolo_dataset_tiling()</code>.
 <span id="cb16-8"><a href="#cb16-8" aria-hidden="true" tabindex="-1"></a><span class="co">#                YOLO boxes, so the effect on the pixels and on the labels is visible.</span></span>
 <span id="cb16-9"><a href="#cb16-9" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb16-10"><a href="#cb16-10" aria-hidden="true" tabindex="-1"></a>aug_src <span class="ot">&lt;-</span> <span class="fu">get_data</span>(<span class="st">"flax_aug"</span>)      <span class="co"># 4 photos of flax capsules, 800 x 800 px, reviewed labels</span></span>
-<span id="cb16-11"><a href="#cb16-11" aria-hidden="true" tabindex="-1"></a>aug_all <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="st">"img_806"</span>, <span class="st">"img_865"</span>, <span class="st">"img_907"</span>, <span class="st">"img_794"</span>)</span>
+<span id="cb16-11"><a href="#cb16-11" aria-hidden="true" tabindex="-1"></a>aug_all <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="st">"img_801"</span>, <span class="st">"img_865"</span>, <span class="st">"img_907"</span>, <span class="st">"img_794"</span>)</span>
 <span id="cb16-12"><a href="#cb16-12" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb16-13"><a href="#cb16-13" aria-hidden="true" tabindex="-1"></a>aug_read <span class="ot">&lt;-</span> <span class="cf">function</span>(img, lbl) {</span>
 <span id="cb16-14"><a href="#cb16-14" aria-hidden="true" tabindex="-1"></a>  im <span class="ot">&lt;-</span> jpeg<span class="sc">::</span><span class="fu">readJPEG</span>(img)</span>
@@ -1475,7 +984,7 @@ Table&nbsp;7.6: Parameters of <code>yolo_dataset_tiling()</code>.
 <span id="cb16-33"><a href="#cb16-33" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb16-34"><a href="#cb16-34" aria-hidden="true" tabindex="-1"></a><span class="co"># Every operator is off unless given in `...` (rotate is on by default in the function).</span></span>
 <span id="cb16-35"><a href="#cb16-35" aria-hidden="true" tabindex="-1"></a><span class="co"># max_ops = c(99, 99) applies all the operators that were switched on.</span></span>
-<span id="cb16-36"><a href="#cb16-36" aria-hidden="true" tabindex="-1"></a>aug_run <span class="ot">&lt;-</span> <span class="cf">function</span>(..., <span class="at">photo =</span> <span class="st">"img_806"</span>, <span class="at">photos =</span> photo, <span class="at">seed =</span> <span class="dv">1</span>) {</span>
+<span id="cb16-36"><a href="#cb16-36" aria-hidden="true" tabindex="-1"></a>aug_run <span class="ot">&lt;-</span> <span class="cf">function</span>(..., <span class="at">photo =</span> <span class="st">"img_801"</span>, <span class="at">photos =</span> photo, <span class="at">seed =</span> <span class="dv">1</span>) {</span>
 <span id="cb16-37"><a href="#cb16-37" aria-hidden="true" tabindex="-1"></a>  tmp <span class="ot">&lt;-</span> <span class="fu">aug_copy</span>(photos)</span>
 <span id="cb16-38"><a href="#cb16-38" aria-hidden="true" tabindex="-1"></a>  <span class="fu">on.exit</span>(<span class="fu">unlink</span>(tmp, <span class="at">recursive =</span> <span class="cn">TRUE</span>))</span>
 <span id="cb16-39"><a href="#cb16-39" aria-hidden="true" tabindex="-1"></a>  args <span class="ot">&lt;-</span> utils<span class="sc">::</span><span class="fu">modifyList</span>(<span class="fu">list</span>(<span class="at">rotate =</span> <span class="cn">FALSE</span>, <span class="at">max_ops =</span> <span class="fu">c</span>(<span class="dv">99</span>, <span class="dv">99</span>)), <span class="fu">list</span>(...))</span>
@@ -1487,7 +996,7 @@ Table&nbsp;7.6: Parameters of <code>yolo_dataset_tiling()</code>.
 <span id="cb16-45"><a href="#cb16-45" aria-hidden="true" tabindex="-1"></a>  <span class="fu">aug_read</span>(out, <span class="fu">file.path</span>(tmp, <span class="st">"labels/train"</span>, <span class="fu">sub</span>(<span class="st">"</span><span class="sc">\\</span><span class="st">.jpg$"</span>, <span class="st">".txt"</span>, <span class="fu">basename</span>(out))))</span>
 <span id="cb16-46"><a href="#cb16-46" aria-hidden="true" tabindex="-1"></a>}</span>
 <span id="cb16-47"><a href="#cb16-47" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb16-48"><a href="#cb16-48" aria-hidden="true" tabindex="-1"></a>aug_scramble <span class="ot">&lt;-</span> <span class="cf">function</span>(..., <span class="at">photo =</span> <span class="st">"img_806"</span>, <span class="at">seed =</span> <span class="dv">1</span>) {</span>
+<span id="cb16-48"><a href="#cb16-48" aria-hidden="true" tabindex="-1"></a>aug_scramble <span class="ot">&lt;-</span> <span class="cf">function</span>(..., <span class="at">photo =</span> <span class="st">"img_801"</span>, <span class="at">seed =</span> <span class="dv">1</span>) {</span>
 <span id="cb16-49"><a href="#cb16-49" aria-hidden="true" tabindex="-1"></a>  tmp <span class="ot">&lt;-</span> <span class="fu">aug_copy</span>(photo)</span>
 <span id="cb16-50"><a href="#cb16-50" aria-hidden="true" tabindex="-1"></a>  <span class="fu">on.exit</span>(<span class="fu">unlink</span>(tmp, <span class="at">recursive =</span> <span class="cn">TRUE</span>))</span>
 <span id="cb16-51"><a href="#cb16-51" aria-hidden="true" tabindex="-1"></a>  <span class="fu">yolo_dataset_scramble</span>(tmp, <span class="at">n =</span> <span class="dv">1</span>, <span class="at">train_prop =</span> <span class="dv">1</span>, <span class="at">seed =</span> seed, <span class="at">verbose =</span> <span class="cn">FALSE</span>, ...)</span>
@@ -1497,7 +1006,7 @@ Table&nbsp;7.6: Parameters of <code>yolo_dataset_tiling()</code>.
 <span id="cb16-55"><a href="#cb16-55" aria-hidden="true" tabindex="-1"></a>  <span class="fu">aug_read</span>(out, lbl)</span>
 <span id="cb16-56"><a href="#cb16-56" aria-hidden="true" tabindex="-1"></a>}</span>
 <span id="cb16-57"><a href="#cb16-57" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb16-58"><a href="#cb16-58" aria-hidden="true" tabindex="-1"></a>aug_original <span class="ot">&lt;-</span> <span class="cf">function</span>(<span class="at">photo =</span> <span class="st">"img_806"</span>) {</span>
+<span id="cb16-58"><a href="#cb16-58" aria-hidden="true" tabindex="-1"></a>aug_original <span class="ot">&lt;-</span> <span class="cf">function</span>(<span class="at">photo =</span> <span class="st">"img_801"</span>) {</span>
 <span id="cb16-59"><a href="#cb16-59" aria-hidden="true" tabindex="-1"></a>  <span class="fu">aug_read</span>(<span class="fu">file.path</span>(aug_src, <span class="st">"images/train"</span>, <span class="fu">paste0</span>(photo, <span class="st">".jpg"</span>)),</span>
 <span id="cb16-60"><a href="#cb16-60" aria-hidden="true" tabindex="-1"></a>           <span class="fu">file.path</span>(aug_src, <span class="st">"labels/train"</span>, <span class="fu">paste0</span>(photo, <span class="st">".txt"</span>)))</span>
 <span id="cb16-61"><a href="#cb16-61" aria-hidden="true" tabindex="-1"></a>}</span>
@@ -1529,7 +1038,7 @@ Table&nbsp;7.6: Parameters of <code>yolo_dataset_tiling()</code>.
 <span id="cb16-87"><a href="#cb16-87" aria-hidden="true" tabindex="-1"></a>}</span>
 <span id="cb16-88"><a href="#cb16-88" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb16-89"><a href="#cb16-89" aria-hidden="true" tabindex="-1"></a><span class="co"># panels: named list of results; the names are the panel titles.</span></span>
-<span id="cb16-90"><a href="#cb16-90" aria-hidden="true" tabindex="-1"></a>aug_panel <span class="ot">&lt;-</span> <span class="cf">function</span>(panels, <span class="at">photo =</span> <span class="st">"img_806"</span>, <span class="at">ncol =</span> <span class="cn">NULL</span>, <span class="at">original =</span> <span class="cn">TRUE</span>,</span>
+<span id="cb16-90"><a href="#cb16-90" aria-hidden="true" tabindex="-1"></a>aug_panel <span class="ot">&lt;-</span> <span class="cf">function</span>(panels, <span class="at">photo =</span> <span class="st">"img_801"</span>, <span class="at">ncol =</span> <span class="cn">NULL</span>, <span class="at">original =</span> <span class="cn">TRUE</span>,</span>
 <span id="cb16-91"><a href="#cb16-91" aria-hidden="true" tabindex="-1"></a>                      <span class="at">zoom =</span> <span class="cn">NULL</span>) {</span>
 <span id="cb16-92"><a href="#cb16-92" aria-hidden="true" tabindex="-1"></a>  <span class="cf">if</span> (original) panels <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="fu">list</span>(<span class="at">Original =</span> <span class="fu">aug_original</span>(photo)), panels)</span>
 <span id="cb16-93"><a href="#cb16-93" aria-hidden="true" tabindex="-1"></a>  <span class="cf">if</span> (<span class="fu">is.null</span>(ncol)) ncol <span class="ot">&lt;-</span> <span class="fu">length</span>(panels)</span>
@@ -1542,7 +1051,7 @@ Table&nbsp;7.6: Parameters of <code>yolo_dataset_tiling()</code>.
 <span id="cb16-100"><a href="#cb16-100" aria-hidden="true" tabindex="-1"></a>}</span>
 <span id="cb16-101"><a href="#cb16-101" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb16-102"><a href="#cb16-102" aria-hidden="true" tabindex="-1"></a><span class="co"># Readable title from the operator tag that yolo_dataset_augment() writes in the file</span></span>
-<span id="cb16-103"><a href="#cb16-103" aria-hidden="true" tabindex="-1"></a><span class="co"># name, e.g. "img_806_aug3_rot_12_bright.jpg" -&gt; "rotate -12° + bright".</span></span>
+<span id="cb16-103"><a href="#cb16-103" aria-hidden="true" tabindex="-1"></a><span class="co"># name, e.g. "img_801_aug3_rot_12_bright.jpg" -&gt; "rotate -12° + bright".</span></span>
 <span id="cb16-104"><a href="#cb16-104" aria-hidden="true" tabindex="-1"></a>aug_ops_title <span class="ot">&lt;-</span> <span class="cf">function</span>(file) {</span>
 <span id="cb16-105"><a href="#cb16-105" aria-hidden="true" tabindex="-1"></a>  tag <span class="ot">&lt;-</span> <span class="fu">sub</span>(<span class="st">"^.*_aug[0-9]+_?"</span>, <span class="st">""</span>, <span class="fu">sub</span>(<span class="st">"</span><span class="sc">\\</span><span class="st">.jpg$"</span>, <span class="st">""</span>, file))</span>
 <span id="cb16-106"><a href="#cb16-106" aria-hidden="true" tabindex="-1"></a>  tag <span class="ot">&lt;-</span> <span class="fu">gsub</span>(<span class="st">"rot_([0-9]+)"</span>, <span class="st">"rotate -</span><span class="sc">\\</span><span class="st">1\u00b0"</span>, tag)</span>
@@ -1700,7 +1209,7 @@ Figure&nbsp;7.9: Brightness factors from shade to strong sun, and local contrast
 <span id="cb23-4"><a href="#cb23-4" aria-hidden="true" tabindex="-1"></a>  <span class="st">"blur_sigma = 1"</span>  <span class="ot">=</span> <span class="fu">aug_run</span>(<span class="at">blur =</span> <span class="cn">TRUE</span>, <span class="at">blur_sigma =</span> <span class="fu">c</span>(<span class="dv">1</span>, <span class="dv">1</span>)),</span>
 <span id="cb23-5"><a href="#cb23-5" aria-hidden="true" tabindex="-1"></a>  <span class="st">"blur_sigma = 2"</span>  <span class="ot">=</span> <span class="fu">aug_run</span>(<span class="at">blur =</span> <span class="cn">TRUE</span>, <span class="at">blur_sigma =</span> <span class="fu">c</span>(<span class="dv">2</span>, <span class="dv">2</span>)),</span>
 <span id="cb23-6"><a href="#cb23-6" aria-hidden="true" tabindex="-1"></a>  <span class="st">"blur_sigma = 4"</span>  <span class="ot">=</span> <span class="fu">aug_run</span>(<span class="at">blur =</span> <span class="cn">TRUE</span>, <span class="at">blur_sigma =</span> <span class="fu">c</span>(<span class="dv">4</span>, <span class="dv">4</span>))</span>
-<span id="cb23-7"><a href="#cb23-7" aria-hidden="true" tabindex="-1"></a>), <span class="at">zoom =</span> <span class="fu">c</span>(<span class="fl">0.24</span>, <span class="fl">0.62</span>, <span class="fl">0.30</span>, <span class="fl">0.68</span>))</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<span id="cb23-7"><a href="#cb23-7" aria-hidden="true" tabindex="-1"></a>), <span class="at">zoom =</span> <span class="fu">c</span>(<span class="fl">0.28</span>, <span class="fl">0.68</span>, <span class="fl">0.30</span>, <span class="fl">0.70</span>))</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 <div class="cell-output-display">
 <div id="fig-augment-noise" class="quarto-float quarto-figure quarto-figure-center anchored" data-fig-align="center">
 <figure class="quarto-float quarto-float-fig figure">
@@ -1735,7 +1244,7 @@ Figure&nbsp;7.11: RGB to BGR channel swap.
 <h3 data-number="7.11.4" class="anchored" data-anchor-id="sec-augment-cutout"><span class="header-section-number">7.11.4</span> Occlusion: cutout</h3>
 <p><code>cutout</code> erases rectangles. With <code>cutout_target = "object"</code> they are placed on the annotated objects: <code>cutout_n</code> rectangles per object, each <code>cutout_size</code> of the object’s width and height, anchored at a corner of the box (<code>cutout_pos = "corner"</code>, the realistic case of a capsule partly hidden by a leaf) or anywhere inside it (<code>"random"</code>). With <code>cutout_target = "image"</code> they are scattered over the whole frame. <code>cutout_fill</code> sets the content: the image mean (default), a colour, or <code>"noise"</code>. The labels are kept, since a partly hidden capsule is still a capsule; this is what forces the model to recognise objects from fragments.</p>
 <div class="cell" data-layout-align="center">
-<div class="sourceCode cell-code" id="cb25"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb25-1"><a href="#cb25-1" aria-hidden="true" tabindex="-1"></a>z <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="fl">0.24</span>, <span class="fl">0.62</span>, <span class="fl">0.30</span>, <span class="fl">0.68</span>)</span>
+<div class="sourceCode cell-code" id="cb25"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb25-1"><a href="#cb25-1" aria-hidden="true" tabindex="-1"></a>z <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="fl">0.28</span>, <span class="fl">0.68</span>, <span class="fl">0.30</span>, <span class="fl">0.70</span>)</span>
 <span id="cb25-2"><a href="#cb25-2" aria-hidden="true" tabindex="-1"></a><span class="fu">aug_panel</span>(<span class="fu">list</span>(</span>
 <span id="cb25-3"><a href="#cb25-3" aria-hidden="true" tabindex="-1"></a>  <span class="st">"object, size 0.4-0.6"</span>       <span class="ot">=</span> <span class="fu">aug_run</span>(<span class="at">cutout =</span> <span class="cn">TRUE</span>),</span>
 <span id="cb25-4"><a href="#cb25-4" aria-hidden="true" tabindex="-1"></a>  <span class="st">"object, size 0.7, black"</span>    <span class="ot">=</span> <span class="fu">aug_run</span>(<span class="at">cutout =</span> <span class="cn">TRUE</span>, <span class="at">cutout_n =</span> <span class="dv">1</span>, <span class="at">cutout_size =</span> <span class="fu">c</span>(<span class="fl">0.7</span>, <span class="fl">0.7</span>),</span>
@@ -1872,7 +1381,7 @@ Figure&nbsp;7.17: Negative images made from the same photo by the three scrambli
 </section>
 <section id="sec-augment-consolidate" class="level3" data-number="7.11.7">
 <h3 data-number="7.11.7" class="anchored" data-anchor-id="sec-augment-consolidate"><span class="header-section-number">7.11.7</span> Consolidating everything in <code>yolo_dataset_augment()</code></h3>
-<p>In practice the operators are combined in one call. For every copy of every original training image, <code>yolo_dataset_augment()</code> draws how many operators to apply (<code>max_ops</code>, here between one and three), draws which ones among those switched on, and draws a value for each from its range. The operators applied are recorded in the file name (<code>img_806_aug1_rot_bright.jpg</code>), so every augmented image can be traced. Only the training split is augmented; validation and test stay pristine, and images already augmented are skipped, so running the function twice does not augment augmentations. <code>total_imgs</code> sets the final size of the training split, <code>copies</code> the number of variants per image, and <code>prop</code> or <code>n</code> a random subset of images to augment. <code>yolo_dataset_augment_undo()</code> removes every augmented image and returns the dataset to its original state.</p>
+<p>In practice the operators are combined in one call. For every copy of every original training image, <code>yolo_dataset_augment()</code> draws how many operators to apply (<code>max_ops</code>, here between one and three), draws which ones among those switched on, and draws a value for each from its range. The operators applied are recorded in the file name (<code>img_801_aug1_rot_bright.jpg</code>), so every augmented image can be traced. Only the training split is augmented; validation and test stay pristine, and images already augmented are skipped, so running the function twice does not augment augmentations. <code>total_imgs</code> sets the final size of the training split, <code>copies</code> the number of variants per image, and <code>prop</code> or <code>n</code> a random subset of images to augment. <code>yolo_dataset_augment_undo()</code> removes every augmented image and returns the dataset to its original state.</p>
 <p>The call below is a configuration for the flax capsule photographs (the call of the case study is in <a href="08-training.html#sec-case-hardening" class="quarto-xref"><span>Section 8.3</span></a>). Each operator is justified by a source of variation in the field photographs: camera orientation (rotation, flips), hand-held capture (perspective), distance to the canopy (scale), sun and shade (brightness, contrast), low light (noise), slight defocus (mild blur), leaves and stems covering capsules (cutout on objects), and backgrounds that could be learned as shortcuts (scrambled negatives).</p>
 <div class="cell" data-layout-align="center">
 <div class="sourceCode cell-code" id="cb31"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb31-1"><a href="#cb31-1" aria-hidden="true" tabindex="-1"></a><span class="fu">yolo_dataset_augment</span>(</span>
@@ -1901,7 +1410,7 @@ Figure&nbsp;7.17: Negative images made from the same photo by the three scrambli
 </div>
 <p><a href="#fig-augment-combined" class="quarto-xref">Figure&nbsp;<span>7.18</span></a> shows what such a call produces from one photo: each copy combines a different set of operators with different values.</p>
 <div class="cell" data-layout-align="center">
-<div class="sourceCode cell-code" id="cb32"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb32-1"><a href="#cb32-1" aria-hidden="true" tabindex="-1"></a>tmp <span class="ot">&lt;-</span> <span class="fu">aug_copy</span>(<span class="st">"img_806"</span>)</span>
+<div class="sourceCode cell-code" id="cb32"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb32-1"><a href="#cb32-1" aria-hidden="true" tabindex="-1"></a>tmp <span class="ot">&lt;-</span> <span class="fu">aug_copy</span>(<span class="st">"img_801"</span>)</span>
 <span id="cb32-2"><a href="#cb32-2" aria-hidden="true" tabindex="-1"></a><span class="fu">yolo_dataset_augment</span>(</span>
 <span id="cb32-3"><a href="#cb32-3" aria-hidden="true" tabindex="-1"></a>  tmp, <span class="at">copies =</span> <span class="dv">8</span>, <span class="at">verbose =</span> <span class="cn">FALSE</span>, <span class="at">progress =</span> <span class="cn">FALSE</span>, <span class="at">seed =</span> <span class="dv">7</span>,</span>
 <span id="cb32-4"><a href="#cb32-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">rotate =</span> <span class="cn">TRUE</span>, <span class="at">rotate_range =</span> <span class="fu">c</span>(<span class="sc">-</span><span class="dv">30</span>, <span class="dv">30</span>), <span class="at">flip_h =</span> <span class="cn">TRUE</span>, <span class="at">flip_v =</span> <span class="cn">TRUE</span>,</span>
@@ -1931,24 +1440,22 @@ Figure&nbsp;7.18: Eight copies of the same photo produced by one call of <code>y
 </div>
 </div>
 </div>
-<p><a href="#tbl-augment" class="quarto-xref">Table&nbsp;<span>7.7</span></a> summarizes the operators. All geometric operators recompute the annotations (boxes, oriented boxes, polygons and keypoints); all are off by default except <code>rotate</code>.</p>
+<p><a href="#tbl-augment" class="quarto-xref">Table&nbsp;<span>7.3</span></a> summarizes the operators. All geometric operators recompute the annotations (boxes, oriented boxes, polygons and keypoints); all are off by default except <code>rotate</code>.</p>
 <div id="tbl-augment" class="quarto-float quarto-figure quarto-figure-center anchored">
 <figure class="quarto-float quarto-float-tbl figure">
 <figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-augment-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Table&nbsp;7.7: Augmentation operators of <code>yolo_dataset_augment()</code>, the arguments that control them, the figure that shows them, and the source of variation each one imitates.
+Table&nbsp;7.3: Augmentation operators of <code>yolo_dataset_augment()</code>, the figure that shows each one, and the source of variation it imitates. The arguments that control them are listed in <a href="#sec-args-yolo-dataset-augment" class="quarto-xref"><span>Section 7.16.12</span></a>.
 </figcaption>
 <div aria-describedby="tbl-augment-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
 <table class="caption-top table">
 <colgroup>
-<col style="width: 25%">
-<col style="width: 25%">
-<col style="width: 25%">
-<col style="width: 25%">
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
 </colgroup>
 <thead>
 <tr class="header">
 <th style="text-align: left;">Operator</th>
-<th style="text-align: left;">Controls</th>
 <th style="text-align: left;">Shown in</th>
 <th style="text-align: left;">Phenotyping rationale</th>
 </tr>
@@ -1956,97 +1463,81 @@ Table&nbsp;7.7: Augmentation operators of <code>yolo_dataset_augment()</code>, t
 <tbody>
 <tr class="odd">
 <td style="text-align: left;">Horizontal / vertical flip</td>
-<td style="text-align: left;"><code>flip_h</code>, <code>flip_v</code></td>
 <td style="text-align: left;"><a href="#fig-augment-flip" class="quarto-xref">Figure&nbsp;<span>7.4</span></a></td>
 <td style="text-align: left;">Valid when the target has no biological handedness; <strong>not</strong> valid for directional traits such as leaf insertion angle or gravitropic response</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">Rotation</td>
-<td style="text-align: left;"><code>rotate</code>, <code>rotate_range</code>, <code>bg_col</code></td>
 <td style="text-align: left;"><a href="#fig-augment-rotate" class="quarto-xref">Figure&nbsp;<span>7.5</span></a></td>
 <td style="text-align: left;">Camera orientation varies between operators and sessions</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">Perspective</td>
-<td style="text-align: left;"><code>perspective</code>, <code>perspective_x/y/z</code>, <code>perspective_scale</code></td>
 <td style="text-align: left;"><a href="#fig-augment-perspective" class="quarto-xref">Figure&nbsp;<span>7.6</span></a></td>
 <td style="text-align: left;">Oblique hand-held capture and varying camera height</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">Scale (zoom)</td>
-<td style="text-align: left;"><code>scale</code>, <code>scale_range</code>, <code>scale_min_area</code></td>
 <td style="text-align: left;"><a href="#fig-augment-scale" class="quarto-xref">Figure&nbsp;<span>7.7</span></a></td>
 <td style="text-align: left;">Distance between camera and objects; objects at other sizes</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">Shear</td>
-<td style="text-align: left;"><code>shear</code>, <code>shear_x</code>, <code>shear_y</code>, <code>shear_min_area</code></td>
 <td style="text-align: left;"><a href="#fig-augment-shear" class="quarto-xref">Figure&nbsp;<span>7.8</span></a></td>
 <td style="text-align: left;">Rolling-shutter distortion from vehicles and drones; slanted rows</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">Brightness</td>
-<td style="text-align: left;"><code>brightness</code>, <code>brightness_range</code></td>
 <td style="text-align: left;"><a href="#fig-augment-light" class="quarto-xref">Figure&nbsp;<span>7.9</span></a></td>
 <td style="text-align: left;">Sun, cloud, and shade variation</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">Contrast</td>
-<td style="text-align: left;"><code>contrast</code>, <code>contrast_range</code></td>
 <td style="text-align: left;"><a href="#fig-augment-light" class="quarto-xref">Figure&nbsp;<span>7.9</span></a></td>
 <td style="text-align: left;">Haze, exposure differences, sensor response</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">Noise</td>
-<td style="text-align: left;"><code>noise</code>, <code>noise_sd</code></td>
 <td style="text-align: left;"><a href="#fig-augment-noise" class="quarto-xref">Figure&nbsp;<span>7.10</span></a></td>
 <td style="text-align: left;">High-ISO capture under low light</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">Blur</td>
-<td style="text-align: left;"><code>blur</code>, <code>blur_sigma</code></td>
 <td style="text-align: left;"><a href="#fig-augment-noise" class="quarto-xref">Figure&nbsp;<span>7.10</span></a></td>
 <td style="text-align: left;">Motion blur and partial defocus</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">Channel swap</td>
-<td style="text-align: left;"><code>bgr</code></td>
 <td style="text-align: left;"><a href="#fig-augment-bgr" class="quarto-xref">Figure&nbsp;<span>7.11</span></a></td>
 <td style="text-align: left;">Reduces reliance on hue; robustness to channel-order errors</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">Cutout</td>
-<td style="text-align: left;"><code>cutout</code>, <code>cutout_target</code>, <code>cutout_pos</code>, <code>cutout_n</code>, <code>cutout_size</code>, <code>cutout_fill</code></td>
 <td style="text-align: left;"><a href="#fig-augment-cutout" class="quarto-xref">Figure&nbsp;<span>7.12</span></a>, <a href="#fig-augment-cutout-image" class="quarto-xref">Figure&nbsp;<span>7.13</span></a></td>
 <td style="text-align: left;">Occlusion by leaves, stems, or equipment</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">Mosaic</td>
-<td style="text-align: left;"><code>mosaic</code>, <code>mosaic_prob</code>, <code>mosaic_overlap</code>, <code>mosaic_crop</code>, <code>mosaic_blend</code>, <code>mosaic_min_area</code></td>
 <td style="text-align: left;"><a href="#fig-augment-mosaic" class="quarto-xref">Figure&nbsp;<span>7.14</span></a></td>
 <td style="text-align: left;">More objects and contexts per image; dense scenes</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">MixUp</td>
-<td style="text-align: left;"><code>mixup</code>, <code>mixup_prob</code>, <code>mixup_alpha</code>, <code>mixup_ratio</code></td>
 <td style="text-align: left;"><a href="#fig-augment-mix" class="quarto-xref">Figure&nbsp;<span>7.15</span></a></td>
 <td style="text-align: left;">Regularization; overlapping and semi-transparent objects</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">CutMix</td>
-<td style="text-align: left;"><code>cutmix</code>, <code>cutmix_prob</code>, <code>cutmix_size</code>, <code>cutmix_min_area</code></td>
 <td style="text-align: left;"><a href="#fig-augment-mix" class="quarto-xref">Figure&nbsp;<span>7.15</span></a></td>
 <td style="text-align: left;">Partial objects at patch edges; context mixing</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">Permutation</td>
-<td style="text-align: left;"><code>permute</code>, <code>permute_prob</code>, <code>permute_pos</code>, <code>permute_fill</code>, <code>permute_margin</code></td>
 <td style="text-align: left;"><a href="#fig-augment-permute" class="quarto-xref">Figure&nbsp;<span>7.16</span></a></td>
 <td style="text-align: left;">Breaks spurious associations between position and class (center bias)</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">Background scramble</td>
-<td style="text-align: left;"><code>scramble_background</code>, <code>scramble_prop</code>, <code>scramble_grid</code>, <code>scramble_mode</code></td>
 <td style="text-align: left;"><a href="#fig-augment-scramble" class="quarto-xref">Figure&nbsp;<span>7.17</span></a></td>
 <td style="text-align: left;">Negative images that keep background texture without objects</td>
 </tr>
@@ -2803,7 +2294,7 @@ Table&nbsp;7.7: Augmentation operators of <code>yolo_dataset_augment()</code>, t
 <tr class="even">
 <td style="text-align: left;"><code>split</code></td>
 <td style="text-align: left;"><code>c("train", "val", "test", "all")</code></td>
-<td style="text-align: left;">Optional character string (<code>"train"</code>, <code>"val"</code>, <code>"test"</code>, or <code>"all"</code>). When numeric indices are passed via <code>which</code> or <code>image</code>, selects which split folder to index (defaults to <code>"train"</code>, matching <code>yolo_dataset_preview()</code>).</td>
+<td style="text-align: left;">Optional character string (<code>"train"</code>, <code>"val"</code>, <code>"test"</code>, or <code>"all"</code>). When numeric indices are passed via <code>which</code> or <code>image</code>, selects which split folder to index (defaults to <code>"train"</code>, matching <code>yolo_dataset_preview()</code>). Without <code>image</code>, a split given explicitly (e.g.&nbsp;<code>split = "val"</code>) reviews only the images of that split; when <code>split</code> is not given, all splits are reviewed.</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;"><code>model</code></td>

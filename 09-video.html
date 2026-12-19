@@ -366,16 +366,15 @@ window.Quarto = {
   <li><a href="#sec-res-video" id="toc-sec-res-video" class="nav-link" data-scroll-target="#sec-res-video"><span class="header-section-number">9.9</span> Article Case Study 5: tracking and counting logs in video</a></li>
   <li><a href="#sec-video-return" id="toc-sec-video-return" class="nav-link" data-scroll-target="#sec-video-return"><span class="header-section-number">9.10</span> Returned object</a></li>
   <li><a href="#sec-pose" id="toc-sec-pose" class="nav-link" data-scroll-target="#sec-pose"><span class="header-section-number">9.11</span> Pose estimation</a></li>
-  <li><a href="#sec-video-params" id="toc-sec-video-params" class="nav-link" data-scroll-target="#sec-video-params"><span class="header-section-number">9.12</span> Parameters of <code>video_detect_dl()</code></a></li>
-  <li><a href="#sec-video-throughput" id="toc-sec-video-throughput" class="nav-link" data-scroll-target="#sec-video-throughput"><span class="header-section-number">9.13</span> Throughput: what determines frame rate</a></li>
-  <li><a href="#sec-video-split" id="toc-sec-video-split" class="nav-link" data-scroll-target="#sec-video-split"><span class="header-section-number">9.14</span> Frame extraction and single-frame access</a></li>
-  <li><a href="#sec-args-video" id="toc-sec-args-video" class="nav-link" data-scroll-target="#sec-args-video"><span class="header-section-number">9.15</span> Argument reference</a>
+  <li><a href="#sec-video-throughput" id="toc-sec-video-throughput" class="nav-link" data-scroll-target="#sec-video-throughput"><span class="header-section-number">9.12</span> Throughput: what determines frame rate</a></li>
+  <li><a href="#sec-video-split" id="toc-sec-video-split" class="nav-link" data-scroll-target="#sec-video-split"><span class="header-section-number">9.13</span> Frame extraction and single-frame access</a></li>
+  <li><a href="#sec-args-video" id="toc-sec-args-video" class="nav-link" data-scroll-target="#sec-args-video"><span class="header-section-number">9.14</span> Argument reference</a>
   <ul class="collapse">
-  <li><a href="#sec-args-video-detect-dl" id="toc-sec-args-video-detect-dl" class="nav-link" data-scroll-target="#sec-args-video-detect-dl"><span class="header-section-number">9.15.1</span> <code>video_detect_dl()</code></a></li>
-  <li><a href="#sec-args-video-tracker-control" id="toc-sec-args-video-tracker-control" class="nav-link" data-scroll-target="#sec-args-video-tracker-control"><span class="header-section-number">9.15.2</span> <code>video_tracker_control()</code></a></li>
-  <li><a href="#sec-args-video-mosaic" id="toc-sec-args-video-mosaic" class="nav-link" data-scroll-target="#sec-args-video-mosaic"><span class="header-section-number">9.15.3</span> <code>video_mosaic()</code></a></li>
-  <li><a href="#sec-args-video-split" id="toc-sec-args-video-split" class="nav-link" data-scroll-target="#sec-args-video-split"><span class="header-section-number">9.15.4</span> <code>video_split()</code></a></li>
-  <li><a href="#sec-args-image-pose-dl" id="toc-sec-args-image-pose-dl" class="nav-link" data-scroll-target="#sec-args-image-pose-dl"><span class="header-section-number">9.15.5</span> <code>image_pose_dl()</code></a></li>
+  <li><a href="#sec-args-video-detect-dl" id="toc-sec-args-video-detect-dl" class="nav-link" data-scroll-target="#sec-args-video-detect-dl"><span class="header-section-number">9.14.1</span> <code>video_detect_dl()</code></a></li>
+  <li><a href="#sec-args-video-tracker-control" id="toc-sec-args-video-tracker-control" class="nav-link" data-scroll-target="#sec-args-video-tracker-control"><span class="header-section-number">9.14.2</span> <code>video_tracker_control()</code></a></li>
+  <li><a href="#sec-args-video-mosaic" id="toc-sec-args-video-mosaic" class="nav-link" data-scroll-target="#sec-args-video-mosaic"><span class="header-section-number">9.14.3</span> <code>video_mosaic()</code></a></li>
+  <li><a href="#sec-args-video-split" id="toc-sec-args-video-split" class="nav-link" data-scroll-target="#sec-args-video-split"><span class="header-section-number">9.14.4</span> <code>video_split()</code></a></li>
+  <li><a href="#sec-args-image-pose-dl" id="toc-sec-args-image-pose-dl" class="nav-link" data-scroll-target="#sec-args-image-pose-dl"><span class="header-section-number">9.14.5</span> <code>image_pose_dl()</code></a></li>
   </ul></li>
   </ul>
 <div class="toc-actions"><ul><li><a href="https://github.com/NEPEM-UFSC/pliman_dl/issues/new" class="toc-action"><i class="bi bi-github"></i>Report an issue</a></li></ul></div></nav>
@@ -917,337 +916,10 @@ Table&nbsp;9.2: Principal components of the object returned by <code>video_detec
 <span id="cb12-14"><a href="#cb12-14" aria-hidden="true" tabindex="-1"></a><span class="fu">head</span>(live_pose<span class="sc">$</span>keypoints)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 </div>
 <p>Single images are handled by <code>image_pose_dl()</code>, which returns per-keypoint coordinates and confidences in long format, convenient for computing joint angles and distances. Custom keypoint datasets for non-human targets (e.g., livestock or plant landmarks) can be annotated interactively with <code>yolo_dataset_label_pose()</code> and inspected with <code>yolo_dataset_pose_preview()</code>. For live camera capture, <code>list_cameras(details = TRUE)</code> enumerates connected capture devices and supported resolutions.</p>
+<p>The arguments of <code>video_detect_dl()</code> are listed in <a href="#sec-args-video-detect-dl" class="quarto-xref"><span>Section 9.14.1</span></a>, and those of its tracker in <a href="#sec-args-video-tracker-control" class="quarto-xref"><span>Section 9.14.2</span></a>.</p>
 </section>
-<section id="sec-video-params" class="level2" data-number="9.12">
-<h2 data-number="9.12" class="anchored" data-anchor-id="sec-video-params"><span class="header-section-number">9.12</span> Parameters of <code>video_detect_dl()</code></h2>
-<div id="tbl-video-params" class="quarto-float quarto-figure quarto-figure-center anchored">
-<figure class="quarto-float quarto-float-tbl figure">
-<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-video-params-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Table&nbsp;9.3: Parameters of <code>video_detect_dl()</code>, grouped by role. Defaults verified against the function signature.
-</figcaption>
-<div aria-describedby="tbl-video-params-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-<table class="caption-top table">
-<colgroup>
-<col style="width: 33%">
-<col style="width: 33%">
-<col style="width: 33%">
-</colgroup>
-<thead>
-<tr class="header">
-<th style="text-align: left;">Parameter</th>
-<th style="text-align: left;">Default</th>
-<th style="text-align: left;">Description</th>
-</tr>
-</thead>
-<tbody>
-<tr class="odd">
-<td style="text-align: left;"><strong>Source and model</strong></td>
-<td style="text-align: left;"></td>
-<td style="text-align: left;"></td>
-</tr>
-<tr class="even">
-<td style="text-align: left;"><code>video</code></td>
-<td style="text-align: left;"><code>0</code></td>
-<td style="text-align: left;">Path to a video file, camera device index, or stream URL</td>
-</tr>
-<tr class="odd">
-<td style="text-align: left;"><code>model</code></td>
-<td style="text-align: left;"><code>"yolo26n"</code></td>
-<td style="text-align: left;">Detection, segmentation, or pose model; name or path</td>
-</tr>
-<tr class="even">
-<td style="text-align: left;"><code>conf_threshold</code></td>
-<td style="text-align: left;"><code>0.25</code></td>
-<td style="text-align: left;">Minimum detection confidence</td>
-</tr>
-<tr class="odd">
-<td style="text-align: left;"><code>iou_threshold</code></td>
-<td style="text-align: left;"><code>0.45</code></td>
-<td style="text-align: left;">NMS overlap threshold</td>
-</tr>
-<tr class="even">
-<td style="text-align: left;"><code>labels</code>, <code>classes</code></td>
-<td style="text-align: left;"><code>NULL</code></td>
-<td style="text-align: left;">Rename or restrict classes</td>
-</tr>
-<tr class="odd">
-<td style="text-align: left;"><code>imgsz</code></td>
-<td style="text-align: left;"><code>NULL</code></td>
-<td style="text-align: left;">Inference resolution</td>
-</tr>
-<tr class="even">
-<td style="text-align: left;"><code>detect</code></td>
-<td style="text-align: left;"><code>TRUE</code></td>
-<td style="text-align: left;">Run inference; <code>FALSE</code> passes frames through, useful for re-encoding or ROI preview</td>
-</tr>
-<tr class="odd">
-<td style="text-align: left;"><code>max_det</code></td>
-<td style="text-align: left;"><code>0</code></td>
-<td style="text-align: left;">Cap on detections per frame; <code>0</code> is unlimited</td>
-</tr>
-<tr class="even">
-<td style="text-align: left;"><code>filter_nested</code></td>
-<td style="text-align: left;"><code>TRUE</code></td>
-<td style="text-align: left;">Remove detections enclosed by larger same-class detections</td>
-</tr>
-<tr class="odd">
-<td style="text-align: left;"><strong>Output</strong></td>
-<td style="text-align: left;"></td>
-<td style="text-align: left;"></td>
-</tr>
-<tr class="even">
-<td style="text-align: left;"><code>output</code></td>
-<td style="text-align: left;"><code>NULL</code></td>
-<td style="text-align: left;">Path of the annotated video to write</td>
-</tr>
-<tr class="odd">
-<td style="text-align: left;"><code>save_video</code></td>
-<td style="text-align: left;"><code>!is.null(output)</code></td>
-<td style="text-align: left;">Write the annotated video</td>
-</tr>
-<tr class="even">
-<td style="text-align: left;"><code>return_data</code></td>
-<td style="text-align: left;"><code>TRUE</code></td>
-<td style="text-align: left;">Accumulate and return the tidy temporal tables</td>
-</tr>
-<tr class="odd">
-<td style="text-align: left;"><code>save_crops</code>, <code>crops_dir</code></td>
-<td style="text-align: left;"><code>FALSE</code>, <code>NULL</code></td>
-<td style="text-align: left;">Export a cropped image of every detection, for dataset construction or verification</td>
-</tr>
-<tr class="even">
-<td style="text-align: left;"><strong>Tracking</strong></td>
-<td style="text-align: left;"></td>
-<td style="text-align: left;"></td>
-</tr>
-<tr class="odd">
-<td style="text-align: left;"><code>track</code></td>
-<td style="text-align: left;"><code>FALSE</code></td>
-<td style="text-align: left;">Enable identity tracking</td>
-</tr>
-<tr class="even">
-<td style="text-align: left;"><code>min_frames</code></td>
-<td style="text-align: left;"><code>20L</code></td>
-<td style="text-align: left;">Matches needed before an identity is drawn and counted</td>
-</tr>
-<tr class="odd">
-<td style="text-align: left;"><code>tracker</code></td>
-<td style="text-align: left;"><code>"ocsort_byte"</code></td>
-<td style="text-align: left;"><code>"ocsort_byte"</code>, <code>"ocsort"</code>, <code>"bytetrack"</code>, <code>"sort"</code>, or <code>"simple"</code> (<a href="#tbl-trackers" class="quarto-xref">Table&nbsp;<span>9.1</span></a>)</td>
-</tr>
-<tr class="even">
-<td style="text-align: left;"><code>tracker_control</code></td>
-<td style="text-align: left;"><code>list()</code></td>
-<td style="text-align: left;">Settings built with <code>video_tracker_control()</code></td>
-</tr>
-<tr class="odd">
-<td style="text-align: left;"><code>max_dist</code>, <code>min_iou</code>, <code>max_lost</code>, <code>max_history</code> (via <code>...</code>)</td>
-<td style="text-align: left;">by tracker</td>
-<td style="text-align: left;">Distance gate, IoU gate, frames a lost track is kept, trajectory length (30)</td>
-</tr>
-<tr class="even">
-<td style="text-align: left;"><code>trail</code></td>
-<td style="text-align: left;"><code>FALSE</code></td>
-<td style="text-align: left;">Draw motion trajectories</td>
-</tr>
-<tr class="odd">
-<td style="text-align: left;"><code>interpolate_box</code>, <code>interpolate_mask</code></td>
-<td style="text-align: left;"><code>FALSE</code></td>
-<td style="text-align: left;">Keep drawing a confirmed track that missed a detection, at its velocity-extrapolated position</td>
-</tr>
-<tr class="even">
-<td style="text-align: left;"><strong>Counting geometry</strong></td>
-<td style="text-align: left;"></td>
-<td style="text-align: left;"></td>
-</tr>
-<tr class="odd">
-<td style="text-align: left;"><code>count_line</code></td>
-<td style="text-align: left;"><code>NULL</code></td>
-<td style="text-align: left;">Relative position of the virtual gate, in <span class="math inline">\([0,1]\)</span></td>
-</tr>
-<tr class="even">
-<td style="text-align: left;"><code>count_line_orientation</code></td>
-<td style="text-align: left;"><code>"vertical"</code></td>
-<td style="text-align: left;">Gate orientation</td>
-</tr>
-<tr class="odd">
-<td style="text-align: left;"><code>count_line_label</code></td>
-<td style="text-align: left;"><code>NULL</code></td>
-<td style="text-align: left;">On-screen gate label</td>
-</tr>
-<tr class="even">
-<td style="text-align: left;"><code>count_direction</code></td>
-<td style="text-align: left;"><code>"both"</code></td>
-<td style="text-align: left;">Count <code>"both"</code>, <code>"forward"</code>, or <code>"backward"</code> crossings</td>
-</tr>
-<tr class="odd">
-<td style="text-align: left;"><code>roi</code></td>
-<td style="text-align: left;"><code>NULL</code></td>
-<td style="text-align: left;">Region of interest bounds, in relative coordinates</td>
-</tr>
-<tr class="even">
-<td style="text-align: left;"><code>roi_orientation</code></td>
-<td style="text-align: left;"><code>"vertical"</code></td>
-<td style="text-align: left;">ROI orientation</td>
-</tr>
-<tr class="odd">
-<td style="text-align: left;"><code>roi_mode</code></td>
-<td style="text-align: left;"><code>"crop"</code></td>
-<td style="text-align: left;"><code>"crop"</code> restricts inference to the ROI; <code>"filter"</code> post-filters detections</td>
-</tr>
-<tr class="even">
-<td style="text-align: left;"><code>roi_label</code></td>
-<td style="text-align: left;"><code>"ROI / MONITORED ZONE"</code></td>
-<td style="text-align: left;">On-screen ROI label</td>
-</tr>
-<tr class="odd">
-<td style="text-align: left;"><code>hide_outside_roi</code></td>
-<td style="text-align: left;"><code>TRUE</code></td>
-<td style="text-align: left;">Suppress rendering of detections outside the ROI</td>
-</tr>
-<tr class="even">
-<td style="text-align: left;"><code>hide_counted</code>, <code>flash_counted</code></td>
-<td style="text-align: left;"><code>TRUE</code>, <code>TRUE</code></td>
-<td style="text-align: left;">Hide an object after counting; flash it briefly at the moment of counting</td>
-</tr>
-<tr class="odd">
-<td style="text-align: left;"><strong>Rendering</strong></td>
-<td style="text-align: left;"></td>
-<td style="text-align: left;"></td>
-</tr>
-<tr class="even">
-<td style="text-align: left;"><code>bbox</code>, <code>show_box</code></td>
-<td style="text-align: left;"><code>TRUE</code>, <code>NULL</code></td>
-<td style="text-align: left;">Draw bounding boxes</td>
-</tr>
-<tr class="odd">
-<td style="text-align: left;"><code>mask</code>, <code>alpha</code></td>
-<td style="text-align: left;"><code>TRUE</code>, <code>0.4</code></td>
-<td style="text-align: left;">Draw instance masks and their opacity</td>
-</tr>
-<tr class="even">
-<td style="text-align: left;"><code>show_text</code>, <code>show_conf</code>, <code>show_class</code>, <code>show_id</code></td>
-<td style="text-align: left;"><code>TRUE</code>/<code>FALSE</code></td>
-<td style="text-align: left;">Label content</td>
-</tr>
-<tr class="odd">
-<td style="text-align: left;"><code>show_point</code>, <code>point_radius</code>, <code>point_col</code></td>
-<td style="text-align: left;"><code>FALSE</code>, <code>4</code>, <code>NULL</code></td>
-<td style="text-align: left;">Centroid markers</td>
-</tr>
-<tr class="even">
-<td style="text-align: left;"><code>skeleton</code>, <code>kpt_threshold</code>, <code>kpt_radius</code></td>
-<td style="text-align: left;"><code>TRUE</code>, <code>0.3</code>, <code>4</code></td>
-<td style="text-align: left;">Pose rendering</td>
-</tr>
-<tr class="odd">
-<td style="text-align: left;"><code>text_size</code>, <code>text_size_objects</code>, <code>text_size_telemetry</code>, <code>text_size_roi</code></td>
-<td style="text-align: left;"><code>1.0</code>, <code>NULL</code></td>
-<td style="text-align: left;">Global and per-element text scaling</td>
-</tr>
-<tr class="even">
-<td style="text-align: left;"><code>col</code>, <code>rainbow</code>, <code>lwd</code>, <code>cex</code>, <code>pad</code>, <code>badge</code></td>
-<td style="text-align: left;">—</td>
-<td style="text-align: left;">Colour and styling</td>
-</tr>
-<tr class="odd">
-<td style="text-align: left;"><code>saturation</code>, <code>contrast</code></td>
-<td style="text-align: left;"><code>1</code>, <code>1</code></td>
-<td style="text-align: left;">Colour adjustment applied to rendered frames</td>
-</tr>
-<tr class="even">
-<td style="text-align: left;"><code>heatmap</code>, <code>heatmap_alpha</code>, <code>heatmap_decay</code></td>
-<td style="text-align: left;"><code>FALSE</code>, <code>0.40</code>, <code>0.98</code></td>
-<td style="text-align: left;">Accumulated occupancy heatmap overlay with temporal decay</td>
-</tr>
-<tr class="odd">
-<td style="text-align: left;"><strong>Display and telemetry</strong></td>
-<td style="text-align: left;"></td>
-<td style="text-align: left;"></td>
-</tr>
-<tr class="even">
-<td style="text-align: left;"><code>show</code></td>
-<td style="text-align: left;"><code>NULL</code></td>
-<td style="text-align: left;">Display frames; defaults to <code>TRUE</code> for cameras in interactive sessions</td>
-</tr>
-<tr class="odd">
-<td style="text-align: left;"><code>show_fps</code></td>
-<td style="text-align: left;"><code>TRUE</code></td>
-<td style="text-align: left;">On-screen frame-rate telemetry</td>
-</tr>
-<tr class="even">
-<td style="text-align: left;"><code>telemetry</code></td>
-<td style="text-align: left;"><code>"detailed"</code></td>
-<td style="text-align: left;">Heads-up display verbosity: <code>"detailed"</code>, <code>"simple"</code>, <code>"none"</code></td>
-</tr>
-<tr class="odd">
-<td style="text-align: left;"><code>hud_pos</code>, <code>hud_layout</code></td>
-<td style="text-align: left;"><code>"top-right"</code>, <code>"vertical"</code></td>
-<td style="text-align: left;">HUD placement and arrangement</td>
-</tr>
-<tr class="even">
-<td style="text-align: left;"><code>smoot_stat</code></td>
-<td style="text-align: left;"><code>20</code></td>
-<td style="text-align: left;">Window length for smoothing displayed statistics</td>
-</tr>
-<tr class="odd">
-<td style="text-align: left;"><code>fullscreen</code>, <code>window_size</code>, <code>window_scale</code></td>
-<td style="text-align: left;"><code>FALSE</code>, <code>NULL</code>, <code>1.0</code></td>
-<td style="text-align: left;">Native display window geometry</td>
-</tr>
-<tr class="even">
-<td style="text-align: left;"><code>resolution</code>, <code>crop</code></td>
-<td style="text-align: left;"><code>NULL</code></td>
-<td style="text-align: left;">Capture resolution and crop applied before inference</td>
-</tr>
-<tr class="odd">
-<td style="text-align: left;"><code>backend</code></td>
-<td style="text-align: left;"><code>c("native", "auto")</code></td>
-<td style="text-align: left;">Frame I/O backend</td>
-</tr>
-<tr class="even">
-<td style="text-align: left;"><strong>Temporal and execution</strong></td>
-<td style="text-align: left;"></td>
-<td style="text-align: left;"></td>
-</tr>
-<tr class="odd">
-<td style="text-align: left;"><code>infer_every</code></td>
-<td style="text-align: left;"><code>1L</code></td>
-<td style="text-align: left;">Run inference every <em>n</em>-th frame (<a href="#sec-video-throughput" class="quarto-xref"><span>Section 9.13</span></a>)</td>
-</tr>
-<tr class="even">
-<td style="text-align: left;"><code>start_time</code>, <code>end_time</code>, <code>max_frames</code>, <code>fps</code></td>
-<td style="text-align: left;"><code>NULL</code></td>
-<td style="text-align: left;">Restrict the processed interval, cap frames, override frame rate</td>
-</tr>
-<tr class="odd">
-<td style="text-align: left;"><code>sahi</code>, <code>slice_height</code>, <code>slice_width</code>, <code>overlap_ratio</code></td>
-<td style="text-align: left;"><code>FALSE</code>, …</td>
-<td style="text-align: left;">Sliced inference per frame, for small objects</td>
-</tr>
-<tr class="even">
-<td style="text-align: left;"><code>engine</code>, <code>device_id</code>, <code>threads</code></td>
-<td style="text-align: left;"><code>c("gpu","cpu")</code>, <code>-1</code>, <code>0</code></td>
-<td style="text-align: left;">Execution configuration</td>
-</tr>
-<tr class="odd">
-<td style="text-align: left;"><code>as_job</code></td>
-<td style="text-align: left;"><code>FALSE</code></td>
-<td style="text-align: left;">Dispatch to an RStudio background job</td>
-</tr>
-<tr class="even">
-<td style="text-align: left;"><code>verbose</code>, <code>dir</code></td>
-<td style="text-align: left;"><code>TRUE</code>, <code>pliman_model_dir()</code></td>
-<td style="text-align: left;">Messaging and weight cache</td>
-</tr>
-</tbody>
-</table>
-</div>
-</figure>
-</div>
-</section>
-<section id="sec-video-throughput" class="level2" data-number="9.13">
-<h2 data-number="9.13" class="anchored" data-anchor-id="sec-video-throughput"><span class="header-section-number">9.13</span> Throughput: what determines frame rate</h2>
+<section id="sec-video-throughput" class="level2" data-number="9.12">
+<h2 data-number="9.12" class="anchored" data-anchor-id="sec-video-throughput"><span class="header-section-number">9.12</span> Throughput: what determines frame rate</h2>
 <p>Observed frame rate is governed by the slowest stage of decode → infer → track → render → encode. Five levers, in descending order of effect:</p>
 <p><strong>Model capacity.</strong> <code>yolo26n</code> is roughly an order of magnitude faster than <code>yolo26x</code>. For tracking applications the detector need only be good enough for the tracker to maintain identity; a nano model with tracking frequently outperforms an extra-large model without it, because identity persistence matters more than per-frame precision.</p>
 <p><strong>Inference resolution.</strong> Cost scales roughly with the square of <code>imgsz</code>. Reducing from 1280 to 640 is approximately a fourfold saving.</p>
@@ -1256,8 +928,8 @@ Table&nbsp;9.3: Parameters of <code>video_detect_dl()</code>, grouped by role. D
 <p><strong>Rendering and encoding.</strong> Masks and trails cost more than boxes; writing an output file costs more than not writing one; and displaying through the R graphics device rather than the native window is markedly slower. For maximum throughput on a long archive, set <code>show = FALSE</code> and <code>return_data = TRUE</code>, and process in a background job.</p>
 <p>Two accounting cautions when reporting frame rates. The reported FPS includes decode, render, and encode, not inference alone — which is the honest figure for a pipeline but is not comparable to an inference-only benchmark quoted elsewhere. And with <code>infer_every &gt; 1</code>, output frame rate exceeds inference rate; both should be stated.</p>
 </section>
-<section id="sec-video-split" class="level2" data-number="9.14">
-<h2 data-number="9.14" class="anchored" data-anchor-id="sec-video-split"><span class="header-section-number">9.14</span> Frame extraction and single-frame access</h2>
+<section id="sec-video-split" class="level2" data-number="9.13">
+<h2 data-number="9.13" class="anchored" data-anchor-id="sec-video-split"><span class="header-section-number">9.13</span> Frame extraction and single-frame access</h2>
 <div class="cell" data-layout-align="center">
 <div class="sourceCode cell-code" id="cb13"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Extract frames at a fixed rate, for dataset construction</span></span>
 <span id="cb13-2"><a href="#cb13-2" aria-hidden="true" tabindex="-1"></a><span class="fu">video_split</span>(</span>
@@ -1279,11 +951,11 @@ Table&nbsp;9.3: Parameters of <code>video_detect_dl()</code>, grouped by role. D
 </div>
 <p>Extracting frames at a fixed rate is the standard route from video to a training dataset. Two cautions: consecutive frames are highly correlated, so a dataset built from a high extraction rate contains far less information than its image count suggests, and — more seriously — near-duplicate frames distributed across train and validation partitions constitute leakage (<a href="07-dataset.html#sec-audit" class="quarto-xref"><span>Section 7.9</span></a>). Extract sparsely, and run the leakage check.</p>
 </section>
-<section id="sec-args-video" class="level2" data-number="9.15">
-<h2 data-number="9.15" class="anchored" data-anchor-id="sec-args-video"><span class="header-section-number">9.15</span> Argument reference</h2>
+<section id="sec-args-video" class="level2" data-number="9.14">
+<h2 data-number="9.14" class="anchored" data-anchor-id="sec-args-video"><span class="header-section-number">9.14</span> Argument reference</h2>
 <p>The tables below are generated from the help pages of the installed version of <strong>pliman</strong>, so names, defaults and descriptions match the package that renders the book.</p>
-<section id="sec-args-video-detect-dl" class="level3" data-number="9.15.1">
-<h3 data-number="9.15.1" class="anchored" data-anchor-id="sec-args-video-detect-dl"><span class="header-section-number">9.15.1</span> <code>video_detect_dl()</code></h3>
+<section id="sec-args-video-detect-dl" class="level3" data-number="9.14.1">
+<h3 data-number="9.14.1" class="anchored" data-anchor-id="sec-args-video-detect-dl"><span class="header-section-number">9.14.1</span> <code>video_detect_dl()</code></h3>
 <div class="cell" data-layout-align="center">
 <div class="cell-output-display">
 <table class="caption-top table table-sm table-striped small">
@@ -1791,8 +1463,8 @@ Table&nbsp;9.3: Parameters of <code>video_detect_dl()</code>, grouped by role. D
 </div>
 </div>
 </section>
-<section id="sec-args-video-tracker-control" class="level3" data-number="9.15.2">
-<h3 data-number="9.15.2" class="anchored" data-anchor-id="sec-args-video-tracker-control"><span class="header-section-number">9.15.2</span> <code>video_tracker_control()</code></h3>
+<section id="sec-args-video-tracker-control" class="level3" data-number="9.14.2">
+<h3 data-number="9.14.2" class="anchored" data-anchor-id="sec-args-video-tracker-control"><span class="header-section-number">9.14.2</span> <code>video_tracker_control()</code></h3>
 <div class="cell" data-layout-align="center">
 <div class="cell-output-display">
 <table class="caption-top table table-sm table-striped small">
@@ -1890,8 +1562,8 @@ Table&nbsp;9.3: Parameters of <code>video_detect_dl()</code>, grouped by role. D
 </div>
 </div>
 </section>
-<section id="sec-args-video-mosaic" class="level3" data-number="9.15.3">
-<h3 data-number="9.15.3" class="anchored" data-anchor-id="sec-args-video-mosaic"><span class="header-section-number">9.15.3</span> <code>video_mosaic()</code></h3>
+<section id="sec-args-video-mosaic" class="level3" data-number="9.14.3">
+<h3 data-number="9.14.3" class="anchored" data-anchor-id="sec-args-video-mosaic"><span class="header-section-number">9.14.3</span> <code>video_mosaic()</code></h3>
 <div class="cell" data-layout-align="center">
 <div class="cell-output-display">
 <table class="caption-top table table-sm table-striped small">
@@ -1994,8 +1666,8 @@ Table&nbsp;9.3: Parameters of <code>video_detect_dl()</code>, grouped by role. D
 </div>
 </div>
 </section>
-<section id="sec-args-video-split" class="level3" data-number="9.15.4">
-<h3 data-number="9.15.4" class="anchored" data-anchor-id="sec-args-video-split"><span class="header-section-number">9.15.4</span> <code>video_split()</code></h3>
+<section id="sec-args-video-split" class="level3" data-number="9.14.4">
+<h3 data-number="9.14.4" class="anchored" data-anchor-id="sec-args-video-split"><span class="header-section-number">9.14.4</span> <code>video_split()</code></h3>
 <div class="cell" data-layout-align="center">
 <div class="cell-output-display">
 <table class="caption-top table table-sm table-striped small">
@@ -2068,8 +1740,8 @@ Table&nbsp;9.3: Parameters of <code>video_detect_dl()</code>, grouped by role. D
 </div>
 </div>
 </section>
-<section id="sec-args-image-pose-dl" class="level3" data-number="9.15.5">
-<h3 data-number="9.15.5" class="anchored" data-anchor-id="sec-args-image-pose-dl"><span class="header-section-number">9.15.5</span> <code>image_pose_dl()</code></h3>
+<section id="sec-args-image-pose-dl" class="level3" data-number="9.14.5">
+<h3 data-number="9.14.5" class="anchored" data-anchor-id="sec-args-image-pose-dl"><span class="header-section-number">9.14.5</span> <code>image_pose_dl()</code></h3>
 <div class="cell" data-layout-align="center">
 <div class="cell-output-display">
 <table class="caption-top table table-sm table-striped small">
