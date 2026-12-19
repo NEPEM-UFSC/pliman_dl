@@ -8,7 +8,7 @@
 #                YOLO boxes, so the effect on the pixels and on the labels is visible.
 
 aug_src <- get_data("flax_aug")      # 4 photos of flax capsules, 800 x 800 px, reviewed labels
-aug_all <- c("img_803", "img_865", "img_907", "img_794")
+aug_all <- c("img_806", "img_865", "img_907", "img_794")
 
 aug_read <- function(img, lbl) {
   im <- jpeg::readJPEG(img)
@@ -33,7 +33,7 @@ aug_copy <- function(photos) {
 
 # Every operator is off unless given in `...` (rotate is on by default in the function).
 # max_ops = c(99, 99) applies all the operators that were switched on.
-aug_run <- function(..., photo = "img_803", photos = photo, seed = 1) {
+aug_run <- function(..., photo = "img_806", photos = photo, seed = 1) {
   tmp <- aug_copy(photos)
   on.exit(unlink(tmp, recursive = TRUE))
   args <- utils::modifyList(list(rotate = FALSE, max_ops = c(99, 99)), list(...))
@@ -45,7 +45,7 @@ aug_run <- function(..., photo = "img_803", photos = photo, seed = 1) {
   aug_read(out, file.path(tmp, "labels/train", sub("\\.jpg$", ".txt", basename(out))))
 }
 
-aug_scramble <- function(..., photo = "img_803", seed = 1) {
+aug_scramble <- function(..., photo = "img_806", seed = 1) {
   tmp <- aug_copy(photo)
   on.exit(unlink(tmp, recursive = TRUE))
   yolo_dataset_scramble(tmp, n = 1, train_prop = 1, seed = seed, verbose = FALSE, ...)
@@ -55,7 +55,7 @@ aug_scramble <- function(..., photo = "img_803", seed = 1) {
   aug_read(out, lbl)
 }
 
-aug_original <- function(photo = "img_803") {
+aug_original <- function(photo = "img_806") {
   aug_read(file.path(aug_src, "images/train", paste0(photo, ".jpg")),
            file.path(aug_src, "labels/train", paste0(photo, ".txt")))
 }
@@ -87,7 +87,7 @@ aug_plot1 <- function(x, title, col = "#FFD60A", zoom = NULL) {
 }
 
 # panels: named list of results; the names are the panel titles.
-aug_panel <- function(panels, photo = "img_803", ncol = NULL, original = TRUE,
+aug_panel <- function(panels, photo = "img_806", ncol = NULL, original = TRUE,
                       zoom = NULL) {
   if (original) panels <- c(list(Original = aug_original(photo)), panels)
   if (is.null(ncol)) ncol <- length(panels)
@@ -100,12 +100,13 @@ aug_panel <- function(panels, photo = "img_803", ncol = NULL, original = TRUE,
 }
 
 # Readable title from the operator tag that yolo_dataset_augment() writes in the file
-# name, e.g. "img_803_aug3_rot_12_bright.jpg" -> "rotate -12° + bright".
+# name, e.g. "img_806_aug3_rot_12_bright.jpg" -> "rotate -12° + bright".
 aug_ops_title <- function(file) {
   tag <- sub("^.*_aug[0-9]+_?", "", sub("\\.jpg$", "", file))
   tag <- gsub("rot_([0-9]+)", "rotate -\\1\u00b0", tag)
   tag <- gsub("rot([0-9]+)", "rotate \\1\u00b0", tag)
   tag <- gsub("cutout_object|cutout_image", "cutout", tag)
+  tag <- gsub("scale([0-9])([0-9]+)", "scale \\1.\\2", tag)
   tag <- sub("^fliph", "flip h", sub("^flipv", "flip v", tag))
   tag <- gsub("_fliph", "_flip h", gsub("_flipv", "_flip v", tag))
   gsub("_", " + ", tag)

@@ -1034,15 +1034,15 @@ reproduces hand-held capture, where the camera is rarely parallel to the canopy.
 
 ```{r}
 #| label: fig-augment-perspective
-#| fig-cap: "Perspective warp: pitch, yaw and roll applied one at a time, and all three together."
+#| fig-cap: "Perspective warp: pitch (tilt about the horizontal axis: the top and bottom edges change width), yaw (tilt about the vertical axis: the left and right edges change height) and roll (rotation in the image plane), one at a time and all three together. A positive value is applied with a random sign."
 #| fig-width: 10
 #| fig-height: 2.3
 p0 <- list(perspective = TRUE, perspective_x = 0, perspective_y = 0, perspective_z = 0)
 aug_panel(list(
-  "perspective_x = 30 (pitch)" = do.call(aug_run, modifyList(p0, list(perspective_x = 30))),
-  "perspective_y = 30 (yaw)"   = do.call(aug_run, modifyList(p0, list(perspective_y = 30))),
-  "perspective_z = 20 (roll)"  = do.call(aug_run, modifyList(p0, list(perspective_z = 20))),
-  "x, y, z = 25"               = aug_run(perspective = TRUE, perspective_x = 25,
+  "perspective_x = 30 (pitch, ±)" = do.call(aug_run, modifyList(p0, list(perspective_x = 30))),
+  "perspective_y = 30 (yaw, ±)"   = do.call(aug_run, modifyList(p0, list(perspective_y = 30))),
+  "perspective_z = 20 (roll, ±)"  = do.call(aug_run, modifyList(p0, list(perspective_z = 20))),
+  "x, y, z = 25 (±)"               = aug_run(perspective = TRUE, perspective_x = 25,
                                          perspective_y = 25, perspective_z = 25)
 ))
 ```
@@ -1129,7 +1129,7 @@ aug_panel(list(
   "blur_sigma = 1"  = aug_run(blur = TRUE, blur_sigma = c(1, 1)),
   "blur_sigma = 2"  = aug_run(blur = TRUE, blur_sigma = c(2, 2)),
   "blur_sigma = 4"  = aug_run(blur = TRUE, blur_sigma = c(4, 4))
-), zoom = c(0.33, 0.63, 0.38, 0.68))
+), zoom = c(0.24, 0.62, 0.30, 0.68))
 ```
 
 **Channel swap.** `bgr` swaps the red and blue channels (a number is the probability per
@@ -1160,7 +1160,7 @@ objects from fragments.
 #| fig-cap: "Cutout on the objects (zoomed detail) with different sizes, positions and fills."
 #| fig-width: 10
 #| fig-height: 2.75
-z <- c(0.33, 0.63, 0.38, 0.68)
+z <- c(0.24, 0.62, 0.30, 0.68)
 aug_panel(list(
   "object, size 0.4-0.6"       = aug_run(cutout = TRUE),
   "object, size 0.7, black"    = aug_run(cutout = TRUE, cutout_n = 1, cutout_size = c(0.7, 0.7),
@@ -1282,7 +1282,7 @@ In practice the operators are combined in one call. For every copy of every orig
 training image, `yolo_dataset_augment()` draws how many operators to apply (`max_ops`,
 here between one and three), draws which ones among those switched on, and draws a
 value for each from its range. The operators applied are recorded in the file name
-(`img_803_aug1_rot_bright.jpg`), so every augmented image can be traced. Only the
+(`img_806_aug1_rot_bright.jpg`), so every augmented image can be traced. Only the
 training split is augmented; validation and test stay pristine, and images already
 augmented are skipped, so running the function twice does not augment augmentations.
 `total_imgs` sets the final size of the training split, `copies` the number of variants
@@ -1333,7 +1333,7 @@ combines a different set of operators with different values.
 #| fig-cap: "Eight copies of the same photo produced by one call of `yolo_dataset_augment()` with the operators of the flax detector and `max_ops = c(1, 3)`. The titles are the operators applied, read from the file names."
 #| fig-width: 10
 #| fig-height: 5.4
-tmp <- aug_copy("img_803")
+tmp <- aug_copy("img_806")
 yolo_dataset_augment(
   tmp, copies = 8, verbose = FALSE, progress = FALSE, seed = 7,
   rotate = TRUE, rotate_range = c(-30, 30), flip_h = TRUE, flip_v = TRUE,
