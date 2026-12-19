@@ -950,58 +950,444 @@ set explicit, inspectable, and identical across training runs and across machine
 This is a deliberate choice over online augmentation, and it is what justifies
 disabling the training framework's own augmentation (@sec-train-cloud).
 
+Every operator changes the pixels *and* the labels. A rotation, a shear or a zoom moves
+each object, so its box must be recomputed. A cutout or a CutMix patch hides part of an
+object, which must then be trimmed or dropped. An augmentation library that gets the
+pixels right and the labels wrong produces training images that teach the model
+the wrong thing. This section therefore shows each operator on real photographs of the
+flax capsule dataset, with the boxes that `yolo_dataset_augment()` wrote for the
+augmented image drawn on top of it. The last subsection combines them in a single call.
+
+### How the gallery is built {#sec-augment-gallery}
+
+The examples use four reviewed photographs of the flax capsule dataset, reduced to
+800 × 800 px and shipped with the book (`data/flax_aug`). Each panel is produced by
+copying them to a temporary folder and running `yolo_dataset_augment()` with **one
+operator switched on and every other operator off** (rotation is on by default and is
+switched off explicitly). The panels therefore show what each argument does, with
+nothing else mixed in. Fixed values are passed as ranges of equal ends
+(`rotate_range = c(30, 30)`) so that the effect of one value is visible. In real use the
+ranges are left open and a different value is sampled for every copy. Cyan boxes are the
+original labels; yellow boxes are the labels written for the augmented image, and the
+number below each panel is the number of boxes in its label file.
+
+```{r}
+#| label: augment-gallery-helpers
+#| file: _augment_gallery.R
+#| code-fold: true
+#| code-summary: "Helper functions of the gallery (aug_run(), aug_scramble(), aug_panel())"
+```
+
+### Geometric operators {#sec-augment-geometric}
+
+Geometric operators move pixels, so every box is transformed with the same matrix as
+the image and then clipped to the canvas. Objects pushed out of the frame are kept only
+while a minimum fraction of their area stays visible (`scale_min_area`,
+`shear_min_area`, `mosaic_min_area`, `cutmix_min_area`, all 0.10 by default, as in
+Ultralytics).
+
+**Flips.** `flip_h` mirrors the image left to right, `flip_v` top to bottom; with both on
+the result is a 180° rotation. Flips are free of interpolation and therefore the
+safest geometric operator, but they are valid only when the object has no biological
+handedness. A flax capsule seen from above has none; a leaf insertion angle, the
+direction of gravitropic growth or text on a label do.
+
+```{r}
+#| label: fig-augment-flip
+#| fig-cap: "Horizontal and vertical flips. Boxes are mirrored with the image."
+#| fig-width: 10
+#| fig-height: 2.75
+aug_panel(list(
+  "flip_h = TRUE"            = aug_run(flip_h = TRUE),
+  "flip_v = TRUE"            = aug_run(flip_v = TRUE),
+  "flip_h + flip_v"          = aug_run(flip_h = TRUE, flip_v = TRUE)
+))
+```
+
+**Rotation.** `rotate = TRUE` samples an angle from `rotate_range`; a single number
+rotates by exactly that angle, and a vector such as `c(0, 90, 180, 270)` samples one of
+its values. Multiples of 90° keep the canvas and the boxes exact. Any other angle enlarges
+the canvas so that no pixel is lost, fills the exposed corners with `bg_col`, and replaces
+each box by the upright box that encloses the rotated one, which is slightly larger
+than the object. For axis-aligned boxes, prefer multiples of 90° or angles within ±30°;
+oriented boxes (OBB) and polygons rotate without that loss.
+
+```{r}
+#| label: fig-augment-rotate
+#| fig-cap: "Rotation by a fixed angle. Non-right angles enlarge the canvas and fill the corners with `bg_col`."
+#| fig-width: 10
+#| fig-height: 2.3
+aug_panel(list(
+  "rotate_range = c(15, 15)" = aug_run(rotate = TRUE, rotate_range = c(15, 15)),
+  "rotate_range = c(45, 45)" = aug_run(rotate = TRUE, rotate_range = c(45, 45)),
+  "45°, bg_col = \"black\""  = aug_run(rotate = TRUE, rotate_range = c(45, 45), bg_col = "black"),
+  "rotate = 90"              = aug_run(rotate = 90),
+  "rotate = 180"             = aug_run(rotate = 180)
+))
+```
+
+**Perspective.** `perspective = TRUE` simulates a camera tilted about the horizontal axis
+(`perspective_x`, pitch), the vertical axis (`perspective_y`, yaw) and the optical axis
+(`perspective_z`, roll), plus a small zoom (`perspective_scale`). A positive range such as
+`c(15, 30)` samples a magnitude in it and a random sign. This is the operator that best
+reproduces hand-held capture, where the camera is rarely parallel to the canopy.
+
+```{r}
+#| label: fig-augment-perspective
+#| fig-cap: "Perspective warp: pitch, yaw and roll applied one at a time, and all three together."
+#| fig-width: 10
+#| fig-height: 2.3
+p0 <- list(perspective = TRUE, perspective_x = 0, perspective_y = 0, perspective_z = 0)
+aug_panel(list(
+  "perspective_x = 30 (pitch)" = do.call(aug_run, modifyList(p0, list(perspective_x = 30))),
+  "perspective_y = 30 (yaw)"   = do.call(aug_run, modifyList(p0, list(perspective_y = 30))),
+  "perspective_z = 20 (roll)"  = do.call(aug_run, modifyList(p0, list(perspective_z = 20))),
+  "x, y, z = 25"               = aug_run(perspective = TRUE, perspective_x = 25,
+                                         perspective_y = 25, perspective_z = 25)
+))
+```
+
+**Scale.** `scale` zooms the content while keeping the image size, as the `scale`
+hyper-parameter of Ultralytics. A factor below 1 shrinks the photo and pastes it at a
+random position on a `bg_col` canvas, so objects look farther away; a factor above 1
+enlarges it and crops a random window, so objects look closer and those cut by the
+window are dropped when less than `scale_min_area` of them remains. A single number
+`s` follows the Ultralytics convention, a factor between `1 - s` and `1 + s`.
+
+```{r}
+#| label: fig-augment-scale
+#| fig-cap: "Zoom out (factor below 1) and zoom in (factor above 1). Boxes cut by the window are trimmed or dropped."
+#| fig-width: 10
+#| fig-height: 2.3
+aug_panel(list(
+  "scale_range = c(0.5, 0.5)"  = aug_run(scale = TRUE, scale_range = c(0.5, 0.5)),
+  "0.75, bg_col = \"grey45\""  = aug_run(scale = TRUE, scale_range = c(0.75, 0.75), bg_col = "grey45"),
+  "scale_range = c(1.3, 1.3)"  = aug_run(scale = TRUE, scale_range = c(1.3, 1.3)),
+  "scale_range = c(1.8, 1.8)"  = aug_run(scale = TRUE, scale_range = c(1.8, 1.8))
+))
+```
+
+**Shear.** `shear` slants the image along x (`shear_x`) or y (`shear_y`) while keeping
+parallel lines parallel. It imitates the distortion of a rolling shutter on a moving
+vehicle or drone and the slant of rows photographed at an angle.
+
+```{r}
+#| label: fig-augment-shear
+#| fig-cap: "Shear along x and along y, at two angles."
+#| fig-width: 10
+#| fig-height: 2.3
+aug_panel(list(
+  "shear_x = 10"  = aug_run(shear = TRUE, shear_x = c(10, 10), shear_y = c(0, 0)),
+  "shear_x = 25"  = aug_run(shear = TRUE, shear_x = c(25, 25), shear_y = c(0, 0)),
+  "shear_y = 10"  = aug_run(shear = TRUE, shear_x = c(0, 0), shear_y = c(10, 10)),
+  "shear_y = 25"  = aug_run(shear = TRUE, shear_x = c(0, 0), shear_y = c(25, 25))
+))
+```
+
+### Photometric operators {#sec-augment-photometric}
+
+Photometric operators change colour and texture but not position, so the boxes are
+copied unchanged. They are where most of the gain lies for field imagery, because
+illumination is the variable that changes most between capture sessions and the one a
+small dataset covers worst.
+
+**Brightness and contrast.** `brightness` multiplies the intensities by a factor from
+`brightness_range` (below 1 darkens, above 1 brightens). `contrast` applies adaptive
+histogram equalization (`image_contrast()`) with a clip limit from `contrast_range`:
+larger limits enhance local contrast more strongly, which imitates haze-free midday
+light and different sensor responses.
+
+```{r}
+#| label: fig-augment-light
+#| fig-cap: "Brightness factors from shade to strong sun, and local contrast at two clip limits."
+#| fig-width: 10
+#| fig-height: 2.3
+aug_panel(list(
+  "brightness = 0.5"    = aug_run(brightness = TRUE, brightness_range = c(0.5, 0.5)),
+  "brightness = 0.75"   = aug_run(brightness = TRUE, brightness_range = c(0.75, 0.75)),
+  "brightness = 1.3"    = aug_run(brightness = TRUE, brightness_range = c(1.3, 1.3)),
+  "contrast = 1.5"      = aug_run(contrast = TRUE, contrast_range = c(1.5, 1.5)),
+  "contrast = 3"        = aug_run(contrast = TRUE, contrast_range = c(3, 3))
+))
+```
+
+**Noise and blur.** `noise` adds Gaussian noise with a standard deviation from
+`noise_sd` (intensities in 0–1), as in high-ISO photographs taken in low light. `blur`
+applies a Gaussian filter with `blur_sigma` pixels, as in motion and defocus. The
+panels are zoomed on the capsules because both effects are invisible at full-frame
+size, which is exactly the scale at which a detector sees them. Keep both mild:
+strong blur erases the boundaries that separate touching capsules.
+
+```{r}
+#| label: fig-augment-noise
+#| fig-cap: "Gaussian noise and Gaussian blur at increasing strength (zoomed detail of the same region)."
+#| fig-width: 10
+#| fig-height: 1.95
+aug_panel(list(
+  "noise_sd = 0.03" = aug_run(noise = TRUE, noise_sd = c(0.03, 0.03)),
+  "noise_sd = 0.10" = aug_run(noise = TRUE, noise_sd = c(0.10, 0.10)),
+  "blur_sigma = 1"  = aug_run(blur = TRUE, blur_sigma = c(1, 1)),
+  "blur_sigma = 2"  = aug_run(blur = TRUE, blur_sigma = c(2, 2)),
+  "blur_sigma = 4"  = aug_run(blur = TRUE, blur_sigma = c(4, 4))
+), zoom = c(0.33, 0.63, 0.38, 0.68))
+```
+
+**Channel swap.** `bgr` swaps the red and blue channels (a number is the probability per
+image). It is not a realistic photograph; it teaches the model not to rely on hue alone
+and protects against images read with the wrong channel order by another tool.
+
+```{r}
+#| label: fig-augment-bgr
+#| fig-cap: "RGB to BGR channel swap."
+#| fig-width: 5
+#| fig-height: 2.75
+aug_panel(list("bgr = 1" = aug_run(bgr = 1)))
+```
+
+### Occlusion: cutout {#sec-augment-cutout}
+
+`cutout` erases rectangles. With `cutout_target = "object"` they are placed on the
+annotated objects: `cutout_n` rectangles per object, each `cutout_size` of the object's
+width and height, anchored at a corner of the box (`cutout_pos = "corner"`, the realistic
+case of a capsule partly hidden by a leaf) or anywhere inside it (`"random"`). With
+`cutout_target = "image"` they are scattered over the whole frame. `cutout_fill` sets
+the content: the image mean (default), a colour, or `"noise"`. The labels are kept, since
+a partly hidden capsule is still a capsule; this is what forces the model to recognise
+objects from fragments.
+
+```{r}
+#| label: fig-augment-cutout
+#| fig-cap: "Cutout on the objects (zoomed detail) with different sizes, positions and fills."
+#| fig-width: 10
+#| fig-height: 2.75
+z <- c(0.33, 0.63, 0.38, 0.68)
+aug_panel(list(
+  "object, size 0.4-0.6"       = aug_run(cutout = TRUE),
+  "object, size 0.7, black"    = aug_run(cutout = TRUE, cutout_n = 1, cutout_size = c(0.7, 0.7),
+                                         cutout_fill = "black"),
+  "object, random, noise"      = aug_run(cutout = TRUE, cutout_pos = "random", cutout_fill = "noise")
+), zoom = z)
+```
+
+```{r}
+#| label: fig-augment-cutout-image
+#| fig-cap: "Cutout on the whole image (`cutout_target = \"image\"`): rectangles of 10–25% of the frame."
+#| fig-width: 7.5
+#| fig-height: 2.75
+aug_panel(list(
+  "image, mean fill" = aug_run(cutout = TRUE, cutout_target = "image", cutout_n = c(3, 3),
+                               cutout_size = c(0.10, 0.25)),
+  "image, noise fill" = aug_run(cutout = TRUE, cutout_target = "image", cutout_n = c(3, 3),
+                                cutout_size = c(0.10, 0.25), cutout_fill = "noise")
+))
+```
+
+### Composition of several images {#sec-augment-composition}
+
+These operators draw on other photos of the training split, so their effect depends on
+the diversity of the dataset; here the four photos include a capsule sample on a pink
+cloth, which makes the composition easy to see.
+
+**Mosaic.** `mosaic` joins four images in a 2 × 2 grid with `mosaic_overlap` between the
+tiles. `mosaic_crop` sets which part of each photo is used (`"quadrant"`, `"random"` or
+`"center"`) and `mosaic_blend` how the seams are joined (`"overlay"`, `"feather"` or
+`"none"`). One image then holds the objects and backgrounds of four, which raises
+object density and context diversity per training step.
+
+```{r}
+#| label: fig-augment-mosaic
+#| fig-cap: "Mosaic of four photos with different crops and seam blending."
+#| fig-width: 10
+#| fig-height: 2.3
+m <- function(...) aug_run(mosaic = 1, photos = aug_all, ...)
+aug_panel(list(
+  "quadrant, overlay" = m(mosaic_crop = "quadrant", mosaic_blend = "overlay"),
+  "random, none"      = m(mosaic_crop = "random", mosaic_blend = "none"),
+  "center, feather"   = m(mosaic_crop = "center", mosaic_blend = "feather"),
+  "overlap = 0.4"     = m(mosaic_overlap = 0.4, mosaic_blend = "feather")
+))
+```
+
+**MixUp and CutMix.** `mixup` blends two whole images with a weight drawn from a
+Beta(`mixup_alpha`, `mixup_alpha`) distribution (or a fixed `mixup_ratio`) and keeps the
+labels of both. `cutmix` pastes a rectangle of `cutmix_size` from a second image: the
+objects it covers in the base image are trimmed or dropped, and the objects it brings
+are clipped to the patch.
+
+```{r}
+#| label: fig-augment-mix
+#| fig-cap: "MixUp at two mixing weights and CutMix at two patch sizes. Labels follow both images."
+#| fig-width: 10
+#| fig-height: 2.3
+aug_panel(list(
+  "mixup_ratio = 0.3"       = aug_run(mixup = 1, mixup_ratio = c(0.3, 0.3), photos = aug_all),
+  "mixup_ratio = 0.5"       = aug_run(mixup = 1, mixup_ratio = c(0.5, 0.5), photos = aug_all),
+  "cutmix_size = 0.3"       = aug_run(cutmix = 1, cutmix_size = c(0.3, 0.3), photos = aug_all),
+  "cutmix_size = 0.6"       = aug_run(cutmix = 1, cutmix_size = c(0.6, 0.6), photos = aug_all)
+))
+```
+
+### Breaking context shortcuts {#sec-augment-context}
+
+A detector trained on a few photos can learn *where* objects usually are, or *what
+background* they usually sit on, instead of what they look like. Two operators
+attack those shortcuts.
+
+**Permutation.** `permute` cuts the cluster of annotated objects and moves it to another
+part of the frame (`permute_pos`), filling the vacated area from the surrounding
+background (`permute_fill`: `"border_slices"`, `"mean"`, `"blur"` or `"noise"`). The boxes
+move with the objects. `yolo_dataset_permute()` exposes the same operator on its own.
+
+```{r}
+#| label: fig-augment-permute
+#| fig-cap: "Object permutation to different positions and with different fills of the vacated area."
+#| fig-width: 10
+#| fig-height: 2.3
+pm <- function(...) aug_run(permute = TRUE, permute_prob = 1, ...)
+aug_panel(list(
+  "left, border_slices" = pm(permute_pos = "left"),
+  "right, mean"         = pm(permute_pos = "right", permute_fill = "mean"),
+  "top, blur"           = pm(permute_pos = "top", permute_fill = "blur"),
+  "corner, noise"       = pm(permute_pos = "corner", permute_fill = "noise")
+))
+```
+
+**Scrambled backgrounds.** `scramble_background` adds *negative* images — photos with
+no objects — made by cutting a training photo into a grid and shuffling it
+(`scramble_mode = "grid"`), swapping blocks (`"block_swap"`) or shuffling pixels
+(`"pixel"`). By default the pixels inside each tile are also shuffled
+(`shuffle_pixels = TRUE`), which keeps the colours of the background and removes every
+shape; with `shuffle_pixels = FALSE` the tiles keep their texture. No object survives,
+so the label file is empty. They teach the model that soil and straw are not
+capsules, complementing the real and synthetic backgrounds of @sec-background. A number
+gives the proportion of negatives to add (`scramble_background = 0.05` adds 5%), and
+`yolo_dataset_scramble()` does the same on its own.
+
+```{r}
+#| label: fig-augment-scramble
+#| fig-cap: "Negative images made from the same photo by the three scrambling modes; by default the pixels inside each tile are shuffled too (`shuffle_pixels = TRUE`). Their label files are empty."
+#| fig-width: 10
+#| fig-height: 2.3
+aug_panel(list(
+  "grid 8 x 8"     = aug_scramble(mode = "grid", grid = c(8, 8)),
+  "grid 4 x 4, tiles kept" = aug_scramble(mode = "grid", grid = c(4, 4), shuffle_pixels = FALSE),
+  "block_swap"     = aug_scramble(mode = "block_swap", grid = c(10, 10)),
+  "pixel"          = aug_scramble(mode = "pixel")
+))
+```
+
+### Consolidating everything in `yolo_dataset_augment()` {#sec-augment-consolidate}
+
+In practice the operators are combined in one call. For every copy of every original
+training image, `yolo_dataset_augment()` draws how many operators to apply (`max_ops`,
+here between one and three), draws which ones among those switched on, and draws a
+value for each from its range. The operators applied are recorded in the file name
+(`img_803_aug1_rot_bright.jpg`), so every augmented image can be traced. Only the
+training split is augmented; validation and test stay pristine, and images already
+augmented are skipped, so running the function twice does not augment augmentations.
+`total_imgs` sets the final size of the training split, `copies` the number of variants
+per image, and `prop` or `n` a random subset of images to augment.
+`yolo_dataset_augment_undo()` removes every augmented image and returns the dataset to
+its original state.
+
+The call below is a configuration for the flax capsule photographs (the call of the case
+study is in @sec-case-hardening). Each operator is justified by a source of variation in the field photographs: camera
+orientation (rotation, flips), hand-held capture (perspective), distance to the canopy
+(scale), sun and shade (brightness, contrast), low light (noise), slight defocus (mild
+blur), leaves and stems covering capsules (cutout on objects), and backgrounds that
+could be learned as shortcuts (scrambled negatives).
+
 ```{r}
 #| label: dataset-augment
 #| eval: false
-
 yolo_dataset_augment(
-  data        = "dataset_capsules_tiled",
-  total_imgs  = 1200,              # expand to this many training images
-  rotate      = TRUE,
-  rotate_range = c(-45, 45),
-  perspective = TRUE,
-  brightness  = TRUE,
-  brightness_range = c(0.6, 1.2),
-  contrast    = TRUE,
-  noise       = TRUE,
-  noise_sd    = c(0.05, 0.10),
-  blur        = TRUE,
-  blur_sigma  = c(1, 3),
-  cutout      = TRUE,
-  cutout_target = "object",
-  mosaic      = TRUE,
-  mosaic_prob = 0.5,
-  max_ops     = c(1, 3),           # operators combined per output image
-  quality     = 90,
-  seed        = 42,
-  as_job      = TRUE
+  data             = "dataset_capsules_tiled",
+  total_imgs       = 1200,              # final size of the training split
+  # geometry
+  rotate           = TRUE,  rotate_range = c(-30, 30),
+  flip_h           = TRUE,  flip_v = TRUE,
+  perspective      = TRUE,  perspective_x = c(10, 25), perspective_y = c(10, 25),
+  perspective_z    = c(0, 10),
+  scale            = TRUE,  scale_range = c(0.7, 1.3),
+  # light and sensor
+  brightness       = TRUE,  brightness_range = c(0.6, 1.25),
+  contrast         = TRUE,  contrast_range = c(1, 2.5),
+  noise            = TRUE,  noise_sd = c(0.02, 0.06),
+  blur             = TRUE,  blur_sigma = c(0.5, 1.5),
+  # occlusion and context
+  cutout           = TRUE,  cutout_target = "object", cutout_pos = "corner",
+  mosaic           = 0.3,                # 30% of the copies are mosaics
+  scramble_background = 0.05,            # plus 5% negative images
+  max_ops          = c(1, 3),            # operators combined per copy
+  quality          = 90,
+  seed             = 42,
+  as_job           = TRUE                # RStudio background job
 )
 ```
 
-: Augmentation operators. All geometric operators recompute annotation coordinates; all are disabled by default except `rotate`. {#tbl-augment}
+@fig-augment-combined shows what such a call produces from one photo: each copy
+combines a different set of operators with different values.
 
-| Operator | Controls | Phenotyping rationale |
-|:---|:---|:---|
-| Rotation | `rotate`, `rotate_range` | Camera orientation varies between operators and sessions |
-| Horizontal / vertical flip | `flip_h`, `flip_v` | Valid when the target has no biological handedness; **not** valid for directional traits such as leaf insertion angle or gravitropic response |
-| Perspective | `perspective`, `perspective_x/y/z`, `perspective_scale` | Oblique hand-held capture and varying camera height |
-| Brightness | `brightness`, `brightness_range` | Sun, cloud, and shade variation |
-| Contrast | `contrast`, `contrast_range` | Haze, exposure differences, sensor response |
-| Noise | `noise`, `noise_sd` | High-ISO capture under low light |
-| Blur | `blur`, `blur_sigma` | Motion blur and partial defocus |
-| Cutout | `cutout`, `cutout_target`, `cutout_pos`, `cutout_n`, `cutout_size`, `cutout_fill` | Occlusion by leaves, stems, or equipment |
-| Mosaic | `mosaic`, `mosaic_prob`, `mosaic_overlap`, `mosaic_crop`, `mosaic_blend`, `mosaic_min_area` | Composites several images, increasing object density and context diversity per sample |
-| Background scramble | `scramble_background`, `scramble_prop`, `scramble_grid`, `scramble_mode` | Decorrelates target from background texture, reducing reliance on background cues |
-| Permutation | `permute`, `permute_prob`, `permute_pos`, `permute_fill`, `permute_margin` | Relocates annotated objects within the frame, breaking spurious position–class associations |
+```{r}
+#| label: fig-augment-combined
+#| fig-cap: "Eight copies of the same photo produced by one call of `yolo_dataset_augment()` with the operators of the flax detector and `max_ops = c(1, 3)`. The titles are the operators applied, read from the file names."
+#| fig-width: 10
+#| fig-height: 5.4
+tmp <- aug_copy("img_803")
+yolo_dataset_augment(
+  tmp, copies = 8, verbose = FALSE, progress = FALSE, seed = 7,
+  rotate = TRUE, rotate_range = c(-30, 30), flip_h = TRUE, flip_v = TRUE,
+  perspective = TRUE, perspective_x = c(10, 25), perspective_y = c(10, 25),
+  perspective_z = c(0, 10), scale = TRUE, scale_range = c(0.7, 1.3),
+  brightness = TRUE, brightness_range = c(0.6, 1.25),
+  contrast = TRUE, contrast_range = c(1, 2.5),
+  noise = TRUE, noise_sd = c(0.02, 0.06), blur = TRUE, blur_sigma = c(0.5, 1.5),
+  cutout = TRUE, max_ops = c(1, 3)
+)
+outs <- sort(list.files(file.path(tmp, "images/train"), "_aug", full.names = TRUE))
+copies <- lapply(outs, function(f)
+  aug_read(f, sub("\\.jpg$", ".txt", sub("/images/", "/labels/", f))))
+names(copies) <- vapply(basename(outs), aug_ops_title, "")
+aug_panel(copies, original = FALSE, ncol = 4)
+unlink(tmp, recursive = TRUE)
+```
 
-`max_ops` sets how many operators are composed per output image; combining one to three
-is usually a better trade-off than applying all of them, which produces images far
-outside the real imaging distribution and can reduce accuracy on genuine data. Two
-cautions: flips must be justified biologically, and aggressive blur destroys exactly
-the fine boundaries that fine-structure phenotyping depends on.
+@tbl-augment summarizes the operators. All geometric operators recompute the
+annotations (boxes, oriented boxes, polygons and keypoints); all are off by default
+except `rotate`.
 
-`yolo_dataset_permute()` exposes the permutation operator independently, which is
-useful for generating controlled positional variation from a small source set.
+: Augmentation operators of `yolo_dataset_augment()`, the arguments that control them, the figure that shows them, and the source of variation each one imitates. {#tbl-augment}
+
+| Operator | Controls | Shown in | Phenotyping rationale |
+|:---|:---|:---|:---|
+| Horizontal / vertical flip | `flip_h`, `flip_v` | @fig-augment-flip | Valid when the target has no biological handedness; **not** valid for directional traits such as leaf insertion angle or gravitropic response |
+| Rotation | `rotate`, `rotate_range`, `bg_col` | @fig-augment-rotate | Camera orientation varies between operators and sessions |
+| Perspective | `perspective`, `perspective_x/y/z`, `perspective_scale` | @fig-augment-perspective | Oblique hand-held capture and varying camera height |
+| Scale (zoom) | `scale`, `scale_range`, `scale_min_area` | @fig-augment-scale | Distance between camera and objects; objects at other sizes |
+| Shear | `shear`, `shear_x`, `shear_y`, `shear_min_area` | @fig-augment-shear | Rolling-shutter distortion from vehicles and drones; slanted rows |
+| Brightness | `brightness`, `brightness_range` | @fig-augment-light | Sun, cloud, and shade variation |
+| Contrast | `contrast`, `contrast_range` | @fig-augment-light | Haze, exposure differences, sensor response |
+| Noise | `noise`, `noise_sd` | @fig-augment-noise | High-ISO capture under low light |
+| Blur | `blur`, `blur_sigma` | @fig-augment-noise | Motion blur and partial defocus |
+| Channel swap | `bgr` | @fig-augment-bgr | Reduces reliance on hue; robustness to channel-order errors |
+| Cutout | `cutout`, `cutout_target`, `cutout_pos`, `cutout_n`, `cutout_size`, `cutout_fill` | @fig-augment-cutout, @fig-augment-cutout-image | Occlusion by leaves, stems, or equipment |
+| Mosaic | `mosaic`, `mosaic_prob`, `mosaic_overlap`, `mosaic_crop`, `mosaic_blend`, `mosaic_min_area` | @fig-augment-mosaic | More objects and contexts per image; dense scenes |
+| MixUp | `mixup`, `mixup_prob`, `mixup_alpha`, `mixup_ratio` | @fig-augment-mix | Regularization; overlapping and semi-transparent objects |
+| CutMix | `cutmix`, `cutmix_prob`, `cutmix_size`, `cutmix_min_area` | @fig-augment-mix | Partial objects at patch edges; context mixing |
+| Permutation | `permute`, `permute_prob`, `permute_pos`, `permute_fill`, `permute_margin` | @fig-augment-permute | Breaks spurious associations between position and class (center bias) |
+| Background scramble | `scramble_background`, `scramble_prop`, `scramble_grid`, `scramble_mode` | @fig-augment-scramble | Negative images that keep background texture without objects |
+
+Three rules keep augmentation useful rather than harmful. First, **combine few
+operators per image**: `max_ops = c(1, 3)` is usually a better trade-off than applying all
+of them, which produces images far outside the real imaging distribution and can reduce
+accuracy on genuine data. Second, **justify each operator** by a source of variation the
+test images will contain; an operator that imitates nothing in the field (strong blur
+for sharp tripod photos, flips for directional traits) adds training time and can
+destroy exactly the fine boundaries that fine-structure phenotyping depends on.
+Third, **inspect before training**: look at a sample of augmented images with their
+labels (`yolo_dataset_preview()` or `yolo_dataset_report()`), as in the panels of this
+section, and keep the validation and test splits untouched so that the benefit of
+augmentation is measured on real photographs.
 
 ## Converting detection datasets to segmentation {#sec-detect-to-segment}
 

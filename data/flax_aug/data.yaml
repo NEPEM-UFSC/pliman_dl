@@ -1,0 +1,6 @@
+# Four flax photos (800 px) from the reviewed flax capsule dataset, used in the augmentation examples
+train: images/train
+val: images/train
+task: detect
+names:
+  0: capsule
