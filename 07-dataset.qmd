@@ -61,7 +61,7 @@ so that a model trained on tiles sees objects at the scale it will meet when dep
 In the first stratum (sources), a dataset can start from unlabeled images (one image, a list or a
 whole folder), whether field or laboratory photographs read with `image_import()`,
 crops of a drone orthomosaic (`mosaic_crop()`) or frames sampled from a video
-(`video_to_frames()`), or from existing annotations: CSV tables, COCO and Pascal VOC files are
+(`video_split()`), or from existing annotations: CSV tables, COCO and Pascal VOC files are
 converted with `yolo_dataset_convert()`, exports of the Ultralytics platform are
 imported with `yolo_dataset_from_ndjson()`, folders of images grouped by class
 become a classification dataset with `yolo_dataset_classify()`, and archives
@@ -82,7 +82,7 @@ prototype from three to five clicked examples, and `yolo_dataset_autolabel()`
 applies it to a whole folder, writing labels, splits and preview images in one pass.
 Keypoints for pose models are labeled with `yolo_dataset_label_pose()`, which
 draws the bounding box from the clicked points, and an existing detection dataset is
-upgraded to instance segmentation by `yolo_dataset_to_segment()`, which uses
+upgraded to instance segmentation by `yolo_dataset_detect_to_segment()`, which uses
 each box as a prompt for SAM 2.1. Whatever the source, the labels are checked in
 `yolo_dataset_review()`: the user clicks false positives to remove them, draws
 missed objects, relabels an image or appends detections from a model or a text prompt,
@@ -121,7 +121,7 @@ the training split only, recomputing every box and polygon. Negative images, whi
 contain none of the target objects and are recommended to reduce false positives, are
 added from real backgrounds (`yolo_dataset_add_background()`), generated as one
 of 20 synthetic scenes such as crop rows, soil, straw or a laboratory bench
-(`yolo_background_synth()`), or obtained by scrambling tiles of the dataset's own
+(`yolo_dataset_synth_background()`), or obtained by scrambling tiles of the dataset's own
 images (`yolo_dataset_scramble()`). Each of these steps writes files with a
 recognisable suffix and has a matching `*_clean()` or `*_undo()` function,
 so that the dataset can always be returned to its original state. Before training,
@@ -294,7 +294,7 @@ train/validation/test partitions, and optionally exports visual review overlays.
 
 # INTERACTIVE few-shot bootstrap from 10 unannotated field photographs
 
-dataset_capsules <- yolo_dataset_export(
+dataset_logs <- yolo_dataset_export(
   img           = "logs_ds",
   class_names   = "log",
   task          = "detect",            # or "segment" for polygons
@@ -382,8 +382,9 @@ object, the higher-scoring instance is kept), and exemplar boxes as a data frame
 #| label: sam3-segment
 #| eval: false
 
-farm <- image_import(get_data("farm.jpg"))
-seg  <- image_segment_dl(farm, model = "sam3", prompt = "airplane, car, person")
+farm <- image_import("data/farm.jpg")
+seg  <- image_segment_dl(farm, model = "sam3", prompt = "airplane, car, person",
+                         plot = FALSE)
 overlay_mask(seg, add = FALSE, alpha = 0.5)
 
 # Exemplar boxes c(xmin, ymin, xmax, ymax), drawn or double-clicked interactively
@@ -907,13 +908,13 @@ direction of gravitropic growth or text on a label do.
 ```{r}
 #| label: fig-augment-flip
 #| fig-cap: "Horizontal and vertical flips. Boxes are mirrored with the image."
-#| fig-width: 10
-#| fig-height: 2.75
+#| fig-width: 7.5
+#| fig-height: 7.8
 aug_panel(list(
   "flip_h = TRUE"            = aug_run(flip_h = TRUE),
   "flip_v = TRUE"            = aug_run(flip_v = TRUE),
   "flip_h + flip_v"          = aug_run(flip_h = TRUE, flip_v = TRUE)
-))
+), ncol = 2)
 ```
 
 **Rotation.** `rotate = TRUE` samples an angle from `rotate_range`; a single number
@@ -928,7 +929,7 @@ oriented boxes (OBB) and polygons rotate without that loss.
 #| label: fig-augment-rotate
 #| fig-cap: "Rotation by a fixed angle. Non-right angles enlarge the canvas and fill the corners with `bg_col`."
 #| fig-width: 10
-#| fig-height: 2.3
+#| fig-height: 7.2
 aug_panel(list(
   "rotate_range = c(15, 15)" = aug_run(rotate = TRUE, rotate_range = c(15, 15)),
   "rotate_range = c(45, 45)" = aug_run(rotate = TRUE, rotate_range = c(45, 45)),
@@ -948,7 +949,7 @@ reproduces hand-held capture, where the camera is rarely parallel to the canopy.
 #| label: fig-augment-perspective
 #| fig-cap: "Perspective warp: pitch (tilt about the horizontal axis: the top and bottom edges change width), yaw (tilt about the vertical axis: the left and right edges change height) and roll (rotation in the image plane), one at a time and all three together. A positive value is applied with a random sign."
 #| fig-width: 10
-#| fig-height: 2.3
+#| fig-height: 7.2
 p0 <- list(perspective = TRUE, perspective_x = 0, perspective_y = 0, perspective_z = 0)
 aug_panel(list(
   "perspective_x = 30 (pitch, ±)" = do.call(aug_run, modifyList(p0, list(perspective_x = 30))),
@@ -970,7 +971,7 @@ window are dropped when less than `scale_min_area` of them remains. A single num
 #| label: fig-augment-scale
 #| fig-cap: "Zoom out (factor below 1) and zoom in (factor above 1). Boxes cut by the window are trimmed or dropped."
 #| fig-width: 10
-#| fig-height: 2.3
+#| fig-height: 7.2
 aug_panel(list(
   "scale_range = c(0.5, 0.5)"  = aug_run(scale = TRUE, scale_range = c(0.5, 0.5)),
   "0.75, bg_col = \"grey45\""  = aug_run(scale = TRUE, scale_range = c(0.75, 0.75), bg_col = "grey45"),
@@ -987,7 +988,7 @@ vehicle or drone and the slant of rows photographed at an angle.
 #| label: fig-augment-shear
 #| fig-cap: "Shear along x and along y, at two angles."
 #| fig-width: 10
-#| fig-height: 2.3
+#| fig-height: 7.2
 aug_panel(list(
   "shear_x = 10"  = aug_run(shear = TRUE, shear_x = c(10, 10), shear_y = c(0, 0)),
   "shear_x = 25"  = aug_run(shear = TRUE, shear_x = c(25, 25), shear_y = c(0, 0)),
@@ -1013,7 +1014,7 @@ light and different sensor responses.
 #| label: fig-augment-light
 #| fig-cap: "Brightness factors from shade to strong sun, and local contrast at two clip limits."
 #| fig-width: 10
-#| fig-height: 2.3
+#| fig-height: 7.2
 aug_panel(list(
   "brightness = 0.5"    = aug_run(brightness = TRUE, brightness_range = c(0.5, 0.5)),
   "brightness = 0.75"   = aug_run(brightness = TRUE, brightness_range = c(0.75, 0.75)),
@@ -1034,7 +1035,7 @@ strong blur erases the boundaries that separate touching capsules.
 #| label: fig-augment-noise
 #| fig-cap: "Gaussian noise and Gaussian blur at increasing strength (zoomed detail of the same region)."
 #| fig-width: 10
-#| fig-height: 1.95
+#| fig-height: 7.2
 aug_panel(list(
   "noise_sd = 0.03" = aug_run(noise = TRUE, noise_sd = c(0.03, 0.03)),
   "noise_sd = 0.10" = aug_run(noise = TRUE, noise_sd = c(0.10, 0.10)),
@@ -1051,8 +1052,8 @@ and protects against images read with the wrong channel order by another tool.
 ```{r}
 #| label: fig-augment-bgr
 #| fig-cap: "RGB to BGR channel swap."
-#| fig-width: 5
-#| fig-height: 2.75
+#| fig-width: 7.0
+#| fig-height: 3.8
 aug_panel(list("bgr = 1" = aug_run(bgr = 1)))
 ```
 
@@ -1070,22 +1071,22 @@ objects from fragments.
 ```{r}
 #| label: fig-augment-cutout
 #| fig-cap: "Cutout on the objects (zoomed detail) with different sizes, positions and fills."
-#| fig-width: 10
-#| fig-height: 2.75
+#| fig-width: 7.5
+#| fig-height: 7.8
 z <- c(0.28, 0.68, 0.30, 0.70)
 aug_panel(list(
   "object, size 0.4-0.6"       = aug_run(cutout = TRUE),
   "object, size 0.7, black"    = aug_run(cutout = TRUE, cutout_n = 1, cutout_size = c(0.7, 0.7),
                                          cutout_fill = "black"),
   "object, random, noise"      = aug_run(cutout = TRUE, cutout_pos = "random", cutout_fill = "noise")
-), zoom = z)
+), ncol = 2, zoom = z)
 ```
 
 ```{r}
 #| label: fig-augment-cutout-image
 #| fig-cap: "Cutout on the whole image (`cutout_target = \"image\"`): rectangles of 10–25% of the frame."
-#| fig-width: 7.5
-#| fig-height: 2.75
+#| fig-width: 10
+#| fig-height: 3.7
 aug_panel(list(
   "image, mean fill" = aug_run(cutout = TRUE, cutout_target = "image", cutout_n = c(3, 3),
                                cutout_size = c(0.10, 0.25)),
@@ -1103,20 +1104,28 @@ cloth, which makes the composition easy to see.
 **Mosaic.** `mosaic` joins four images in a 2 × 2 grid with `mosaic_overlap` between the
 tiles. `mosaic_crop` sets which part of each photo is used (`"quadrant"`, `"random"` or
 `"center"`) and `mosaic_blend` how the seams are joined (`"overlay"`, `"feather"` or
-`"none"`). One image then holds the objects and backgrounds of four, which raises
-object density and context diversity per training step.
+`"none"`). With `"feather"`, `mosaic_feather_prop` sets the share of the overlap zone
+over which the tiles are cross-faded, centred on the seam. The default, 0.5, fades over
+the central half and leaves each tile intact on either side; 1 fades across the whole
+zone, so objects near the edges of the overlap appear semi-transparent, and an object
+is kept as a label only where its tile is at least 15% opaque (`min_alpha` in
+`image_mosaic()`). One image
+then holds the objects and backgrounds of four, which raises object density and context
+diversity per training step.
 
 ```{r}
 #| label: fig-augment-mosaic
-#| fig-cap: "Mosaic of four photos with different crops and seam blending."
+#| fig-cap: "Mosaic of four photos with different crops and seam blending. The last two panels use a wide overlap to show the feather band: the default `mosaic_feather_prop = 0.5` and the whole-zone fade (1)."
 #| fig-width: 10
-#| fig-height: 2.3
+#| fig-height: 7.2
 m <- function(...) aug_run(mosaic = 1, photos = aug_all, ...)
 aug_panel(list(
   "quadrant, overlay" = m(mosaic_crop = "quadrant", mosaic_blend = "overlay"),
   "random, none"      = m(mosaic_crop = "random", mosaic_blend = "none"),
   "center, feather"   = m(mosaic_crop = "center", mosaic_blend = "feather"),
-  "overlap = 0.4"     = m(mosaic_overlap = 0.4, mosaic_blend = "feather")
+  "overlap 0.4, prop 0.5" = m(mosaic_overlap = 0.4, mosaic_blend = "feather"),
+  "overlap 0.4, prop 1"   = m(mosaic_overlap = 0.4, mosaic_blend = "feather",
+                              mosaic_feather_prop = 1)
 ))
 ```
 
@@ -1130,7 +1139,7 @@ are clipped to the patch.
 #| label: fig-augment-mix
 #| fig-cap: "MixUp at two mixing weights and CutMix at two patch sizes. Labels follow both images."
 #| fig-width: 10
-#| fig-height: 2.3
+#| fig-height: 7.2
 aug_panel(list(
   "mixup_ratio = 0.3"       = aug_run(mixup = 1, mixup_ratio = c(0.3, 0.3), photos = aug_all),
   "mixup_ratio = 0.5"       = aug_run(mixup = 1, mixup_ratio = c(0.5, 0.5), photos = aug_all),
@@ -1154,7 +1163,7 @@ move with the objects. `yolo_dataset_permute()` exposes the same operator on its
 #| label: fig-augment-permute
 #| fig-cap: "Object permutation to different positions and with different fills of the vacated area."
 #| fig-width: 10
-#| fig-height: 2.3
+#| fig-height: 7.2
 pm <- function(...) aug_run(permute = TRUE, permute_prob = 1, ...)
 aug_panel(list(
   "left, border_slices" = pm(permute_pos = "left"),
@@ -1179,7 +1188,7 @@ gives the proportion of negatives to add (`scramble_background = 0.05` adds 5%),
 #| label: fig-augment-scramble
 #| fig-cap: "Negative images made from the same photo by the three scrambling modes; by default the pixels inside each tile are shuffled too (`shuffle_pixels = TRUE`). Their label files are empty."
 #| fig-width: 10
-#| fig-height: 2.3
+#| fig-height: 7.2
 aug_panel(list(
   "grid 8 x 8"     = aug_scramble(mode = "grid", grid = c(8, 8)),
   "grid 4 x 4, tiles kept" = aug_scramble(mode = "grid", grid = c(4, 4), shuffle_pixels = FALSE),
@@ -1244,7 +1253,7 @@ combines a different set of operators with different values.
 #| label: fig-augment-combined
 #| fig-cap: "Eight copies of the same photo produced by one call of `yolo_dataset_augment()` with the operators of the flax detector and `max_ops = c(1, 3)`. The titles are the operators applied, read from the file names."
 #| fig-width: 10
-#| fig-height: 5.4
+#| fig-height: 10.5
 tmp <- aug_copy("img_801")
 yolo_dataset_augment(
   tmp, copies = 8, verbose = FALSE, progress = FALSE, seed = 7,
@@ -1260,7 +1269,7 @@ outs <- sort(list.files(file.path(tmp, "images/train"), "_aug", full.names = TRU
 copies <- lapply(outs, function(f)
   aug_read(f, sub("\\.jpg$", ".txt", sub("/images/", "/labels/", f))))
 names(copies) <- vapply(basename(outs), aug_ops_title, "")
-aug_panel(copies, original = FALSE, ncol = 4)
+aug_panel(copies, original = FALSE, ncol = 3)
 unlink(tmp, recursive = TRUE)
 ```
 
@@ -1419,128 +1428,3 @@ Step 12 is the easiest to compromise and the most important. Every decision info
 test-split performance — threshold tuning, model selection, augmentation choices —
 converts the test split into a validation split and biases the reported error
 downward.
-
-
-## Argument reference {#sec-args-dataset}
-
-The tables below are generated from the help pages of the installed version of **pliman**, so names, defaults and descriptions match the package that renders the book.
-
-### `yolo_fewshot_fit()` {#sec-args-yolo-fewshot-fit}
-
-```{r}
-#| label: args-yolo-fewshot-fit
-#| echo: false
-arg_table("yolo_fewshot_fit")
-```
-
-### `yolo_dataset_export()` {#sec-args-yolo-dataset-export}
-
-```{r}
-#| label: args-yolo-dataset-export
-#| echo: false
-arg_table("yolo_dataset_export")
-```
-
-### `yolo_dataset_autolabel()` {#sec-args-yolo-dataset-autolabel}
-
-```{r}
-#| label: args-yolo-dataset-autolabel
-#| echo: false
-arg_table("yolo_dataset_autolabel")
-```
-
-### `yolo_dataset_review()` {#sec-args-yolo-dataset-review}
-
-```{r}
-#| label: args-yolo-dataset-review
-#| echo: false
-arg_table("yolo_dataset_review")
-```
-
-### `yolo_dataset_preview()` {#sec-args-yolo-dataset-preview}
-
-```{r}
-#| label: args-yolo-dataset-preview
-#| echo: false
-arg_table("yolo_dataset_preview")
-```
-
-### `yolo_dataset_image()` {#sec-args-yolo-dataset-image}
-
-```{r}
-#| label: args-yolo-dataset-image
-#| echo: false
-arg_table("yolo_dataset_image")
-```
-
-### `yolo_dataset_tiling()` {#sec-args-yolo-dataset-tiling}
-
-```{r}
-#| label: args-yolo-dataset-tiling
-#| echo: false
-arg_table("yolo_dataset_tiling")
-```
-
-### `yolo_dataset_audit()` {#sec-args-yolo-dataset-audit}
-
-```{r}
-#| label: args-yolo-dataset-audit
-#| echo: false
-arg_table("yolo_dataset_audit")
-```
-
-### `yolo_dataset_add_background()` {#sec-args-yolo-dataset-add-background}
-
-```{r}
-#| label: args-yolo-dataset-add-background
-#| echo: false
-arg_table("yolo_dataset_add_background")
-```
-
-### `yolo_dataset_synth_background()` {#sec-args-yolo-dataset-synth-background}
-
-```{r}
-#| label: args-yolo-dataset-synth-background
-#| echo: false
-arg_table("yolo_dataset_synth_background")
-```
-
-### `yolo_dataset_scramble()` {#sec-args-yolo-dataset-scramble}
-
-```{r}
-#| label: args-yolo-dataset-scramble
-#| echo: false
-arg_table("yolo_dataset_scramble")
-```
-
-### `yolo_dataset_augment()` {#sec-args-yolo-dataset-augment}
-
-```{r}
-#| label: args-yolo-dataset-augment
-#| echo: false
-arg_table("yolo_dataset_augment")
-```
-
-### `yolo_dataset_dedup()` {#sec-args-yolo-dataset-dedup}
-
-```{r}
-#| label: args-yolo-dataset-dedup
-#| echo: false
-arg_table("yolo_dataset_dedup")
-```
-
-### `yolo_dataset_report()` {#sec-args-yolo-dataset-report}
-
-```{r}
-#| label: args-yolo-dataset-report
-#| echo: false
-arg_table("yolo_dataset_report")
-```
-
-### `yolo_dataset_zip()` {#sec-args-yolo-dataset-zip}
-
-```{r}
-#| label: args-yolo-dataset-zip
-#| echo: false
-arg_table("yolo_dataset_zip")
-```

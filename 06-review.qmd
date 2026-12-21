@@ -152,15 +152,15 @@ plot(rev)
 `image_review_dl()` returns an object of class `image_review_dl`, a list with:
 
 - `points`: one row per object, with `id` (row of `x`; `NA` for added objects), `x`, `y`,
-  `class`, `score`, `tile`, `mode` (`"edit"` or `"blind"`) and `status`: `"TP"`
-  (detection confirmed), `"FP"` (false positive), `"FN"` (missed object, added) or
-  `"pending"` (detection in a tile not reviewed);
+`class`, `score`, `tile`, `mode` (`"edit"` or `"blind"`) and `status`: `"TP"`
+(detection confirmed), `"FP"` (false positive), `"FN"` (missed object, added) or
+`"pending"` (detection in a tile not reviewed);
 - `metrics`: TP, FP, FN, the automatic and reference counts, the error, precision, recall
-  and F1 over the reviewed tiles, overall and by mode;
+and F1 over the reviewed tiles, overall and by mode;
 - `by_class`, `tiles` and `thresholds`: the same metrics by class, by tile and by
-  confidence threshold;
+confidence threshold;
 - `counts`: the corrected counts by class (TP + FN in the reviewed tiles, plus the
-  detections of tiles not reviewed);
+detections of tiles not reviewed);
 - `state`: the data used to continue the review.
 
 The image is kept in `attr(rev, "image")`, and `output` saves the image with the reviewed
@@ -179,15 +179,20 @@ were reviewed tile by tile.
 #| label: review-logs
 #| eval: false
 # Long-running and INTERACTIVE. Data and the custom log model are on Zenodo.
-model_det <- get_data("wood_log_det.onnx")
+model_det <- pliman_download_model("wood_log_det.onnx")
 
 # 1. Panorama of the face of the stack (7939 x 1231 px)
-mos <- video_mosaic(get_data("toras.mp4"), line = 0.7, output = "toras_mos.jpg")
+mos <- video_mosaic("data/toras3.mp4")
 
 # 2. Log ends on the panorama, front plane only
-det <- image_detect_sahi(mos, model = model_det, conf_threshold = 0.7,
-                         first_plane = TRUE, show_box = FALSE, show_point = TRUE,
-                         show_text = FALSE, plot = FALSE)
+det <- image_detect_sahi(
+  mos, 
+  model = model_det, 
+  conf_threshold = 0.7,
+  first_plane = TRUE, 
+  show_box = FALSE, show_point = TRUE,
+  show_text = FALSE, plot = FALSE
+)
 nrow(det)                       # 1496 detections
 
 # 3. Review, saving progress; the stack is split into vertical strips
@@ -216,13 +221,13 @@ Integrating out the unit-level precision $p_i \sim \mathrm{Beta}(\alpha, \beta)$
 
 $$
 \Pr(T_i = t \mid \pi, \rho) = \binom{M_i}{t}\,
-  \frac{\mathrm{B}(t + \alpha,\; M_i - t + \beta)}{\mathrm{B}(\alpha, \beta)},
+\frac{\mathrm{B}(t + \alpha,\; M_i - t + \beta)}{\mathrm{B}(\alpha, \beta)},
 $$
 
 $$
 \Pr(F_i = f \mid \mu, \phi) = \frac{\Gamma(f + \phi^{-1})}{\Gamma(\phi^{-1})\, f!}
-  \left(\frac{1}{1 + \phi\mu E_i}\right)^{\phi^{-1}}
-  \left(\frac{\phi\mu E_i}{1 + \phi\mu E_i}\right)^{f},
+\left(\frac{1}{1 + \phi\mu E_i}\right)^{\phi^{-1}}
+\left(\frac{\phi\mu E_i}{1 + \phi\mu E_i}\right)^{f},
 $$
 
 where $\alpha = \pi(1-\rho)/\rho$, $\beta = (1-\pi)(1-\rho)/\rho$, and $E_i = \max(M_i, 1)$ by default. The moments are $\mathrm{E}(T_i) = M_i\pi$, $\mathrm{Var}(T_i) = M_i\pi(1-\pi)[1 + (M_i - 1)\rho]$, $\mathrm{E}(F_i) = \mu E_i$, and $\mathrm{Var}(F_i) = \mu E_i(1 + \phi\mu E_i)$. Here $\rho \in (0, 1)$ captures the intra-unit correlation of detection outcomes and $\phi \ge 0$ is the squared coefficient of variation of the miss rate between units; as $\rho \to 0$ and $\phi \to 0$ the model reduces to independent binomial and Poisson errors.
@@ -245,11 +250,3 @@ p(\mu, \phi \mid \mathcal{D}_S) \propto p(\mu)\,p(\phi)\prod_{i \in S}\Pr(F_i = 
 $$
 
 Composition sampling draws hyperparameters from these grid posteriors, samples unit-level $(p_j, \lambda_j)$ and unobserved counts $(T_j, F_j)$ for $j \notin S$, and sums the finite-population total $Y = \sum_{i \in S}(T_i + F_i) + \sum_{j \notin S}(T_j + F_j)$. The reported 95% interval is the equal-tailed quantile interval of the posterior predictive draws (0.17 s on CPU for 4,000 draws).
-
-## Argument reference {#sec-review-dl-args}
-
-```{r}
-#| label: args-review
-#| echo: false
-arg_table("image_review_dl")
-```

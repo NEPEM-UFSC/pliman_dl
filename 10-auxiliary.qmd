@@ -79,7 +79,6 @@ ocr_res <- image_ocr_dl(
 )
 
 print(ocr_res)   # transcribed strings with confidences and coordinates
-plot(ocr_res)    # annotated overlay
 ```
 
 The arguments of `image_ocr_dl()` are listed in @sec-args-image-ocr-dl.
@@ -145,10 +144,9 @@ learned restoration before measurement.
 #| label: restore
 
 under <- image_import("data/subesposta.png")
-plot(under)
 
 # Zero-reference deep curve estimation for low-light enhancement
-bright <- image_restore_dl(under, method = "lowlight")
+bright <- image_restore_dl(under, method = "lowlight", plot = FALSE)
 image_combine(under, bright, ncol = 2)
 ```
 
@@ -183,11 +181,11 @@ super-resolution reconstructs plausible high-frequency detail.
 img <- image_import("data/lion.png")
 
 # Real-ESRGAN, high-fidelity photorealistic reconstruction
-sr_esrgan <- image_superres_dl(img, model = "realesrgan_x2_full")
+sr_esrgan <- image_superres_dl(img, model = "realesrgan_x2_full", plot = FALSE)
 
 # SAFMN, spatially adaptive feature modulation; the "sharper" variant is
 # edge-enhanced and often preferable for boundary-driven morphometry
-sr_safmn <- image_superres_dl(img, model = "SAFMN2x_sharper")
+sr_safmn <- image_superres_dl(img, model = "SAFMN2x_sharper", plot = FALSE)
 
 image_combine(img, sr_esrgan, sr_safmn, ncol = 3)
 ```
@@ -246,6 +244,22 @@ summary(as.numeric(raw_depth))
 
 # Metric depth, when a metric-capable backbone is used
 metric <- attr(depth_map, "metric_depth")
+```
+
+```{r}
+#| label: depth-da3
+#| eval: false
+
+# Depth Anything 3: direct depth (disparity = TRUE improves foreground contrast)
+da3 <- image_depth_dl(
+  img       = scene,
+  model     = "depth-anything-3",
+  disparity = TRUE,
+  engine    = "gpu"
+)
+
+# Multi-view consistent depth across an ordered sequence of frames
+# da3_mv <- image_depth_dl(frame_list, model = "depth-anything-3", multiview = TRUE)
 ```
 
 The arguments of `image_depth_dl()` are listed in @sec-args-image-depth-dl.
@@ -413,7 +427,6 @@ synthetic <- image_generate_dl(
   superres = TRUE,
   seed     = 42
 )
-plot(synthetic)
 ```
 
 ```{r}
@@ -428,7 +441,6 @@ cleaned <- image_inpaint_dl(
   n_steps = 2,
   seed   = 42
 )
-plot(cleaned)
 ```
 
 Synthetic imagery has a legitimate and a dangerous use. Legitimate: generating
@@ -498,72 +510,3 @@ screening**, where an image whose embedding is distant from all others usually
 indicates a capture error — wrong subject, severe blur, lens cap. And
 **re-identification**, matching individual animals or plants across sessions without
 training a per-individual classifier.
-
-
-## Argument reference {#sec-args-auxiliary}
-
-The tables below are generated from the help pages of the installed version of **pliman**, so names, defaults and descriptions match the package that renders the book.
-
-### `image_ocr_dl()` {#sec-args-image-ocr-dl}
-
-```{r}
-#| label: args-image-ocr-dl
-#| echo: false
-arg_table("image_ocr_dl")
-```
-
-### `image_restore_dl()` {#sec-args-image-restore-dl}
-
-```{r}
-#| label: args-image-restore-dl
-#| echo: false
-arg_table("image_restore_dl")
-```
-
-### `image_superres_dl()` {#sec-args-image-superres-dl}
-
-```{r}
-#| label: args-image-superres-dl
-#| echo: false
-arg_table("image_superres_dl")
-```
-
-### `image_depth_dl()` {#sec-args-image-depth-dl}
-
-```{r}
-#| label: args-image-depth-dl
-#| echo: false
-arg_table("image_depth_dl")
-```
-
-### `image_stitch()` {#sec-args-image-stitch}
-
-```{r}
-#| label: args-image-stitch
-#| echo: false
-arg_table("image_stitch")
-```
-
-### `image_features_dl()` {#sec-args-image-features-dl}
-
-```{r}
-#| label: args-image-features-dl
-#| echo: false
-arg_table("image_features_dl")
-```
-
-### `image_inpaint_dl()` {#sec-args-image-inpaint-dl}
-
-```{r}
-#| label: args-image-inpaint-dl
-#| echo: false
-arg_table("image_inpaint_dl")
-```
-
-### `image_generate_dl()` {#sec-args-image-generate-dl}
-
-```{r}
-#| label: args-image-generate-dl
-#| echo: false
-arg_table("image_generate_dl")
-```

@@ -1,7 +1,5 @@
 # Reproducibility and reference {#sec-reproducibility}
 
-## Reproducibility and reporting {#sec-reporting}
-
 ```{r}
 #| include: false
 source("_common.R")
@@ -68,20 +66,21 @@ and is the reason trained weights should be deposited rather than merely describ
 
 Stated plainly, so that readers can judge applicability and anticipate obstacles.
 
-**GPU acceleration is Windows-only in the current release.** Hardware acceleration uses
-DirectML, so Linux and macOS execute on the multi-threaded CPU provider
-(@sec-execution-providers). CPU inference is entirely usable for image-level work —
-seconds per image for large models — but real-time video on non-Windows platforms
-requires a small model and reduced resolution. CUDA, TensorRT, and CoreML providers are
-planned.
+**GPU acceleration depends on platform and installed runtime.** Windows accelerates
+inference out of the box via DirectML (any DirectX 12 GPU); NVIDIA GPUs on Windows and
+Linux support CUDA and TensorRT via `onnx_install(engine = "cuda")`; macOS supports
+CoreML; and Intel hardware supports OpenVINO (@sec-execution-providers). When no
+compatible GPU provider initializes, inference falls back transparently to multi-threaded
+CPU, which is comfortable for still images but requires smaller models and reduced
+resolution for real-time video.
 
-**SAM 2.1 runs on CPU by design.** The `sam2.1` and `persam` paths execute their
-encoder on the CPU provider even when a GPU is present, because the Hiera backbone has
-triggered device-level failures under DirectML (@sec-persam-device). This is the single
-largest performance limitation in the framework: exemplar-based annotation costs on the
-order of seconds per image rather than tens of milliseconds. Encoder outputs are
-cached, which makes parameter tuning on one image cheap, but directory-scale work
-should be dispatched as a background job.
+**SAM 2.1 placement adapts to the active provider and VRAM.** Under `sam_device = "auto"`,
+SAM 2.1 executes on GPU under CUDA/TensorRT or on GPUs with more than 6 GB VRAM, whereas
+on DirectML GPUs with less than 6 GB VRAM the encoder runs on CPU by default for
+stability and VRAM headroom (@sec-persam-device). On CPU, exemplar-based annotation
+costs seconds per image rather than tens of milliseconds; encoder outputs are cached so
+parameter tuning on one image is cheap, and directory-scale work should be dispatched as
+a background job.
 
 **Training requires Python.** Inference requires nothing beyond the package; training
 via `yolo_train()` delegates to the Ultralytics toolchain, which it installs and
@@ -121,7 +120,7 @@ are required.
 | Symptom | Likely cause | Resolution |
 |:---|:---|:---|
 | "Failed to load ONNX Runtime library" | Runtime not installed or download incomplete | `onnx_setup(force = TRUE)` |
-| GPU requested but inference is slow | Silent fallback to CPU | Check `fell_back_to_cpu` in `pliman_session_info()`; confirm a DirectX 12 adapter with `pliman_gpu_info()`; note the platform constraint (@sec-execution-providers) |
+| GPU requested but inference is slow | Silent fallback to CPU | Check `fell_back_to_cpu` in `pliman_session_info()`, list providers with `onnx_available_providers()`, select a backend with `pliman_gpu_provider()`, and inspect adapters with `pliman_gpu_info()` (@sec-execution-providers) |
 | Out-of-memory on GPU | Several large sessions resident, or high `imgsz` | `pliman_clear_sessions()`; lower `pliman_max_sessions()`; reduce `imgsz`; process tiles |
 | First inference far slower than subsequent ones | Session construction and kernel compilation | Expected; exclude with `warmup` when benchmarking (@sec-benchmarking) |
 | "Invalid dimensions for input" | Static-shaped model run at a different `imgsz` | Re-export with `yolo_export(model, dynamic = TRUE)` |
@@ -185,6 +184,9 @@ variable spatial dimensions, so `imgsz` is honoured.
 | `sam2.1` | 120.2 | 1024² | SAM 2.1 Hiera-Tiny; point and box prompts |
 | `persam` | 120.2 | 1024² | One-shot visual exemplar matching (same weights) |
 | `grounded-sam` | 314.8 | 800² (DINO) + 1024² (SAM) | Grounding DINO Tiny with SAM 2.1 |
+| `sam3` | ~1700 (fp16) / 3400 (fp32) | 1008² | SAM 3 concept and exemplar segmentation; also int8 CPU variant |
+| `efficientsam3` | ~400 | 1008² | Distilled SAM 3 (TinyViT + MobileCLIP); ~10× faster |
+| `mask2former-swin-t` | ~190 | 1024² | Mask2Former Swin-T panoptic segmentation; 133 COCO classes |
 | `stardist` | 34.8 | 256² | Star-convex polygons; DSB 2018 nuclei |
 
 : Restoration, super-resolution, depth, fusion, and representation. {#tbl-zoo-other}
@@ -195,6 +197,7 @@ variable spatial dimensions, so `imgsz` is honoured.
 | `realesrgan_x2_full`, `realesrgan_x4_full` | 67.1 | 256² | High-fidelity 2× / 4× super-resolution |
 | `SAFMN2x`, `SAFMN2x_sharper`, `SAFMN4x` | 23.0 – 23.2 | 256² | Efficient feature-modulation super-resolution |
 | `depth-anything-v2` | 95.5 | 518² | Monocular relative depth |
+| `depth-anything-3`, `depth-anything-3-base` | ~320 / 480 | 504 (long side) | Monocular and multi-view direct depth with confidence map |
 | `dinov2` | 85.2 | 518² | Self-supervised dense features |
 | `clip-vit-b32` | 78.4 | 224² | Joint image–text embeddings |
 | `ifcnn` | 0.3 | dynamic | Multi-focus image fusion |
@@ -252,8 +255,8 @@ governs the precision–recall trade-off.
 **DirectML.** Microsoft's DirectX 12 machine-learning compute backend; vendor-neutral
 GPU acceleration on Windows.
 
-**Execution provider.** The ONNX Runtime backend that executes a graph — here, DirectML
-or the multi-threaded CPU provider.
+**Execution provider.** The ONNX Runtime backend that executes a graph — here,
+DirectML, CUDA, TensorRT, CoreML, OpenVINO, or the multi-threaded CPU provider.
 
 **Few-shot / one-shot.** Learning or inference guided by a handful, or a single,
 user-supplied example.

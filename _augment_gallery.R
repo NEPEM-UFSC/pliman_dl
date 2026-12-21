@@ -81,18 +81,18 @@ aug_plot1 <- function(x, title, col = "#FFD60A", zoom = NULL) {
   if (nrow(b)) rect((b$x - b$w / 2) * W, (1 - b$y - b$h / 2) * H,
                     (b$x + b$w / 2) * W, (1 - b$y + b$h / 2) * H,
                     border = col, lwd = if (is.null(zoom)) 1 else 1.6)
-  title(main = title, font.main = 1, cex.main = 0.92, line = 0.35)
+  title(main = title, font.main = 1, cex.main = 1.05, line = 0.4)
   mtext(if (is.null(zoom)) sprintf("%d boxes", nrow(x$boxes)) else "zoomed detail",
-        side = 1, line = 0.15, cex = 0.66, col = "grey35")
+        side = 1, line = 0.2, cex = 0.8, col = "grey35")
 }
 
 # panels: named list of results; the names are the panel titles.
 aug_panel <- function(panels, photo = "img_801", ncol = NULL, original = TRUE,
                       zoom = NULL) {
   if (original) panels <- c(list(Original = aug_original(photo)), panels)
-  if (is.null(ncol)) ncol <- length(panels)
+  if (is.null(ncol)) ncol <- min(length(panels), 3L)
   op <- par(mfrow = c(ceiling(length(panels) / ncol), ncol),
-            mar = c(1.1, 0.25, 1.5, 0.25))
+            mar = c(1.25, 0.3, 1.6, 0.3))
   on.exit(par(op))
   for (i in seq_along(panels))
     aug_plot1(panels[[i]], names(panels)[i], zoom = zoom,

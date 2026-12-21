@@ -164,7 +164,7 @@ slower in **pliman**, whose post-processing also labels the connected regions of
 full-resolution mask to apply the area filter, which the Python pipeline does not do.
 
 The medians describe the typical image, but not the occasional slow ones, which are
-visible in the distribution of the 500 iterations (this book). On the GPU,
+visible in the distribution of the 500 iterations (@fig-bench-distribution). On the GPU,
 **pliman** had a heavier tail of slow iterations in three configurations, and their
 *mean* times were higher than those of Python: RMBG-1.4 (275 vs. 242 ms),
 `yolo26n-seg` (34 vs. 28 ms) and `yolo26x-seg` (250 vs. 232 ms). In the
@@ -172,7 +172,7 @@ other seven configurations, the means were lower than or equal to those of Pytho
 slow iterations are probably caused by R's garbage collection of the full-resolution
 objects created by every call, although we did not test this explanation. Why these
 results follow from the design of **pliman** is discussed in
-Section 3 of the article.
+@sec-why-fast.
 
 The two implementations returned essentially the same objects
 (@tbl-agreement), and the results were identical on the CPU and on the GPU.
@@ -449,22 +449,14 @@ plot_benchmark(res)   # every iteration (also saved as fig_benchmark.pdf)
 source(fig_path("fig11_12_benchmark/benchmark_pliman_vs_python.R"))
 res <- readRDS(fig_path("fig11_12_benchmark/benchmark_results.rds"))
 
-# Share of each stage in the time per image (Figure in the article)
-grid::grid.draw(plot_benchmark_stages(res))
-
-# Median [interquartile range] of the total time; ratio = Python / pliman
-knitr::kable(benchmark_time_table(res),
-             col.names = c("Task", "Model", "Device", "pliman (ms)", "Python (ms)", "Ratio"))
+# Stage-level breakdown, class counts, and system metadata
+# (total times and agreement tables are already shown in @tbl-benchmark and @tbl-agreement;
+# the stage plot is shown in @fig-stages)
 
 # Median time of each stage (ms)
 st <- benchmark_stage_table(res)
 st <- st[st$device %in% c("cpu", "cuda") & st$stack %in% .shown_stacks, ]
 knitr::kable(st, digits = 1, row.names = FALSE)
-
-# Agreement between the objects returned by the two sides
-ag <- res$agreement[res$agreement$stack %in% .shown_stacks &
-                      res$agreement$device %in% c("cpu", "cuda"), ]
-knitr::kable(ag, digits = 3, row.names = FALSE)
 
 # Objects per class found by each side
 cc <- res$class_counts[res$class_counts$stack %in% .shown_stacks &
@@ -484,7 +476,8 @@ object:
 ```{r}
 #| label: bench-one-line
 
-seg <- image_segment_dl(image_import("data/farm.jpg"), model = "yolo26n-seg")
+seg <- image_segment_dl(image_import("data/farm.jpg"), model = "yolo26n-seg",
+                        plot = FALSE)
 seg$results          # class, score, box and 36 shape descriptors of each object
 plot(seg, show_box = TRUE)            # masks, contours and labels drawn on the image
 ```

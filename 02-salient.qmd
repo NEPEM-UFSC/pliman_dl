@@ -107,6 +107,10 @@ channel);
 - `type = "highlight"` returns an **`Image`** with a semi-transparent colour overlay
 on the foreground, intended for visual verification rather than measurement.
 
+For convenience, `image_remove_bg_dl()` wraps the same backbones specifically for
+background removal, and `image_binary_dl()` returns a binary mask directly with
+morphological post-processing.
+
 ```{r}
 #| label: salient-single
 
@@ -188,7 +192,7 @@ image_combine(
   strip_col  = "white",
   strip_cex  = 1,
   # strip_size = c(0.16, 0.14),
-  verbose    = FALSE,   # oculta os nomes dos arquivos repetidos dentro das fotos
+  verbose    = FALSE,   # hide repeated file names inside panels
   mar        = 0
 )
 ```
@@ -218,13 +222,14 @@ outputs, pass the returned object to `dl_extract_phenotypes()`.
 msk <- image_segment_dl(
   img,
   model     = "rmbg-1.4",
-  type      = "mask"
+  type      = "mask",
+  plot      = FALSE
 )
 
 # Label connected components and extract contours
 lab   <- image_bwlabel(msk)
 conts <- contour(lab)
-plot_polygon(conts[[1]] |> poly_flip_y())
+plot_polygon(conts[[1]] |> poly_flip_y())  # flip y from image to Cartesian coordinates
 
 # Per-object morphometry
 traits <- poly_measures(conts)
@@ -296,24 +301,3 @@ specimen (*Cactus*, *Flax flower*, *Soybean*), salient models
 treat the held foreground assembly as the primary object; isolating specific organs
 from hands or overlapping canopies is addressed by prompt-based and instance-level
 models in Case Studies 3 and 4 of the article.
-
-
-## Argument reference {#sec-args-salient}
-
-The tables below are generated from the help pages of the installed version of **pliman**, so names, defaults and descriptions match the package that renders the book.
-
-### `image_binary_dl()` {#sec-args-image-binary-dl}
-
-```{r}
-#| label: args-image-binary-dl
-#| echo: false
-arg_table("image_binary_dl")
-```
-
-### `image_remove_bg_dl()` {#sec-args-image-remove-bg-dl}
-
-```{r}
-#| label: args-image-remove-bg-dl
-#| echo: false
-arg_table("image_remove_bg_dl")
-```

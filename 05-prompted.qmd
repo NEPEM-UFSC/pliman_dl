@@ -107,7 +107,8 @@ segflax <-
     col_highlight = c("blue", "white"),
     alpha         = 0.75,
     bbox          = TRUE,
-    engine = "gpu"
+    engine = "gpu",
+    plot = FALSE
   )
 
 image_combine(flower, segflax)
@@ -187,6 +188,11 @@ image_combine(
              "e", 'f: "tomato fruit"', "g: ripeness (NGRDI)", 'h: "red/green tomato"'),
   ncol = 4, mar = 0.02, cex = 0.55
 )
+```
+
+```{r}
+#| label: prompt-export
+#| eval: false
 
 # Turn the fruit masks into a YOLO instance-segmentation dataset (@sec-dataset-export)
 yolo_dataset_export(tom, model = "grounded-sam", prompt = "tomato fruit",
@@ -246,7 +252,7 @@ repeated prompting of the same image inexpensive — the encoder output is cache
 img <- image_import("data/lion.png")
 
 # Prompt with a single point, in image pixel coordinates
-image_segment_dl(img, model = "sam2.1", prompt = "lion", type = "highlight")
+image_segment_dl(img, model = "sam2.1", prompt = c(235, 134), type = "highlight")
 
 
 # Prompt with several points on the same object
@@ -382,7 +388,7 @@ spores <- image_import("data/esporo.png")
 
 res <- image_segment_dl(
   img           = spores,
-  prompt = pts,
+  pick_object   = TRUE,
   sim_threshold = 0.5,
   model         = "persam"
 )
@@ -595,8 +601,3 @@ prompt to SAM 2.1 around the white flower. Bottom: cherry-tomato truss
 classified as ripe (red) or unripe (green) from the NGRDI computed inside each mask;
 (h) color named in the prompt, *"red tomato, green tomato"*, which finds
 only 5 fruits.](figures/fig09_prompt/fig_prompt.jpg){#fig-prompt}
-
-
-## Argument reference {#sec-args-prompted}
-
-The prompt-based models are called through `image_segment_dl()` with `model = "grounded-sam"`, `"sam2"` or `"persam"`; its arguments, including `prompt`, `points`, `boxes` and the thresholds of each model, are listed in @sec-args-image-segment-dl. The exemplar-based annotation built on the same models is documented in @sec-args-yolo-fewshot-fit and @sec-args-yolo-dataset-export.

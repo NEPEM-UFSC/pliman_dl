@@ -55,6 +55,7 @@ book:
       chapters:
         - 11-benchmark.qmd
         - 12-reproducibility.qmd
+        - 13-reference.qmd
         - references.qmd
 
 bibliography: references.bib
@@ -62,6 +63,7 @@ bibliography: references.bib
 format:
   html:
     theme: cosmo
+    fontsize: 1.1em
     toc: true
     toc-depth: 3
     number-sections: true
@@ -75,9 +77,9 @@ format:
     link-external-newwindow: true
     anchor-sections: true
     grid:
-      sidebar-width: 360px
+      sidebar-width: 320px
       body-width: 1080px
-      margin-width: 240px
+      margin-width: 180px
       gutter-width: 2rem
 
 knitr:

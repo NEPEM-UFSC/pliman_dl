@@ -78,7 +78,7 @@ and disappear between consecutive frames, and their scores change at every frame
 default (`stabilize = TRUE`), the display therefore keeps a missed object on screen
 for a few frames, smooths its box and score and keeps its color, while the detections,
 tracks and counts returned are those of each frame. Live throughput is set mainly by the
-model: with a $1280 \times 720$ px webcam on the laptop GPU (Section 3 of the article),
+model: with a $1280 \times 720$ px webcam on the laptop GPU (@sec-benchmark),
 YOLO26n ran at about 29 frames per second, close to the 30 delivered by the camera,
 YOLO26m at 16 and YOLO26x at 9, and inference took almost all of the time per frame
 (about 100 ms with YOLO26x).
@@ -356,11 +356,11 @@ logs <- video_detect_dl(
   output                 = "toras_track_plane.mp4",
   model                  = res$model_file,
   conf_threshold         = 0.30,
-  roi                    = c(0.7, 1),     # right half: where the log ends enter
+  roi                    = c(0.7, 1),     # rightmost 30%: where the log ends enter
   roi_orientation        = "vertical",
   roi_label              = "WOOD LOG DETECTOR",
   hud_pos                = "top-left",
-  count_line             = 0.7,           # vertical gate at the centre of the frame
+  count_line             = 0.7,           # vertical gate at 70% of the frame width
   count_line_orientation = "vertical",
   track                  = TRUE,          # default tracker: "ocsort_byte"
   heatmap                = TRUE,
@@ -846,48 +846,3 @@ from a high extraction rate contains far less information than its image count
 suggests, and — more seriously — near-duplicate frames distributed across train and
 validation partitions constitute leakage (@sec-audit). Extract sparsely, and run the
 leakage check.
-
-
-## Argument reference {#sec-args-video}
-
-The tables below are generated from the help pages of the installed version of **pliman**, so names, defaults and descriptions match the package that renders the book.
-
-### `video_detect_dl()` {#sec-args-video-detect-dl}
-
-```{r}
-#| label: args-video-detect-dl
-#| echo: false
-arg_table("video_detect_dl")
-```
-
-### `video_tracker_control()` {#sec-args-video-tracker-control}
-
-```{r}
-#| label: args-video-tracker-control
-#| echo: false
-arg_table("video_tracker_control")
-```
-
-### `video_mosaic()` {#sec-args-video-mosaic}
-
-```{r}
-#| label: args-video-mosaic
-#| echo: false
-arg_table("video_mosaic")
-```
-
-### `video_split()` {#sec-args-video-split}
-
-```{r}
-#| label: args-video-split
-#| echo: false
-arg_table("video_split")
-```
-
-### `image_pose_dl()` {#sec-args-image-pose-dl}
-
-```{r}
-#| label: args-image-pose-dl
-#| echo: false
-arg_table("image_pose_dl")
-```

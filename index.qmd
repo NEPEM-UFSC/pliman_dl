@@ -40,6 +40,7 @@ the article remains available after later updates.
 | Case Study 5, video counting and the first-plane filter | @sec-video, @sec-first-plane, @sec-video-mosaic, @sec-review-dl |
 | Case Study 6, comparison with Python | @sec-benchmark |
 | Case Study 7, dataset life cycle and labeling effort | @sec-fewshot, @sec-sam3-labelling, @sec-case-study |
+| Case Study 8, valid intervals from a reviewed random sample | @sec-review-dl-ppi |
 
 ## Data {#sec-data .unnumbered}
 
@@ -49,9 +50,9 @@ deposited on Zenodo (https://doi.org/10.5281/zenodo.XXXXXXX) and listed, with th
 checksums, in `data_manifest.csv`. The helper `get_data()`, defined in `_common.R` and
 used throughout the book, returns the local path of a file and downloads it on first
 use. To work from a local copy, set the environment variable `PLIMANDL_DATA` to the
-folder that holds the files. The helper `arg_table()` builds the argument tables of the
-book from the help pages of the installed **pliman**, so that they always match the
-version in use.
+folder that holds the files. The helper `arg_table()` builds the consolidated argument tables in
+@sec-function-reference from the help pages of the installed **pliman**, so that
+they always match the version in use.
 
 ```{r}
 #| eval: false
@@ -114,7 +115,8 @@ library(pliman)
 # (working directory is set by _common.R)
 ```
 
-A note on rendering: the setup chunk above detects whether **pliman** is installed. If
+A note on rendering: the shared setup script (`_common.R`, sourced silently at the
+start of each chapter) detects whether **pliman** is installed. If
 it is not, chunks that would call it are skipped while their code remains displayed,
 so this book can be rendered and read in full without installing anything. The
 `sessionInfo()` output in @sec-session-info records which configuration actually

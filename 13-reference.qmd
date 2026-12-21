@@ -1,0 +1,498 @@
+# Function reference {#sec-function-reference}
+
+```{r}
+#| include: false
+source("_common.R")
+```
+
+Every argument table in this appendix is generated automatically from the help pages of
+the installed version of **pliman** via `arg_table()` (defined in `_common.R`), so
+argument names, default values and descriptions always match the package version that
+rendered the book. Chapters link directly to the relevant entries below whenever full
+parameter details are helpful.
+
+## Engine and setup {#sec-args-engine}
+
+### `onnx_setup()` {#sec-args-onnx-setup}
+
+```{r}
+#| label: args-onnx-setup
+#| echo: false
+arg_table("onnx_setup")
+```
+
+### `pliman_download_model()` {#sec-args-pliman-download-model}
+
+```{r}
+#| label: args-pliman-download-model
+#| echo: false
+arg_table("pliman_download_model")
+```
+
+### `yolo_benchmark()` {#sec-args-yolo-benchmark}
+
+```{r}
+#| label: args-yolo-benchmark
+#| echo: false
+arg_table("yolo_benchmark")
+```
+
+## Salient segmentation {#sec-args-salient}
+
+### `image_binary_dl()` {#sec-args-image-binary-dl}
+
+```{r}
+#| label: args-image-binary-dl
+#| echo: false
+arg_table("image_binary_dl")
+```
+
+### `image_remove_bg_dl()` {#sec-args-image-remove-bg-dl}
+
+```{r}
+#| label: args-image-remove-bg-dl
+#| echo: false
+arg_table("image_remove_bg_dl")
+```
+
+## Object detection {#sec-args-detection}
+
+### `image_detect_dl()` {#sec-args-image-detect-dl}
+
+```{r}
+#| label: args-image-detect-dl
+#| echo: false
+arg_table("image_detect_dl")
+```
+
+### `image_detect_dl_batch()` {#sec-args-image-detect-dl-batch}
+
+```{r}
+#| label: args-image-detect-dl-batch
+#| echo: false
+arg_table("image_detect_dl_batch")
+```
+
+### `image_detect_sahi()` {#sec-args-image-detect-sahi}
+
+```{r}
+#| label: args-image-detect-sahi
+#| echo: false
+arg_table("image_detect_sahi")
+```
+
+### `image_detect_sahi_batch()` {#sec-args-image-detect-sahi-batch}
+
+```{r}
+#| label: args-image-detect-sahi-batch
+#| echo: false
+arg_table("image_detect_sahi_batch")
+```
+
+### `image_detect_world()` {#sec-args-image-detect-world}
+
+```{r}
+#| label: args-image-detect-world
+#| echo: false
+arg_table("image_detect_world")
+```
+
+## Segmentation {#sec-args-segmentation}
+
+Prompt-based models (`"grounded-sam"`, `"sam2.1"`, `"persam"`, and `"sam3"`) are also
+invoked through `image_segment_dl()`; its arguments, including `prompt`, `pick_object`,
+and model-specific thresholds, are documented below.
+
+### `image_segment_dl()` {#sec-args-image-segment-dl}
+
+```{r}
+#| label: args-image-segment-dl
+#| echo: false
+arg_table("image_segment_dl")
+```
+
+### `image_segment_sahi()` {#sec-args-image-segment-sahi}
+
+```{r}
+#| label: args-image-segment-sahi
+#| echo: false
+arg_table("image_segment_sahi")
+```
+
+### `image_segment_dl_batch()` {#sec-args-image-segment-dl-batch}
+
+```{r}
+#| label: args-image-segment-dl-batch
+#| echo: false
+arg_table("image_segment_dl_batch")
+```
+
+### `image_panoptic_dl()` {#sec-args-image-panoptic-dl}
+
+```{r}
+#| label: args-image-panoptic-dl
+#| echo: false
+arg_table("image_panoptic_dl")
+```
+
+## Reviewing predictions and counts {#sec-review-dl-args}
+
+### `image_review_dl()` {#sec-args-image-review-dl}
+
+```{r}
+#| label: args-review
+#| echo: false
+arg_table("image_review_dl")
+```
+
+### `count_ppi_sample()` {#sec-args-count-ppi-sample}
+
+```{r}
+#| label: args-count-ppi-sample
+#| echo: false
+arg_table("count_ppi_sample")
+```
+
+### `count_ppi()` {#sec-args-count-ppi}
+
+```{r}
+#| label: args-count-ppi
+#| echo: false
+arg_table("count_ppi")
+```
+
+## Building datasets {#sec-args-dataset}
+
+### `yolo_fewshot_fit()` {#sec-args-yolo-fewshot-fit}
+
+```{r}
+#| label: args-yolo-fewshot-fit
+#| echo: false
+arg_table("yolo_fewshot_fit")
+```
+
+### `yolo_dataset_export()` {#sec-args-yolo-dataset-export}
+
+```{r}
+#| label: args-yolo-dataset-export
+#| echo: false
+arg_table("yolo_dataset_export")
+```
+
+### `yolo_dataset_autolabel()` {#sec-args-yolo-dataset-autolabel}
+
+```{r}
+#| label: args-yolo-dataset-autolabel
+#| echo: false
+arg_table("yolo_dataset_autolabel")
+```
+
+### `yolo_dataset_review()` {#sec-args-yolo-dataset-review}
+
+```{r}
+#| label: args-yolo-dataset-review
+#| echo: false
+arg_table("yolo_dataset_review")
+```
+
+### `yolo_dataset_preview()` {#sec-args-yolo-dataset-preview}
+
+```{r}
+#| label: args-yolo-dataset-preview
+#| echo: false
+arg_table("yolo_dataset_preview")
+```
+
+### `yolo_dataset_image()` {#sec-args-yolo-dataset-image}
+
+```{r}
+#| label: args-yolo-dataset-image
+#| echo: false
+arg_table("yolo_dataset_image")
+```
+
+### `yolo_dataset_tiling()` {#sec-args-yolo-dataset-tiling}
+
+```{r}
+#| label: args-yolo-dataset-tiling
+#| echo: false
+arg_table("yolo_dataset_tiling")
+```
+
+### `yolo_dataset_audit()` {#sec-args-yolo-dataset-audit}
+
+```{r}
+#| label: args-yolo-dataset-audit
+#| echo: false
+arg_table("yolo_dataset_audit")
+```
+
+### `yolo_dataset_add_background()` {#sec-args-yolo-dataset-add-background}
+
+```{r}
+#| label: args-yolo-dataset-add-background
+#| echo: false
+arg_table("yolo_dataset_add_background")
+```
+
+### `yolo_dataset_synth_background()` {#sec-args-yolo-dataset-synth-background}
+
+```{r}
+#| label: args-yolo-dataset-synth-background
+#| echo: false
+arg_table("yolo_dataset_synth_background")
+```
+
+### `yolo_dataset_scramble()` {#sec-args-yolo-dataset-scramble}
+
+```{r}
+#| label: args-yolo-dataset-scramble
+#| echo: false
+arg_table("yolo_dataset_scramble")
+```
+
+### `yolo_dataset_augment()` {#sec-args-yolo-dataset-augment}
+
+```{r}
+#| label: args-yolo-dataset-augment
+#| echo: false
+arg_table("yolo_dataset_augment")
+```
+
+### `yolo_dataset_detect_to_segment()` {#sec-args-yolo-dataset-detect-to-segment}
+
+```{r}
+#| label: args-yolo-dataset-detect-to-segment
+#| echo: false
+arg_table("yolo_dataset_detect_to_segment")
+```
+
+### `yolo_dataset_balance()` {#sec-args-yolo-dataset-balance}
+
+```{r}
+#| label: args-yolo-dataset-balance
+#| echo: false
+arg_table("yolo_dataset_balance")
+```
+
+### `yolo_dataset_dedup()` {#sec-args-yolo-dataset-dedup}
+
+```{r}
+#| label: args-yolo-dataset-dedup
+#| echo: false
+arg_table("yolo_dataset_dedup")
+```
+
+### `yolo_dataset_report()` {#sec-args-yolo-dataset-report}
+
+```{r}
+#| label: args-yolo-dataset-report
+#| echo: false
+arg_table("yolo_dataset_report")
+```
+
+### `yolo_dataset_zip()` {#sec-args-yolo-dataset-zip}
+
+```{r}
+#| label: args-yolo-dataset-zip
+#| echo: false
+arg_table("yolo_dataset_zip")
+```
+
+## Training and publishing models {#sec-args-training}
+
+### `yolo_train()` {#sec-args-yolo-train}
+
+```{r}
+#| label: args-yolo-train
+#| echo: false
+arg_table("yolo_train")
+```
+
+### `yolo_train_workflow()` {#sec-args-yolo-train-workflow}
+
+```{r}
+#| label: args-yolo-train-workflow
+#| echo: false
+arg_table("yolo_train_workflow")
+```
+
+### `yolo_results()` {#sec-args-yolo-results}
+
+```{r}
+#| label: args-yolo-results
+#| echo: false
+arg_table("yolo_results")
+```
+
+### `yolo_model_test()` {#sec-args-yolo-model-test}
+
+```{r}
+#| label: args-yolo-model-test
+#| echo: false
+arg_table("yolo_model_test")
+```
+
+### `yolo_export()` {#sec-args-yolo-export}
+
+```{r}
+#| label: args-yolo-export
+#| echo: false
+arg_table("yolo_export")
+```
+
+### `pliman_model_share()` {#sec-args-pliman-model-share}
+
+```{r}
+#| label: args-pliman-model-share
+#| echo: false
+arg_table("pliman_model_share")
+```
+
+### `yolo_dataset_classify()` {#sec-args-yolo-dataset-classify}
+
+```{r}
+#| label: args-yolo-dataset-classify
+#| echo: false
+arg_table("yolo_dataset_classify")
+```
+
+### `image_classify_dl()` {#sec-args-image-classify-dl}
+
+```{r}
+#| label: args-image-classify-dl
+#| echo: false
+arg_table("image_classify_dl")
+```
+
+## Video, tracking and pose {#sec-args-video}
+
+### `video_detect_dl()` {#sec-args-video-detect-dl}
+
+```{r}
+#| label: args-video-detect-dl
+#| echo: false
+arg_table("video_detect_dl")
+```
+
+### `video_tracker_control()` {#sec-args-video-tracker-control}
+
+```{r}
+#| label: args-video-tracker-control
+#| echo: false
+arg_table("video_tracker_control")
+```
+
+### `video_mosaic()` {#sec-args-video-mosaic}
+
+```{r}
+#| label: args-video-mosaic
+#| echo: false
+arg_table("video_mosaic")
+```
+
+### `video_split()` {#sec-args-video-split}
+
+```{r}
+#| label: args-video-split
+#| echo: false
+arg_table("video_split")
+```
+
+### `image_pose_dl()` {#sec-args-image-pose-dl}
+
+```{r}
+#| label: args-image-pose-dl
+#| echo: false
+arg_table("image_pose_dl")
+```
+
+## Auxiliary pipelines {#sec-args-auxiliary}
+
+### `image_ocr_dl()` {#sec-args-image-ocr-dl}
+
+```{r}
+#| label: args-image-ocr-dl
+#| echo: false
+arg_table("image_ocr_dl")
+```
+
+### `image_rename_ocr()` {#sec-args-image-rename-ocr}
+
+```{r}
+#| label: args-image-rename-ocr
+#| echo: false
+arg_table("image_rename_ocr")
+```
+
+### `image_restore_dl()` {#sec-args-image-restore-dl}
+
+```{r}
+#| label: args-image-restore-dl
+#| echo: false
+arg_table("image_restore_dl")
+```
+
+### `image_superres_dl()` {#sec-args-image-superres-dl}
+
+```{r}
+#| label: args-image-superres-dl
+#| echo: false
+arg_table("image_superres_dl")
+```
+
+### `image_depth_dl()` {#sec-args-image-depth-dl}
+
+```{r}
+#| label: args-image-depth-dl
+#| echo: false
+arg_table("image_depth_dl")
+```
+
+### `image_stitch()` {#sec-args-image-stitch}
+
+```{r}
+#| label: args-image-stitch
+#| echo: false
+arg_table("image_stitch")
+```
+
+### `image_features_dl()` {#sec-args-image-features-dl}
+
+```{r}
+#| label: args-image-features-dl
+#| echo: false
+arg_table("image_features_dl")
+```
+
+### `image_embed_dl()` {#sec-args-image-embed-dl}
+
+```{r}
+#| label: args-image-embed-dl
+#| echo: false
+arg_table("image_embed_dl")
+```
+
+### `text_embed_dl()` {#sec-args-text-embed-dl}
+
+```{r}
+#| label: args-text-embed-dl
+#| echo: false
+arg_table("text_embed_dl")
+```
+
+### `image_inpaint_dl()` {#sec-args-image-inpaint-dl}
+
+```{r}
+#| label: args-image-inpaint-dl
+#| echo: false
+arg_table("image_inpaint_dl")
+```
+
+### `image_generate_dl()` {#sec-args-image-generate-dl}
+
+```{r}
+#| label: args-image-generate-dl
+#| echo: false
+arg_table("image_generate_dl")
+```

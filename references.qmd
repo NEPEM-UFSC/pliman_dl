@@ -32,10 +32,6 @@ object detection. *ICCV*, 2980–2988.
 Long, J., Shelhamer, E., & Darrell, T. (2015). Fully convolutional networks for
 semantic segmentation. *CVPR*, 3431–3440.
 
-Mildenhall, B., Srinivasan, P. P., Tancik, M., Barron, J. T., Ramamoorthi, R., & Ng, R.
-(2020). NeRF: representing scenes as neural radiance fields for view synthesis. *ECCV*,
-405–421.
-
 Oquab, M., Darcet, T., Moutakanni, T., Vo, H., Szafraniec, M., Khalidov, V.,
 Fernandez, P., Haziza, D., Massa, F., El-Nouby, A., Assran, M., Ballas, N.,
 Galuba, W., Howes, R., Huang, P.-Y., Li, S.-W., Misra, I., Rabbat, M., Sharma, V.,
@@ -53,9 +49,6 @@ International Conference on Machine Learning (ICML)*, 8748–8763.
 
 Redmon, J., Divvala, S., Girshick, R., & Farhadi, A. (2016). You only look once:
 unified, real-time object detection. *CVPR*, 779–788.
-
-Schönberger, J. L., & Frahm, J.-M. (2016). Structure-from-motion revisited. *CVPR*,
-4104–4113.
 
 Sun, L., Dong, J., Tang, J., & Pan, J. (2023). Spatially-adaptive feature modulation
 for efficient image super-resolution. *ICCV*, 14992–15001.

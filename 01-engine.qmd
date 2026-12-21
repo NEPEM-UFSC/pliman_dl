@@ -309,64 +309,64 @@ locally or in the cloud (@sec-train-cloud) without one.
 %%| fig-align: center
 %%{init: {'theme': 'base', 'themeVariables': {'fontFamily': 'system-ui, -apple-system, sans-serif', 'fontSize': '13px', 'lineColor': '#475569'}}}%%
 flowchart TB
-  subgraph UL["R User Interface"]
-    direction LR
-    U1["<b>Detection &amp; Segmentation</b><br/>image_detect_dl() · image_segment_dl()"]
-    U2["<b>Annotation &amp; Datasets</b><br/>yolo_fewshot_fit() · yolo_dataset_*()"]
-    U3["<b>Video &amp; Tracking</b><br/>video_detect_dl()"]
-    U4["<b>Restoration, Depth, OCR, 3D</b><br/>image_*_dl() · gs_*()"]
-  end
+subgraph UL["R User Interface"]
+direction LR
+U1["<b>Detection &amp; Segmentation</b><br/>image_detect_dl() · image_segment_dl()"]
+U2["<b>Annotation &amp; Datasets</b><br/>yolo_fewshot_fit() · yolo_dataset_*()"]
+U3["<b>Video &amp; Tracking</b><br/>video_detect_dl()"]
+U4["<b>Restoration, Depth, OCR, 3D</b><br/>image_*_dl() · gs_*()"]
+end
 
-  subgraph OL["Orchestration Layer (R)"]
-    direction LR
-    O1["<b>Model Resolution</b><br/>&amp; weight cache"]
-    O2["<b>Pre / Post-Processing</b><br/>dispatch"]
-    O3["<b>Visual Rendering</b><br/>&amp; morphometry"]
-  end
+subgraph OL["Orchestration Layer (R)"]
+direction LR
+O1["<b>Model Resolution</b><br/>&amp; weight cache"]
+O2["<b>Pre / Post-Processing</b><br/>dispatch"]
+O3["<b>Visual Rendering</b><br/>&amp; morphometry"]
+end
 
-  subgraph WL["Weights"]
-    direction LR
-    W1["<b>ONNX Model Zoo</b><br/><i>cached per user</i>"]
-  end
+subgraph WL["Weights"]
+direction LR
+W1["<b>ONNX Model Zoo</b><br/><i>cached per user</i>"]
+end
 
-  subgraph CL["Compiled Layer (C++ / OpenMP)"]
-    direction LR
-    C1["<b>Tensor Preprocessing</b><br/>resize · letterbox · normalize"]
-    C2["<b>ONNX Runtime Engine</b><br/>LRU session cache · graph opt"]
-    C3["<b>Post-Processing</b><br/>NMS · mask decode · contours"]
-    C4["<b>Tracking · Video I/O</b><br/>frame prefetch · encoding"]
-  end
+subgraph CL["Compiled Layer (C++ / OpenMP)"]
+direction LR
+C1["<b>Tensor Preprocessing</b><br/>resize · letterbox · normalize"]
+C2["<b>ONNX Runtime Engine</b><br/>LRU session cache · graph opt"]
+C3["<b>Post-Processing</b><br/>NMS · mask decode · contours"]
+C4["<b>Tracking · Video I/O</b><br/>frame prefetch · encoding"]
+end
 
-  subgraph HL["Execution Providers"]
-    direction LR
-    H1["<b>GPU Providers</b><br/><i>DirectML · CUDA · TensorRT · CoreML · OpenVINO</i>"]
-    H2["<b>CPU</b><br/><i>multi-threaded · all platforms</i>"]
-  end
+subgraph HL["Execution Providers"]
+direction LR
+H1["<b>GPU Providers</b><br/><i>DirectML · CUDA · TensorRT · CoreML · OpenVINO</i>"]
+H2["<b>CPU</b><br/><i>multi-threaded · all platforms</i>"]
+end
 
-  UL --> OL
-  OL --> CL
-  O1 --> W1
-  W1 --> C2
-  C2 --> H1
-  C2 --> H2
+UL --> OL
+OL --> CL
+O1 --> W1
+W1 --> C2
+C2 --> H1
+C2 --> H2
 
-  classDef rNode fill:#ffffff,stroke:#3b82f6,stroke-width:1.5px,color:#0f172a,rx:6,ry:6
-  classDef oNode fill:#ffffff,stroke:#6366f1,stroke-width:1.5px,color:#0f172a,rx:6,ry:6
-  classDef wNode fill:#ffffff,stroke:#d97706,stroke-width:1.5px,color:#0f172a,rx:6,ry:6
-  classDef cNode fill:#ffffff,stroke:#059669,stroke-width:1.5px,color:#0f172a,rx:6,ry:6
-  classDef hNode fill:#ffffff,stroke:#475569,stroke-width:1.5px,color:#0f172a,rx:6,ry:6
+classDef rNode fill:#ffffff,stroke:#3b82f6,stroke-width:1.5px,color:#0f172a,rx:6,ry:6
+classDef oNode fill:#ffffff,stroke:#6366f1,stroke-width:1.5px,color:#0f172a,rx:6,ry:6
+classDef wNode fill:#ffffff,stroke:#d97706,stroke-width:1.5px,color:#0f172a,rx:6,ry:6
+classDef cNode fill:#ffffff,stroke:#059669,stroke-width:1.5px,color:#0f172a,rx:6,ry:6
+classDef hNode fill:#ffffff,stroke:#475569,stroke-width:1.5px,color:#0f172a,rx:6,ry:6
 
-  class U1,U2,U3,U4 rNode
-  class O1,O2,O3 oNode
-  class W1 wNode
-  class C1,C2,C3,C4 cNode
-  class H1,H2 hNode
+class U1,U2,U3,U4 rNode
+class O1,O2,O3 oNode
+class W1 wNode
+class C1,C2,C3,C4 cNode
+class H1,H2 hNode
 
-  style UL fill:#eff6ff,stroke:#93c5fd,stroke-width:1.5px,color:#1e3a8a
-  style OL fill:#eef2ff,stroke:#a5b4fc,stroke-width:1.5px,color:#312e81
-  style WL fill:#fffbeb,stroke:#fcd34d,stroke-width:1.5px,color:#78350f
-  style CL fill:#ecfdf5,stroke:#6ee7b7,stroke-width:1.5px,color:#064e3b
-  style HL fill:#f8fafc,stroke:#cbd5e1,stroke-width:1.5px,color:#0f172a
+style UL fill:#eff6ff,stroke:#93c5fd,stroke-width:1.5px,color:#1e3a8a
+style OL fill:#eef2ff,stroke:#a5b4fc,stroke-width:1.5px,color:#312e81
+style WL fill:#fffbeb,stroke:#fcd34d,stroke-width:1.5px,color:#78350f
+style CL fill:#ecfdf5,stroke:#6ee7b7,stroke-width:1.5px,color:#064e3b
+style HL fill:#f8fafc,stroke:#cbd5e1,stroke-width:1.5px,color:#0f172a
 ```
 
 
@@ -559,12 +559,17 @@ bench_gpu <- yolo_benchmark(
   warmup  = 3,      # discarded iterations (session build + kernel compilation)
   engine  = "gpu"
 )
-print(bench_gpu)
+
 
 # Same model on the CPU provider, for an honest acceleration factor
-bench_cpu <- yolo_benchmark(model = "yolo26n", img = "data/farm.jpg",
-                            n = 20, warmup = 3, engine = "cpu")
-print(bench_cpu)
+bench_cpu <- 
+  yolo_benchmark(
+    model = "yolo26n",
+    img = "data/farm.jpg",
+    n = 20, warmup = 3, 
+    engine = "cpu"
+  )
+
 ```
 
 The arguments of `yolo_benchmark()` are listed in @sec-args-yolo-benchmark.

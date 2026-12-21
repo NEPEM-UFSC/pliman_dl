@@ -166,9 +166,10 @@ model_trained <- yolo_train(
   optimizer   = "auto",
   lr0         = 0.01,
   lrf         = 0.01,
-  close_mosaic = 10,
+  close_mosaic = 0,                         # offline augmentation already applied in Phase 2
+  mosaic      = 0.0,
   output_dir  = "models_capsulas",
-  output_name = "flax_capsules_det.onnx",
+  output_name = "flax_capsule_det.onnx",
   export_pt   = TRUE,                       # keep .pt for later fine-tuning
   checkpoint  = TRUE,                       # resumable
   plots       = TRUE,
@@ -264,7 +265,7 @@ model must learn.
 from ultralytics import YOLO
 
 # 1. Initialize the backbone
-model = YOLO('yolo26m.pt')
+model = YOLO('yolo26l.pt')
 
 # 2. Train
 results = model.train(
@@ -791,48 +792,3 @@ from the largest backbone. And `balance = FALSE` is the honest default — rebal
 changes the implied prior, so when class frequencies in the training data reflect real
 prevalence, rebalancing will distort predicted probabilities. Use
 `yolo_dataset_balance()` deliberately, not reflexively.
-
-
-## Argument reference {#sec-args-training}
-
-The tables below are generated from the help pages of the installed version of **pliman**, so names, defaults and descriptions match the package that renders the book.
-
-### `yolo_train()` {#sec-args-yolo-train}
-
-```{r}
-#| label: args-yolo-train
-#| echo: false
-arg_table("yolo_train")
-```
-
-### `yolo_train_workflow()` {#sec-args-yolo-train-workflow}
-
-```{r}
-#| label: args-yolo-train-workflow
-#| echo: false
-arg_table("yolo_train_workflow")
-```
-
-### `yolo_results()` {#sec-args-yolo-results}
-
-```{r}
-#| label: args-yolo-results
-#| echo: false
-arg_table("yolo_results")
-```
-
-### `yolo_model_test()` {#sec-args-yolo-model-test}
-
-```{r}
-#| label: args-yolo-model-test
-#| echo: false
-arg_table("yolo_model_test")
-```
-
-### `yolo_export()` {#sec-args-yolo-export}
-
-```{r}
-#| label: args-yolo-export
-#| echo: false
-arg_table("yolo_export")
-```

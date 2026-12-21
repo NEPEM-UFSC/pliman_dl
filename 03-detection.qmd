@@ -136,7 +136,7 @@ resolve.
 #| label: detect-default
 
 farm <- image_import("data/farm.jpg")
-det <- image_detect_dl(farm, model = "yolo26x")
+det <- image_detect_dl(farm, model = "yolo26x", plot = FALSE)
 
 image_combine(farm, plot(det, cex = 0.8, lwd = 1, rainbow = FALSE), mar = 0, labels = c("a", "b"), ncol = 1)
 ```
@@ -244,10 +244,10 @@ targets can actually be read, which boxes at this density obscure.
 #| label: detect-custom
 
 # download an available model or a local file
-pliman_download_model("flax_capsule_det.onnx")
+pliman_download_model("flax_capsule_det")
 cap <- image_import("data/flax_capsule.jpg")
 # Standard annotated detection
-cap_res <- image_detect_dl(cap, model = "flax_capsule_det")
+cap_res <- image_detect_dl(cap, model = "flax_capsule_det", plot = FALSE)
 
 image_combine(cap, cap_res, labels = c("a", "b"), ncol = 1, mar = 0.02)
 
@@ -340,19 +340,21 @@ fragments they contain.
 #| label: sahi-detect
 
 aerial <- image_import("data/small_vehicles.jpg") 
-aerial <- image_superres_dl(aerial)
+aerial <- image_superres_dl(aerial, plot = FALSE)  # upscale demo scene to simulate a large aerial frame (see @sec-superres)
 
 normal <- 
   image_detect_dl(aerial, 
                   model = "yolo26x",
                   show_text = FALSE,
-                  rainbow = FALSE)
+                  rainbow = FALSE,
+                  plot = FALSE)
 
 sahi_res <- image_detect_sahi(
   img                  = aerial,
   model                = "yolo26x",
   show_text = FALSE,
-  rainbow = FALSE
+  rainbow = FALSE,
+  plot = FALSE
 )
 
 # (a) original, (b) whole-image detection, (c) sliced inference
@@ -413,7 +415,8 @@ obbres <- image_detect_dl(
   show_text = FALSE,
   rainbow = FALSE,
   engine         = "gpu",
-  lwd = 3
+  lwd = 3,
+  plot = FALSE
 )
 
 image_combine(obb, plot(obbres, lwd = 1.5), mar = 0, labels = c("a", "b"), ncol = 1, cex = 2)
@@ -423,9 +426,9 @@ head(obbres[, c("x1", "y1", "x2", "y2", "x3", "y3", "x4", "y4", "angle")])
 ```
 
 
-Because the returned object is a data frame, it is rendered by `image_detect_dl()`
-itself during the call (`plot = TRUE`); there is no `plot()` method to call on the
-result. To re-render later, retain the image and plot the geometry explicitly.
+Because the returned data frame retains the source image and plotting metadata as
+attributes, calling `plot(obbres, ...)` redraws the rotated detections with different
+styling (as in the `image_combine()` call above) without re-running inference.
 
 Note that the OBB models are exported with dynamic input dimensions, so `imgsz` is
 honoured; the DOTA-derived class vocabulary they ship with is aerial-imagery oriented
@@ -515,9 +518,9 @@ obb_res <- image_detect_dl(obb, model = "yolo26x-obb",
                            show_text = FALSE, rainbow = FALSE)
 
 # 4. Custom detector from the NEPEM model zoo
-pliman_download_model("flax_capsule_det.onnx")
+pliman_download_model("flax_capsule_det")
 cap <- image_import("data/flax_capsule.jpg")
-cap_res <- image_detect_dl(cap, model = "flax_capsule_det")
+cap_res <- image_detect_dl(cap, model = "flax_capsule_det", plot = FALSE)
 
 # 5. Sliced inference (SAHI) for small targets
 aerial <- image_import("data/small_vehicles.jpg")
@@ -608,48 +611,3 @@ image; (b) standard `image_detect_dl()` (41 detections: 22 cars, 7 trucks,
 (c) `image_detect_sahi()` across 42 tiles (78 merged detections: 54 cars,
 10 trucks, 1 bus, 7 motorcycles, 6 people), recovering small distant vehicles
 without duplicating foreground targets.](figures/fig07_sahi/fig_sahi.jpg){#fig-detect-sahi}
-
-
-## Argument reference {#sec-args-detection}
-
-The tables below are generated from the help pages of the installed version of **pliman**, so names, defaults and descriptions match the package that renders the book.
-
-### `image_detect_dl()` {#sec-args-image-detect-dl}
-
-```{r}
-#| label: args-image-detect-dl
-#| echo: false
-arg_table("image_detect_dl")
-```
-
-### `image_detect_dl_batch()` {#sec-args-image-detect-dl-batch}
-
-```{r}
-#| label: args-image-detect-dl-batch
-#| echo: false
-arg_table("image_detect_dl_batch")
-```
-
-### `image_detect_sahi()` {#sec-args-image-detect-sahi}
-
-```{r}
-#| label: args-image-detect-sahi
-#| echo: false
-arg_table("image_detect_sahi")
-```
-
-### `image_detect_sahi_batch()` {#sec-args-image-detect-sahi-batch}
-
-```{r}
-#| label: args-image-detect-sahi-batch
-#| echo: false
-arg_table("image_detect_sahi_batch")
-```
-
-### `image_detect_world()` {#sec-args-image-detect-world}
-
-```{r}
-#| label: args-image-detect-world
-#| echo: false
-arg_table("image_detect_world")
-```

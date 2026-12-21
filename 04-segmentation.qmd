@@ -241,7 +241,7 @@ threshold and the same radius (10 px) for every operation, and follows three obj
 foreground (object 15), a dog (object 6) and the parked car (object 1).
 
 ```{r}
-#| label: fig-morph-ops
+#| label: morph-ops-table
 
 farm <- image_import("data/farm.jpg")
 
@@ -269,6 +269,11 @@ data.frame(
   car_area   = sapply(morph, pick, id = 1,  trait = "area"),
   total_area = sapply(morph, function(r) sum(image_data(r$labels) > 0))
 )
+```
+
+```{r}
+#| label: fig-morph-ops-result
+#| fig-cap: "Effect of the morphological operations on the instance masks of `farm.jpg`. (a) Original masks; (b) median filter; (c) erosion; (d) dilation; (e) opening; (f) closing; radius of 10 px in all cases."
 
 image_combine(
   plot(morph$none,    show_text = FALSE),
@@ -282,8 +287,6 @@ image_combine(
   ncol = 3, mar = 0.02, cex = 0.6
 )
 ```
-
-![Effect of the morphological operations on the instance masks of `farm.jpg`. (a) Original masks; (b) median filter; (c) erosion; (d) dilation; (e) opening; (f) closing; radius of 10 px in all cases.](figures/supplementary/fig_S_morphology.jpg){#fig-morph-ops-result}
 
 | Operation (radius 10 px) | Cow 15 area (px²) | Dog 6 area (px²) | Dog 6 solidity | Dog 6 `circularity_norm` | Car 1 area (px²) | Total area (px²) |
 |:---|---:|---:|---:|---:|---:|---:|
@@ -333,7 +336,7 @@ and its session reused for every image.
 #| label: segment-batch
 #| eval: false
 res <- image_segment_dl_batch("plots/",                 # folder of photographs
-                              pattern = "\.jpg$",
+                              pattern = "\\.jpg$",
                               model = "yolo26n-seg",
                               pixel_size = 0.01,         # cm per pixel
                               save_image = TRUE,         # annotated copies in ./proc
@@ -413,10 +416,8 @@ traits <- farm_seg$results[, c("id", "label", "score", "area", "perimeter",
 traits[traits$label %in% c("cow", "horse", "dog"), ]
 
 labels <- farm_seg$labels
-
-plot(labels)
 # Full table of descriptors for all objects
-write.csv(farm_seg$results, fig_path("fig08_segmentation/table_farm_traits.csv"), row.names = FALSE)
+# write.csv(farm_seg$results, fig_path("fig08_segmentation/table_farm_traits.csv"), row.names = FALSE)
 # Semantic segmentation: one class per pixel
 farm_sem <- image_segment_dl(
   img   = farm,
@@ -498,6 +499,10 @@ on the CPU instead of failing (Case Study 3 of the article).
 farm <- image_import("data/farm.jpg")
 pan <- image_panoptic_dl(farm, model = "mask2former-swin-t",
                          score_threshold = 0.8, plot = TRUE)
+```
+
+```{r}
+#| label: panoptic-farm-tables
 pan$counts                    # instances per thing class
 pan$coverage                  # area and percentage of the image per class
 head(pan$segments)            # one row per segment
@@ -548,7 +553,6 @@ boxes, which separates touching convex objects reliably.
 #| label: stardist
 
 cells <- image_import("data/stardist.jpg")
-plot(cells)
 
 cells_seg <- image_segment_dl(
   img            = cells,
@@ -705,7 +709,7 @@ piece of background attached to a fruit; and `closing` (dilation followed by
 erosion) fills small gaps and holes, for example reconnecting a leaf crossed by a
 stem. To illustrate their effect, we re-ran the segmentation of
 @fig-segmentation with each operation, all with a radius of 10 px
-(this book). The median filter changed areas
+(@sec-morph-ops). The median filter changed areas
 by less than 2% and only smoothed the outlines. Erosion and dilation changed the total
 masked area by $-32$% and $+23$%, and their effect depended on object size and shape:
 erosion removed 16% of the car (object 1), 25% of the cow (object 15) and 57% of the
@@ -761,40 +765,3 @@ object is a region of pixels with its own value, 0 being the background.
 (c) Semantic segmentation with `yolo26x-sem`: one color per class (e.g., sky,
 vegetation, terrain, road, car); animals are assigned to the class *person*
 because the urban training vocabulary has no animal classes.](figures/fig08_segmentation/fig_segmentation.jpg){#fig-segmentation}
-
-
-## Argument reference {#sec-args-segmentation}
-
-The tables below are generated from the help pages of the installed version of **pliman**, so names, defaults and descriptions match the package that renders the book.
-
-### `image_segment_dl()` {#sec-args-image-segment-dl}
-
-```{r}
-#| label: args-image-segment-dl
-#| echo: false
-arg_table("image_segment_dl")
-```
-
-### `image_segment_sahi()` {#sec-args-image-segment-sahi}
-
-```{r}
-#| label: args-image-segment-sahi
-#| echo: false
-arg_table("image_segment_sahi")
-```
-
-### `image_segment_dl_batch()` {#sec-args-image-segment-dl-batch}
-
-```{r}
-#| label: args-image-segment-dl-batch
-#| echo: false
-arg_table("image_segment_dl_batch")
-```
-
-### `image_panoptic_dl()` {#sec-args-image-panoptic-dl}
-
-```{r}
-#| label: args-image-panoptic-dl
-#| echo: false
-arg_table("image_panoptic_dl")
-```
