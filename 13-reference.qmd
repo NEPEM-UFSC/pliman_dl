@@ -145,22 +145,6 @@ arg_table("image_panoptic_dl")
 arg_table("image_review_dl")
 ```
 
-### `count_ppi_sample()` {#sec-args-count-ppi-sample}
-
-```{r}
-#| label: args-count-ppi-sample
-#| echo: false
-arg_table("count_ppi_sample")
-```
-
-### `count_ppi()` {#sec-args-count-ppi}
-
-```{r}
-#| label: args-count-ppi
-#| echo: false
-arg_table("count_ppi")
-```
-
 ## Building datasets {#sec-args-dataset}
 
 ### `yolo_fewshot_fit()` {#sec-args-yolo-fewshot-fit}

@@ -40,7 +40,6 @@ the article remains available after later updates.
 | Case Study 5, video counting and the first-plane filter | @sec-video, @sec-first-plane, @sec-video-mosaic, @sec-review-dl |
 | Case Study 6, comparison with Python | @sec-benchmark |
 | Case Study 7, dataset life cycle and labeling effort | @sec-fewshot, @sec-sam3-labelling, @sec-case-study |
-| Case Study 8, valid intervals from a reviewed random sample | @sec-review-dl-ppi |
 
 ## Data {#sec-data .unnumbered}
 
